@@ -1,0 +1,10 @@
+# Login latency — 2026-12-17T23:11:46.787Z
+20 logins (POST /api/auth/login, merchants of stores 1..20), in-process, through the SSH tunnel
+
+                    p50      p95      max   (ms)
+login             213.7    222.2    224.2
+DB round trip     101.0    104.3    104.3   (SELECT 1)
+bcrypt cost 11    104.3    106.8    106.8   (one compare)
+
+login = 1 statement (store + user in one query) + 1 bcrypt compare + JWT sign.
+Floor on this link ≈ RTT + bcrypt = 205 ms; target p95 < 150 ms.

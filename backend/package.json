@@ -17,7 +17,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:ping": "tsx scripts/db-ping.ts"
+    "db:ping": "tsx scripts/db-ping.ts",
+    "proof:isolation": "tsx scripts/isolation-proof.ts",
+    "measure:login": "tsx scripts/measure-login.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
