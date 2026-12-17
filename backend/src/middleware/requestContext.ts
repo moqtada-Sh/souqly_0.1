@@ -8,7 +8,7 @@ const SAFE_ID = /^[A-Za-z0-9._-]{1,64}$/;
 export const requestContext: RequestHandler = (req, res, next) => {
   const incoming = req.get('x-request-id');
   req.id = incoming && SAFE_ID.test(incoming) ? incoming : randomUUID();
-  req.log = logger.child({ reqId: req.id });
+  req.log = logger.child({ requestId: req.id });
   res.setHeader('X-Request-Id', req.id);
   next();
 };

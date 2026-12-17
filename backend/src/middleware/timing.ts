@@ -10,7 +10,7 @@ export function routeLabel(req: Request): string {
 }
 
 /**
- * Per-request latency → one pino line (reqId, route, status, ms) and the
+ * Per-request latency → one pino line (requestId, route, status, ms) and the
  * http_request_duration_seconds histogram exposed on /metrics.
  */
 export const timing: RequestHandler = (req, res, next) => {

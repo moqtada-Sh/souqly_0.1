@@ -28,7 +28,7 @@ function mapError(err: unknown): Mapped {
   if (err instanceof ZodError) {
     return {
       status: 400,
-      code: 'VALIDATION_ERROR',
+      code: 'VALIDATION_FAILED',
       message: 'Invalid request',
       details: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
     };

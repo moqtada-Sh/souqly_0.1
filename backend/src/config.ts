@@ -13,6 +13,8 @@ const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent']).default('info'),
+  // false: no console output (tests, the isolation proof); sinks can still be attached (lib/logger.ts).
+  LOG_STDOUT: bool.default(true),
   CORS_ORIGIN: z
     .string()
     .default('http://localhost:5173')
@@ -43,6 +45,9 @@ const EnvSchema = z.object({
 
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(600),
+  // Login endpoints: attempts per (IP, email) per window.
+  LOGIN_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(300_000),
+  LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
 
   DEMO_PASSWORD: z.string().optional(),
 });
