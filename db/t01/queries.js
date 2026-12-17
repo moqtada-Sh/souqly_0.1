@@ -11,6 +11,13 @@
 const H = '/*+ MAX_EXECUTION_TIME(120000) */';
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
+// Phase 4 (18 Dec) changed some statements; the T01 baseline (14 Dec) measured the earlier text, and
+// T01-final re-measures these from the app:
+//   store_products, category_products, order_history: ", id" tie-breaker (stable pages; created_at and
+//     price have many ties within a store);
+//   product_detail: + p.is_active = 1 (a deactivated product is not public);
+//   order_items, order_payment: join the parent order and filter o.store_id = ? (tenant predicate: these
+//     tables have no store_id column).
 module.exports = [
   // ---------------- Shopper ----------------
   {
@@ -20,17 +27,17 @@ module.exports = [
   },
   {
     name: 'store_products', endpoint: 'GET /stores/:slug/products?page=', perRound: 10,
-    sql: `SELECT ${H} id, sku, title, category, price, stock_qty FROM products WHERE store_id = ? AND is_active = 1 ORDER BY created_at DESC LIMIT 24 OFFSET ?`,
+    sql: `SELECT ${H} id, sku, title, category, price, stock_qty FROM products WHERE store_id = ? AND is_active = 1 ORDER BY created_at DESC, id DESC LIMIT 24 OFFSET ?`,
     args: s => [pick(s.products).store_id, pick([0, 0, 24, 48])],
   },
   {
     name: 'category_products', endpoint: 'GET /stores/:slug/products?category=', perRound: 6,
-    sql: `SELECT ${H} id, sku, title, price, stock_qty FROM products WHERE store_id = ? AND is_active = 1 AND category = ? ORDER BY price LIMIT 24`,
+    sql: `SELECT ${H} id, sku, title, price, stock_qty FROM products WHERE store_id = ? AND is_active = 1 AND category = ? ORDER BY price, id LIMIT 24`,
     args: s => { const p = pick(s.products); return [p.store_id, p.category]; },
   },
   {
     name: 'product_detail', endpoint: 'GET /products/:id', perRound: 10,
-    sql: `SELECT ${H} p.id, p.sku, p.title, p.category, p.price, p.stock_qty, s.name AS store_name, s.slug FROM products p JOIN stores s ON s.id = p.store_id WHERE p.store_id = ? AND p.id = ?`,
+    sql: `SELECT ${H} p.id, p.sku, p.title, p.category, p.price, p.stock_qty, s.name AS store_name, s.slug FROM products p JOIN stores s ON s.id = p.store_id WHERE p.store_id = ? AND p.id = ? AND p.is_active = 1`,
     args: s => { const p = pick(s.products); return [p.store_id, p.id]; },
   },
   {
@@ -50,7 +57,7 @@ module.exports = [
   },
   {
     name: 'order_history', endpoint: 'GET /me/orders', perRound: 4,
-    sql: `SELECT ${H} id, order_number, status, total, created_at FROM orders WHERE store_id = ? AND customer_id = ? ORDER BY created_at DESC LIMIT 20`,
+    sql: `SELECT ${H} id, order_number, status, total, created_at FROM orders WHERE store_id = ? AND customer_id = ? ORDER BY created_at DESC, id DESC LIMIT 20`,
     args: s => { const o = pick(s.orders); return [o.store_id, o.customer_id]; },
   },
   {
@@ -62,13 +69,13 @@ module.exports = [
   },
   {
     name: 'order_items', endpoint: 'GET /me/orders/:number (items)', perRound: 4,
-    sql: `SELECT ${H} oi.product_id, p.title, oi.quantity, oi.unit_price, oi.line_total FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ?`,
-    args: s => [pick(s.orders).id],
+    sql: `SELECT ${H} oi.product_id, p.title, oi.quantity, oi.unit_price, oi.line_total FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ? AND o.store_id = ?`,
+    args: s => { const o = pick(s.orders); return [o.id, o.store_id]; },
   },
   {
     name: 'order_payment', endpoint: 'GET /me/orders/:number (payment)', perRound: 4,
-    sql: `SELECT ${H} provider, status, amount, currency, created_at FROM payments WHERE order_id = ?`,
-    args: s => [pick(s.orders).id],
+    sql: `SELECT ${H} p.provider, p.status, p.amount, p.currency, p.created_at FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.order_id = ? AND o.store_id = ?`,
+    args: s => { const o = pick(s.orders); return [o.id, o.store_id]; },
   },
   {
     name: 'recently_viewed', endpoint: 'GET /me/recently-viewed', perRound: 1, maxCalls: 4,

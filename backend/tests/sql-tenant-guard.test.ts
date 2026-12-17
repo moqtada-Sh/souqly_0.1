@@ -17,6 +17,8 @@ const ALLOW: Record<string, string> = {
   'auth.ts:ADMIN_BY_EMAIL': 'platform admin has no store (role = admin AND store_id IS NULL)',
   'security.ts:PRODUCT_OWNER': 'violation log only, after the 404 was decided; never returned to the client',
   'security.ts:ORDER_OWNER': 'violation log only, after the 404 was decided; never returned to the client',
+  'catalog.ts:SEARCH_MARKETPLACE':
+    'public marketplace search across all stores on purpose: active products only, public columns only',
 };
 
 /** A statement violates the rule if a SELECT/UPDATE part touches a tenant table without the key. */

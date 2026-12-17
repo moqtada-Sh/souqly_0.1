@@ -1,6 +1,7 @@
 import mysql from 'mysql2/promise';
 import client from 'prom-client';
 import { config } from '../config.js';
+import { timeDb } from '../lib/dbClock.js';
 import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { registry } from '../lib/metrics.js';
@@ -42,11 +43,30 @@ export function getPool(): mysql.Pool {
   pool.on('connection', (conn) => {
     conn.query("SET time_zone = '+00:00'");
   });
+  // Every pool.query / pool.execute feeds the request's DB clock (Server-Timing: db;dur=…).
+  // Connections handed out for transactions (db/tx.ts) are timed the same way.
+  timeQueries(pool);
+  const getConnection = pool.getConnection.bind(pool);
+  pool.getConnection = async () => timeQueries(await getConnection());
   logger.info(
     { host: config.DB_HOST, port: config.DB_PORT, db: config.DB_NAME, user: config.DB_USER },
     'mysql pool created',
   );
   return pool;
+}
+
+const timed = new WeakSet<object>();
+
+/** Route query/execute of a pool or connection through timeDb (once per object). */
+function timeQueries<T extends mysql.Pool | mysql.PoolConnection>(target: T): T {
+  if (timed.has(target)) return target;
+  timed.add(target);
+  const query = target.query.bind(target);
+  const execute = target.execute.bind(target);
+  target.query = ((...args: Parameters<typeof query>) => timeDb(() => query(...args))) as typeof target.query;
+  target.execute = ((...args: Parameters<typeof execute>) =>
+    timeDb(() => execute(...args))) as typeof target.execute;
+  return target;
 }
 
 export async function closePool(): Promise<void> {

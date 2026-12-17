@@ -5,6 +5,8 @@
 -- Same statements and traffic mix as queries.js (perRound x rounds, capped).
 -- Change @rounds to scale the run.
 
+-- Phase 4 (18 Dec): statement text follows db/t01/queries.js (tie-breakers, is_active, store predicate on
+-- order_items/payments); see the note there.
 SET @rounds = 3;
 SET @H = '/*+ MAX_EXECUTION_TIME(120000) */';
 SET @last_order = (SELECT created_at  FROM orders ORDER BY id DESC LIMIT 1);
@@ -36,12 +38,12 @@ W AS (
   SELECT CONCAT('SELECT ', @H, ' id, tenant_id, name, slug, currency FROM stores WHERE slug = ', QUOTE(s.slug)) AS stmt
     FROM N JOIN S s ON s.i = 1 + (N.i % 200) WHERE N.i <= 10 * @rounds
   UNION ALL SELECT CONCAT('SELECT ', @H, ' id, sku, title, category, price, stock_qty FROM products WHERE store_id = ', p.store_id,
-                          ' AND is_active = 1 ORDER BY created_at DESC LIMIT 24 OFFSET ', ELT(1 + N.i % 4, 0, 0, 24, 48))
+                          ' AND is_active = 1 ORDER BY created_at DESC, id DESC LIMIT 24 OFFSET ', ELT(1 + N.i % 4, 0, 0, 24, 48))
     FROM N JOIN P p ON p.i = 1 + (N.i % 60) WHERE N.i <= 10 * @rounds
   UNION ALL SELECT CONCAT('SELECT ', @H, ' id, sku, title, price, stock_qty FROM products WHERE store_id = ', p.store_id,
-                          ' AND is_active = 1 AND category = ', QUOTE(p.category), ' ORDER BY price LIMIT 24')
+                          ' AND is_active = 1 AND category = ', QUOTE(p.category), ' ORDER BY price, id LIMIT 24')
     FROM N JOIN P p ON p.i = 1 + ((N.i * 7) % 60) WHERE N.i <= 6 * @rounds
-  UNION ALL SELECT CONCAT('SELECT ', @H, ' p.id, p.sku, p.title, p.category, p.price, p.stock_qty, s.name AS store_name, s.slug FROM products p JOIN stores s ON s.id = p.store_id WHERE p.store_id = ', p.store_id, ' AND p.id = ', p.id)
+  UNION ALL SELECT CONCAT('SELECT ', @H, ' p.id, p.sku, p.title, p.category, p.price, p.stock_qty, s.name AS store_name, s.slug FROM products p JOIN stores s ON s.id = p.store_id WHERE p.store_id = ', p.store_id, ' AND p.id = ', p.id, ' AND p.is_active = 1')
     FROM N JOIN P p ON p.i = 1 + ((N.i * 11) % 60) WHERE N.i <= 10 * @rounds
   UNION ALL SELECT CONCAT('SELECT ', @H, ' id, title, price FROM products WHERE store_id = ', p.store_id,
                           ' AND is_active = 1 AND title LIKE ', QUOTE(CONCAT('%', w.word, '%')), ' ORDER BY title LIMIT 24')
@@ -52,14 +54,14 @@ W AS (
   UNION ALL SELECT CONCAT('SELECT ', @H, ' id, first_name, last_name FROM customers WHERE store_id = ', c.store_id, ' AND email = ', QUOTE(c.email))
     FROM N JOIN C c ON c.i = 1 + (N.i % 60) WHERE N.i <= 4 * @rounds
   UNION ALL SELECT CONCAT('SELECT ', @H, ' id, order_number, status, total, created_at FROM orders WHERE store_id = ', o.store_id,
-                          ' AND customer_id = ', o.customer_id, ' ORDER BY created_at DESC LIMIT 20')
+                          ' AND customer_id = ', o.customer_id, ' ORDER BY created_at DESC, id DESC LIMIT 20')
     FROM N JOIN O o ON o.i = 1 + (N.i % 60) WHERE N.i <= 4 * @rounds
   UNION ALL SELECT CONCAT('SELECT ', @H, ' id, store_id, status, subtotal, shipping_fee, discount, total, created_at FROM orders WHERE store_id = ', o.store_id,
                           ' AND customer_id = ', o.customer_id, ' AND order_number = ', QUOTE(o.order_number))
     FROM N JOIN O o ON o.i = 1 + ((N.i * 7) % 60) WHERE N.i <= 4 * @rounds
-  UNION ALL SELECT CONCAT('SELECT ', @H, ' oi.product_id, p.title, oi.quantity, oi.unit_price, oi.line_total FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ', o.id)
+  UNION ALL SELECT CONCAT('SELECT ', @H, ' oi.product_id, p.title, oi.quantity, oi.unit_price, oi.line_total FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ', o.id, ' AND o.store_id = ', o.store_id)
     FROM N JOIN O o ON o.i = 1 + ((N.i * 11) % 60) WHERE N.i <= 4 * @rounds
-  UNION ALL SELECT CONCAT('SELECT ', @H, ' provider, status, amount, currency, created_at FROM payments WHERE order_id = ', o.id)
+  UNION ALL SELECT CONCAT('SELECT ', @H, ' p.provider, p.status, p.amount, p.currency, p.created_at FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.order_id = ', o.id, ' AND o.store_id = ', o.store_id)
     FROM N JOIN O o ON o.i = 1 + ((N.i * 13) % 60) WHERE N.i <= 4 * @rounds
   UNION ALL SELECT CONCAT('SELECT ', @H, ' product_id, MAX(occurred_at) AS last_seen FROM events WHERE store_id = ', e.store_id,
                           ' AND customer_id = ', e.customer_id, ' AND event_type = ''product_view'' GROUP BY product_id ORDER BY last_seen DESC LIMIT 10')

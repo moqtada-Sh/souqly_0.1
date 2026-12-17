@@ -1,0 +1,33 @@
+// Rule: the app runs the T01 statements verbatim (db/t01/queries.js), so the T01/T02 measurements are the
+// app's real workload. A change to one side without the other fails here.
+import { createRequire } from 'node:module';
+import { describe, expect, it } from 'vitest';
+import { H } from '../src/db/hint.js';
+import * as CATALOG from '../src/sql/catalog.js';
+import * as ORDERS from '../src/sql/orders.js';
+
+const require = createRequire(import.meta.url);
+const t01 = require('../../db/t01/queries.js') as { name: string; sql: string }[];
+const T01_HINT = '/*+ MAX_EXECUTION_TIME(120000) */';
+
+const APP: Record<string, string> = {
+  store_page: CATALOG.STORE_PAGE,
+  store_products: CATALOG.STORE_PRODUCTS,
+  category_products: CATALOG.CATEGORY_PRODUCTS,
+  product_detail: CATALOG.PRODUCT_DETAIL,
+  search_in_store: CATALOG.SEARCH_IN_STORE,
+  search_marketplace: CATALOG.SEARCH_MARKETPLACE,
+  order_history: ORDERS.ORDER_HISTORY,
+  order_by_number: ORDERS.ORDER_BY_NUMBER,
+  order_items: ORDERS.ORDER_ITEMS,
+  order_payment: ORDERS.ORDER_PAYMENT,
+  recently_viewed: ORDERS.RECENTLY_VIEWED,
+};
+
+describe('app SQL = db/t01/queries.js', () => {
+  it.each(Object.entries(APP))('%s', (name, sql) => {
+    const ref = t01.find((q) => q.name === name);
+    expect(ref, `${name} missing from queries.js`).toBeDefined();
+    expect(sql.replace(H, T01_HINT)).toBe(ref?.sql);
+  });
+});
