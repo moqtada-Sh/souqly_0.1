@@ -55,7 +55,7 @@ W AS (
                           ' AND customer_id = ', o.customer_id, ' ORDER BY created_at DESC LIMIT 20')
     FROM N JOIN O o ON o.i = 1 + (N.i % 60) WHERE N.i <= 4 * @rounds
   UNION ALL SELECT CONCAT('SELECT ', @H, ' id, store_id, status, subtotal, shipping_fee, discount, total, created_at FROM orders WHERE store_id = ', o.store_id,
-                          ' AND order_number = ', QUOTE(o.order_number))
+                          ' AND customer_id = ', o.customer_id, ' AND order_number = ', QUOTE(o.order_number))
     FROM N JOIN O o ON o.i = 1 + ((N.i * 7) % 60) WHERE N.i <= 4 * @rounds
   UNION ALL SELECT CONCAT('SELECT ', @H, ' oi.product_id, p.title, oi.quantity, oi.unit_price, oi.line_total FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ', o.id)
     FROM N JOIN O o ON o.i = 1 + ((N.i * 11) % 60) WHERE N.i <= 4 * @rounds

@@ -55,8 +55,10 @@ module.exports = [
   },
   {
     name: 'order_by_number', endpoint: 'GET /me/orders/:number', perRound: 4,
-    sql: `SELECT ${H} id, store_id, status, subtotal, shipping_fee, discount, total, created_at FROM orders WHERE store_id = ? AND order_number = ?`,
-    args: s => { const o = pick(s.orders); return [o.store_id, o.order_number]; },
+    // Phase 3: + customer_id = ? (a shopper sees only their own orders). The T01 baseline (14 Dec)
+    // measured the statement without it; T02 'after' must be compared with that in mind.
+    sql: `SELECT ${H} id, store_id, status, subtotal, shipping_fee, discount, total, created_at FROM orders WHERE store_id = ? AND customer_id = ? AND order_number = ?`,
+    args: s => { const o = pick(s.orders); return [o.store_id, o.customer_id, o.order_number]; },
   },
   {
     name: 'order_items', endpoint: 'GET /me/orders/:number (items)', perRound: 4,
