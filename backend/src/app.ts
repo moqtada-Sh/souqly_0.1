@@ -6,7 +6,10 @@ import { config } from './config.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { requestContext } from './middleware/requestContext.js';
 import { timing } from './middleware/timing.js';
+import { authRouter } from './modules/auth/auth.routes.js';
+import { merchantIsolationRouter } from './modules/merchant/merchant.isolation.routes.js';
 import { opsRouter } from './modules/ops/ops.routes.js';
+import { ordersIsolationRouter } from './modules/orders/orders.isolation.routes.js';
 
 export function createApp(): express.Express {
   const app = express();
@@ -42,7 +45,10 @@ export function createApp(): express.Express {
       },
     }),
   );
-  // Domain routers are mounted here phase by phase (auth, catalog, cart, checkout, orders, merchant, admin).
+  // Domain routers, mounted phase by phase (catalog, cart, checkout, admin come next).
+  api.use('/auth', authRouter());
+  api.use('/merchant', merchantIsolationRouter());
+  api.use('/me', ordersIsolationRouter());
   app.use('/api', api);
 
   app.use(notFoundHandler);
