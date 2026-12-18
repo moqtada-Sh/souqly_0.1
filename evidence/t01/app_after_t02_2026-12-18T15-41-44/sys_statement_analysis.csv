@@ -1,0 +1,16 @@
+query,exec_count,total_latency,avg_latency,rows_examined_avg,rows_sent_avg,full_scan,rows_sorted
+SELECT /*+ MAX_EXECUTION_TIME  ... IKE ? ORDER BY `price` LIMIT ?,60,2.77 s,46.23 ms,60037,24,*,1440
+"SELECT /*+ MAX_EXECUTION_TIME  ...  . `provider` , `p` . `status`",40,1.10 s,27.51 ms,2459,15,,0
+SELECT /*+ MAX_EXECUTION_TIME  ... >= ? GROUP BY `d` ORDER BY `d`,6,833.97 ms,138.99 ms,315196,30,,180
+SELECT /*+ MAX_EXECUTION_TIME  ... RDER BY `revenue` DESC LIMIT ?,40,785.20 ms,19.63 ms,7205,10,,400
+"SELECT /*+ MAX_EXECUTION_TIME  ... d_at` DESC , `id` DESC LIMIT ?",120,293.55 ms,2.45 ms,697,21,,2488
+SELECT /*+ MAX_EXECUTION_TIME  ... FROM `stores` WHERE `slug` = ?,820,289.35 ms,352.86 us,1,1,,0
+"SELECT /*+ MAX_EXECUTION_TIME  ... C , `id` DESC LIMIT ? OFFSET ?",200,286.99 ms,1.43 ms,331,24,,9656
+"SELECT /*+ MAX_EXECUTION_TIME  ... d_at` DESC , `id` DESC LIMIT ?",60,233.52 ms,3.89 ms,49,49,,0
+SELECT /*+ MAX_EXECUTION_TIME  ... >= ? GROUP BY `d` ORDER BY `d`,40,177.37 ms,4.43 ms,1274,30,,1202
+SELECT /*+ MAX_EXECUTION_TIME  ... ` >= ? AND STATUS NOT IN (...),40,169.58 ms,4.24 ms,1244,1,,0
+SELECT /*+ MAX_EXECUTION_TIME  ... IKE ? ORDER BY `title` LIMIT ?,100,134.52 ms,1.35 ms,285,9,,876
+SELECT /*+ MAX_EXECUTION_TIME  ... ` = ? AND `o` . `store_id` = ?,80,98.80 ms,1.24 ms,1,1,,0
+SELECT /*+ MAX_EXECUTION_TIME  ...  = ? AND `p` . `is_active` = ?,199,84.63 ms,425.26 us,1,1,,0
+"SELECT /*+ MAX_EXECUTION_TIME  ... d_at` DESC , `id` DESC LIMIT ?",20,80.63 ms,4.03 ms,50,50,,0
+SELECT /*+ MAX_EXECUTION_TIME  ... ` = ? AND `o` . `store_id` = ?,80,74.80 ms,935.01 us,5,2,,0

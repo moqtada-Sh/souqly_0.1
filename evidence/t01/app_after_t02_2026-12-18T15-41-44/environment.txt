@@ -1,0 +1,59 @@
+label: app_after_t02
+measured_at: 2026-12-18 15:41:48
+host: db102-souqly
+version: 8.4.13-0ubuntu0.26.04.1
+buffer_pool_gb: 4.00
+slow_log: 1
+long_query_time: 0.1
+
+Tables
+| tbl | approx_rows | data_mb | index_mb |
+|---|---|---|---|
+| events | 43731737 | 4254 | 3029 |
+| order_items | 14341856 | 884 | 1135 |
+| orders | 5958721 | 703 | 1083 |
+| payments | 5796909 | 478 | 274 |
+| customers | 1489997 | 171 | 153 |
+| products | 59879 | 7 | 3 |
+| users | 252 | 0 | 0 |
+| stores | 200 | 0 | 0 |
+| idempotency_keys | 0 | 0 | 0 |
+| schema_migrations | 4 | 0 | 0 |
+| store_order_seq | 201 | 0 | 0 |
+| tenants | 180 | 0 | 0 |
+
+Indexes at measurement time
+| tbl | idx | cols |
+|---|---|---|
+| customers | idx_customers_store_created | store_id,created_at |
+| customers | PRIMARY | id |
+| customers | uq_customers_store_email | store_id,email |
+| events | idx_events_store_customer | store_id,customer_id,event_type,occurred_at,product_id |
+| events | idx_events_store_occurred | store_id,occurred_at,event_type |
+| events | PRIMARY | id |
+| idempotency_keys | fk_idem_order | order_id |
+| idempotency_keys | fk_idem_user | user_id |
+| idempotency_keys | PRIMARY | store_id,idem_key |
+| order_items | fk_items_product | product_id |
+| order_items | idx_items_order_product | order_id,product_id,quantity,line_total |
+| order_items | PRIMARY | id |
+| orders | fk_orders_customer | customer_id |
+| orders | idx_orders_created | created_at,total |
+| orders | idx_orders_store_created | store_id,created_at,status,total |
+| orders | idx_orders_store_newest | store_id,created_at |
+| orders | idx_orders_store_status_created | store_id,status,created_at |
+| orders | PRIMARY | id |
+| orders | uq_orders_store_number | store_id,order_number |
+| payments | fk_payments_order | order_id |
+| payments | PRIMARY | id |
+| products | PRIMARY | id |
+| products | uq_products_store_sku | store_id,sku |
+| schema_migrations | PRIMARY | version |
+| store_order_seq | PRIMARY | store_id |
+| stores | fk_stores_tenant | tenant_id |
+| stores | PRIMARY | id |
+| stores | uq_stores_slug | slug |
+| tenants | PRIMARY | id |
+| users | PRIMARY | id |
+| users | uq_users_customer | customer_id |
+| users | uq_users_store_email | store_id,email |

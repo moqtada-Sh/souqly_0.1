@@ -1,0 +1,12 @@
+rank 5 — catalog.CATEGORY_NEWEST
+calls=120 total_s=0.29 avg_ms=2.4 p95_ms=7.2 rows_examined=83686 rows_sent=2488 examined_per_sent=34 no_index=0 sort_rows=2488 tmp_tables=0
+
+statement:
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, category, price, stock_qty FROM products WHERE store_id = 1 AND is_active = 1 AND category = 'Sports' ORDER BY created_at DESC, id DESC LIMIT 24
+
+EXPLAIN ANALYZE:
+-> Limit: 24 row(s)  (cost=315 rows=24) (actual time=6.92..6.93 rows=24 loops=1)
+    -> Sort: products.created_at DESC, products.id DESC, limit input to 24 row(s) per chunk  (cost=315 rows=2543) (actual time=6.92..6.93 rows=24 loops=1)
+        -> Filter: ((products.category = 'Sports') and (products.is_active = 1))  (cost=315 rows=2543) (actual time=0.313..6.82 rows=194 loops=1)
+            -> Index lookup on products using uq_products_store_sku (store_id=1)  (cost=315 rows=2543) (actual time=0.302..6.45 rows=2543 loops=1)
+

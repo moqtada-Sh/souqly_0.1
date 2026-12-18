@@ -1,0 +1,18 @@
+rank 4 — dash_top_products
+calls=40 total_s=0.79 avg_ms=19.6 p95_ms=69.2 rows_examined=288203 rows_sent=400 examined_per_sent=721 no_index=0 sort_rows=400 tmp_tables=40
+
+statement:
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ oi.product_id, p.title, SUM(oi.quantity) AS units, SUM(oi.line_total) AS revenue FROM orders o JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id WHERE o.store_id = 7 AND o.created_at >= '2026-08-13 23:58:29' GROUP BY oi.product_id, p.title ORDER BY revenue DESC LIMIT 10
+
+EXPLAIN ANALYZE:
+-> Limit: 10 row(s)  (actual time=57.9..57.9 rows=10 loops=1)
+    -> Sort: revenue DESC, limit input to 10 row(s) per chunk  (actual time=57.9..57.9 rows=10 loops=1)
+        -> Table scan on <temporary>  (actual time=57.7..57.8 rows=983 loops=1)
+            -> Aggregate using temporary table  (actual time=57.7..57.7 rows=983 loops=1)
+                -> Nested loop inner join  (cost=31718 rows=33142) (actual time=0.151..45 rows=18391 loops=1)
+                    -> Nested loop inner join  (cost=20118 rows=33142) (actual time=0.139..23.1 rows=18391 loops=1)
+                        -> Filter: ((o.store_id = 7) and (o.created_at >= TIMESTAMP'2026-08-13 23:58:29'))  (cost=2813 rows=13916) (actual time=0.118..2.55 rows=7681 loops=1)
+                            -> Covering index range scan on o using idx_orders_store_newest over (store_id = 7 AND '2026-08-13 23:58:29' <= created_at)  (cost=2813 rows=13916) (actual time=0.115..1.68 rows=7681 loops=1)
+                        -> Covering index lookup on oi using idx_items_order_product (order_id=o.id)  (cost=1.01 rows=2.38) (actual time=0.00197..0.00245 rows=2.39 loops=7681)
+                    -> Single-row index lookup on p using PRIMARY (id=oi.product_id)  (cost=0.25 rows=1) (actual time=0.00102..0.00104 rows=1 loops=18391)
+

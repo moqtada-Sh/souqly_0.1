@@ -1,0 +1,12 @@
+rank 7 — store_products
+calls=200 total_s=0.29 avg_ms=1.4 p95_ms=3 rows_examined=66198 rows_sent=4736 examined_per_sent=14 no_index=0 sort_rows=9656 tmp_tables=0
+
+statement:
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, category, price, stock_qty FROM products WHERE store_id = 6 AND is_active = 1 ORDER BY created_at DESC, id DESC LIMIT 24 OFFSET 24
+
+EXPLAIN ANALYZE:
+-> Limit/Offset: 24/24 row(s)  (cost=273 rows=24) (actual time=3.17..3.18 rows=24 loops=1)
+    -> Sort: products.created_at DESC, products.id DESC, limit input to 48 row(s) per chunk  (cost=273 rows=1049) (actual time=3.16..3.17 rows=48 loops=1)
+        -> Filter: (products.is_active = 1)  (cost=273 rows=1049) (actual time=0.274..2.83 rows=983 loops=1)
+            -> Index lookup on products using uq_products_store_sku (store_id=6)  (cost=273 rows=1049) (actual time=0.272..2.67 rows=1049 loops=1)
+

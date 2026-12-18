@@ -1,0 +1,9 @@
+rank 6 — store_page
+calls=820 total_s=0.29 avg_ms=0.4 p95_ms=0.5 rows_examined=820 rows_sent=820 examined_per_sent=1 no_index=0 sort_rows=0 tmp_tables=0
+
+statement:
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, tenant_id, name, slug, currency FROM stores WHERE slug = 'arroyo-miller-and-tucker-store-45'
+
+EXPLAIN ANALYZE:
+-> Rows fetched before execution  (cost=0..0 rows=1) (actual time=130e-6..230e-6 rows=1 loops=1)
+

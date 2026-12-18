@@ -1,0 +1,11 @@
+rank 8 — merchant_orders_by_status
+calls=60 total_s=0.23 avg_ms=3.9 p95_ms=10 rows_examined=2944 rows_sent=2944 examined_per_sent=1 no_index=0 sort_rows=0 tmp_tables=0
+
+statement:
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, customer_id, status, total, created_at FROM orders WHERE store_id = 113 AND status = 'fulfilled' ORDER BY created_at DESC, id DESC LIMIT 50
+
+EXPLAIN ANALYZE:
+-> Limit: 50 row(s)  (cost=257 rows=50) (actual time=0.5..0.532 rows=50 loops=1)
+    -> Filter: (orders.`status` = 'fulfilled')  (cost=257 rows=734) (actual time=0.499..0.524 rows=50 loops=1)
+        -> Index lookup on orders using idx_orders_store_status_created (store_id=113, status='fulfilled') (reverse)  (cost=257 rows=734) (actual time=0.495..0.507 rows=50 loops=1)
+
