@@ -1,0 +1,74 @@
+# Souqly T07 evidence  host=db102-souqly  at=2026-12-18 00:30:08 UTC
+
+## versions
+mysqldump  Ver 8.4.13-0ubuntu0.26.04.1 for Linux on x86_64 ((Ubuntu))
+mysqlbinlog  Ver 8.4.13-0ubuntu0.26.04.1 for Linux on x86_64 ((Ubuntu))
+
+## disk
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda1       150G   22G  122G  16% /
+/dev/sda1       150G   22G  122G  16% /
+
+## credentials file (mode/owner only)
+-rw------- root:root /etc/mysql/souqly-backup.cnf
+
+## backup user grants
+Grants for souqly_backup@localhost
+GRANT RELOAD, PROCESS, REPLICATION CLIENT ON *.* TO `souqly_backup`@`localhost`
+GRANT BACKUP_ADMIN,SHOW_ROUTINE ON *.* TO `souqly_backup`@`localhost`
+GRANT SELECT, LOCK TABLES, SHOW VIEW, EVENT, TRIGGER ON `shopdb_full`.* TO `souqly_backup`@`localhost`
+
+## binlog settings
+@@log_bin	@@binlog_format	@@sync_binlog	@@binlog_expire_logs_seconds	@@gtid_mode
+1	ROW	1	2592000	OFF
+
+## dumps
+total 1.9G
+-rw-r--r-- 1 root root 1.8G 2026-12-17 23:52:45 shopdb_full-2026-12-17-2349.sql.gz
+-rw-r--r-- 1 root root  140 2026-12-17 23:53:30 shopdb_full-2026-12-17-2349.sql.gz.info
+-rw-r--r-- 1 root root  101 2026-12-17 23:53:30 shopdb_full-2026-12-17-2349.sql.gz.sha256
+-rw-r--r-- 1 root root  64M 2026-12-18 00:30:08 shopdb_full-2026-12-18-0030.sql.gz.part
+--- /backup/dumps/shopdb_full-2026-12-17-2349.sql.gz.info
+file=shopdb_full-2026-12-17-2349.sql.gz
+started_utc=2026-12-17-2349
+seconds=241
+bytes=1913501994
+binlog_file=binlog.000110
+binlog_pos=51948
+
+## sha256 verification
+shopdb_full-2026-12-17-2349.sql.gz: OK
+
+## dump header (binlog coordinates)
+-- Server version	8.4.13-0ubuntu0.26.04.1
+-- CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE='binlog.000110', SOURCE_LOG_POS=51948;
+--- trailer
+-- Dump completed on 2026-12-17 23:52:45
+
+## copied binlogs
+total 148K
+-rw-r----- 1 mysql mysql  54K 2026-12-17 23:53:30 binlog.000110
+-rw-r----- 1 mysql mysql 4.8K 2026-12-18 00:00:01 binlog.000111
+-rw-r----- 1 mysql mysql  52K 2026-12-18 00:15:01 binlog.000112
+-rw-r----- 1 mysql mysql  30K 2026-12-18 00:30:02 binlog.000113
+
+## server binlogs (last 5)
+binlog.000110	54345	No
+binlog.000111	4908	No
+binlog.000112	53202	No
+binlog.000113	30300	No
+binlog.000114	158	No
+
+## cron
+# /etc/cron.d/souqly-backup  (server clock is UTC; 00:30 UTC = 02:30 Palestine time, the quietest hour)
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# nightly consistent dump + binlog flush/copy + 7-day retention
+30 0 * * * root /usr/local/bin/souqly-backup.sh >> /var/log/souqly-backup.log 2>&1
+# every 15 min: close and copy the binlog (RPO <= 15 min)
+*/15 * * * * root /usr/local/bin/souqly-binlog-copy.sh >> /var/log/souqly-backup.log 2>&1
+
+## log (last 40 lines)
+2026-12-18 00:00:01 UTC [binlog] OK copied=1 pruned=0 kept_from=binlog.000110 open=binlog.000112 total=68K
+2026-12-18 00:15:01 UTC [binlog] OK copied=1 pruned=0 kept_from=binlog.000110 open=binlog.000113 total=120K
+2026-12-18 00:30:02 UTC [binlog] OK copied=1 pruned=0 kept_from=binlog.000110 open=binlog.000114 total=152K
