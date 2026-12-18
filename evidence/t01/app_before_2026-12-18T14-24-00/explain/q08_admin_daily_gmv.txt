@@ -1,0 +1,13 @@
+rank 8 — admin_daily_gmv
+calls=6 total_s=7.33 avg_ms=1221.8 p95_ms=1445.4 rows_examined=36000180 rows_sent=180 examined_per_sent=200001 no_index=6 sort_rows=180 tmp_tables=6
+
+statement:
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ DATE(created_at) AS d, COUNT(*) AS orders, SUM(total) AS gmv FROM orders WHERE created_at >= '2026-08-13 23:59:49' GROUP BY d ORDER BY d
+
+EXPLAIN ANALYZE:
+-> Sort: d  (actual time=1461..1461 rows=30 loops=1)
+    -> Table scan on <temporary>  (actual time=1460..1460 rows=30 loops=1)
+        -> Aggregate using temporary table  (actual time=1460..1460 rows=30 loops=1)
+            -> Filter: (orders.created_at >= TIMESTAMP'2026-08-13 23:59:49')  (cost=582173 rows=1.9e+6) (actual time=1293..1378 rows=315166 loops=1)
+                -> Table scan on orders  (cost=582173 rows=5.71e+6) (actual time=0.0807..1127 rows=6e+6 loops=1)
+

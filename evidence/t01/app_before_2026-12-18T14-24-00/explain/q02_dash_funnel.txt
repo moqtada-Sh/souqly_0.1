@@ -1,0 +1,12 @@
+rank 2 — dash_funnel
+calls=4 total_s=55.67 avg_ms=13918.7 p95_ms=18197 rows_examined=175999968 rows_sent=28 examined_per_sent=6285713 no_index=4 sort_rows=0 tmp_tables=4
+
+statement:
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ event_type, COUNT(*) AS n FROM events WHERE store_id = 38 AND occurred_at >= '2026-09-05 23:14:01' GROUP BY event_type
+
+EXPLAIN ANALYZE:
+-> Table scan on <temporary>  (actual time=20855..20855 rows=7 loops=1)
+    -> Aggregate using temporary table  (actual time=20855..20855 rows=7 loops=1)
+        -> Filter: ((`events`.store_id = 38) and (`events`.occurred_at >= TIMESTAMP'2026-09-05 23:14:01'))  (cost=4.25e+6 rows=1.39e+6) (actual time=20453..20850 rows=3321 loops=1)
+            -> Table scan on events  (cost=4.25e+6 rows=41.6e+6) (actual time=0.196..18156 rows=44e+6 loops=1)
+

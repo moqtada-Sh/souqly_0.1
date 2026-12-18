@@ -1,0 +1,12 @@
+rank 7 — merchant_orders_by_status
+calls=60 total_s=14.3 avg_ms=238.4 p95_ms=758.6 rows_examined=4689573 rows_sent=3000 examined_per_sent=1563 no_index=0 sort_rows=3000 tmp_tables=0
+
+statement:
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, customer_id, status, total, created_at FROM orders WHERE store_id = 1 AND status = 'paid' ORDER BY created_at DESC, id DESC LIMIT 50
+
+EXPLAIN ANALYZE:
+-> Limit: 50 row(s)  (cost=53599 rows=50) (actual time=1372..1372 rows=50 loops=1)
+    -> Sort: orders.created_at DESC, orders.id DESC, limit input to 50 row(s) per chunk  (cost=53599 rows=1.43e+6) (actual time=1372..1372 rows=50 loops=1)
+        -> Filter: (orders.`status` = 'paid')  (cost=53599 rows=1.43e+6) (actual time=1.25..1359 rows=75011 loops=1)
+            -> Index lookup on orders using fk_orders_store (store_id=1)  (cost=53599 rows=1.43e+6) (actual time=1.24..1318 rows=719310 loops=1)
+

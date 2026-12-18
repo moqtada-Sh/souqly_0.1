@@ -1,0 +1,11 @@
+rank 5 — dash_kpis
+calls=40 total_s=22.23 avg_ms=555.7 p95_ms=2398.8 rows_examined=4881490 rows_sent=40 examined_per_sent=122037 no_index=0 sort_rows=0 tmp_tables=0
+
+statement:
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ COUNT(*) AS orders, SUM(total) AS revenue, AVG(total) AS aov FROM orders WHERE store_id = 12 AND created_at >= '2026-08-13 23:59:37' AND status NOT IN ('cancelled', 'refunded')
+
+EXPLAIN ANALYZE:
+-> Aggregate: count(0), sum(orders.total), avg(orders.total)  (cost=42582 rows=1) (actual time=227..227 rows=1 loops=1)
+    -> Filter: ((orders.created_at >= TIMESTAMP'2026-08-13 23:59:37') and (orders.`status` not in ('cancelled','refunded')))  (cost=37875 rows=47070) (actual time=216..227 rows=5653 loops=1)
+        -> Index lookup on orders using fk_orders_store (store_id=12)  (cost=37875 rows=197714) (actual time=0.901..220 rows=111995 loops=1)
+

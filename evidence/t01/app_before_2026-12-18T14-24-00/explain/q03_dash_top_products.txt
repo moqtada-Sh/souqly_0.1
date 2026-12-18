@@ -1,0 +1,18 @@
+rank 3 — dash_top_products
+calls=40 total_s=25.63 avg_ms=640.8 p95_ms=3311.3 rows_examined=6111834 rows_sent=400 examined_per_sent=15280 no_index=0 sort_rows=400 tmp_tables=40
+
+statement:
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ oi.product_id, p.title, SUM(oi.quantity) AS units, SUM(oi.line_total) AS revenue FROM orders o JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id WHERE o.store_id = 12 AND o.created_at >= '2026-08-13 23:59:37' GROUP BY oi.product_id, p.title ORDER BY revenue DESC LIMIT 10
+
+EXPLAIN ANALYZE:
+-> Limit: 10 row(s)  (actual time=2746..2746 rows=10 loops=1)
+    -> Sort: revenue DESC, limit input to 10 row(s) per chunk  (actual time=2746..2746 rows=10 loops=1)
+        -> Table scan on <temporary>  (actual time=2746..2746 rows=830 loops=1)
+            -> Aggregate using temporary table  (actual time=2746..2746 rows=830 loops=1)
+                -> Nested loop inner join  (cost=406993 rows=161128) (actual time=1815..2708 rows=14148 loops=1)
+                    -> Nested loop inner join  (cost=231055 rows=161128) (actual time=1815..2658 rows=14148 loops=1)
+                        -> Filter: (o.created_at >= TIMESTAMP'2026-08-13 23:59:37')  (cost=54224 rows=65898) (actual time=1814..1841 rows=5903 loops=1)
+                            -> Index lookup on o using fk_orders_store (store_id=12)  (cost=54224 rows=197714) (actual time=24.3..1832 rows=111995 loops=1)
+                        -> Index lookup on oi using fk_items_order (order_id=o.id)  (cost=2.44 rows=2.45) (actual time=0.136..0.138 rows=2.4 loops=5903)
+                    -> Single-row index lookup on p using PRIMARY (id=oi.product_id)  (cost=0.992 rows=1) (actual time=0.00316..0.00322 rows=1 loops=14148)
+

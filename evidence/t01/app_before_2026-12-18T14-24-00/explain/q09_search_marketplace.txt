@@ -1,0 +1,12 @@
+rank 9 — search_marketplace
+calls=60 total_s=2.42 avg_ms=40.4 p95_ms=55 rows_examined=3602220 rows_sent=1440 examined_per_sent=2502 no_index=60 sort_rows=1440 tmp_tables=0
+
+statement:
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, store_id, title, price FROM products WHERE is_active = 1 AND title LIKE '%limited%' ORDER BY price LIMIT 24
+
+EXPLAIN ANALYZE:
+-> Limit: 24 row(s)  (cost=6396 rows=24) (actual time=95.2..95.2 rows=24 loops=1)
+    -> Sort: products.price, limit input to 24 row(s) per chunk  (cost=6396 rows=59879) (actual time=95.2..95.2 rows=24 loops=1)
+        -> Filter: ((products.is_active = 1) and (products.title like '%limited%'))  (cost=6396 rows=59879) (actual time=0.886..93.4 rows=3896 loops=1)
+            -> Table scan on products  (cost=6396 rows=59879) (actual time=0.865..65.5 rows=60013 loops=1)
+

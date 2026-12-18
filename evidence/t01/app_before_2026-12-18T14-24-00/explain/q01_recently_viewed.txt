@@ -1,0 +1,14 @@
+rank 1 — recently_viewed
+calls=4 total_s=70.34 avg_ms=17584.6 p95_ms=21877.6 rows_examined=176000005 rows_sent=37 examined_per_sent=4756757 no_index=4 sort_rows=37 tmp_tables=4
+
+statement:
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ product_id, MAX(occurred_at) AS last_seen FROM events WHERE store_id = 10 AND customer_id = 585450 AND event_type = 'product_view' GROUP BY product_id ORDER BY last_seen DESC LIMIT 10
+
+EXPLAIN ANALYZE:
+-> Limit: 10 row(s)  (actual time=24263..24263 rows=10 loops=1)
+    -> Sort: last_seen DESC, limit input to 10 row(s) per chunk  (actual time=24263..24263 rows=10 loops=1)
+        -> Table scan on <temporary>  (actual time=24263..24263 rows=33 loops=1)
+            -> Aggregate using temporary table  (actual time=24263..24263 rows=33 loops=1)
+                -> Filter: ((`events`.event_type = 'product_view') and (`events`.customer_id = 585450) and (`events`.store_id = 10))  (cost=4.27e+6 rows=59386) (actual time=928..24262 rows=43 loops=1)
+                    -> Table scan on events  (cost=4.27e+6 rows=41.6e+6) (actual time=0.353..18976 rows=44e+6 loops=1)
+

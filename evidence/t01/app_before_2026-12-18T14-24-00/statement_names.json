@@ -1,0 +1,314 @@
+[
+  {
+    "name": "auth.ADMIN_BY_EMAIL",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, role, email, password_hash FROM users WHERE role = 'admin' AND store_id IS NULL AND email = ?"
+  },
+  {
+    "name": "auth.EMAIL_TAKEN_IN_STORE",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ (SELECT COUNT(*) FROM customers WHERE store_id = ? AND email = ?) + (SELECT COUNT(*) FROM users WHERE store_id = ? AND email = ?) AS n"
+  },
+  {
+    "name": "auth.INSERT_CUSTOMER",
+    "sql": "INSERT INTO customers (tenant_id, store_id, email, first_name, last_name, phone, city, country_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())"
+  },
+  {
+    "name": "auth.INSERT_CUSTOMER_USER",
+    "sql": "INSERT INTO users (role, store_id, customer_id, email, password_hash) VALUES ('customer', ?, ?, ?, ?)"
+  },
+  {
+    "name": "auth.LOGIN_LOOKUP",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ s.id AS store_id, s.tenant_id, s.slug, u.id AS user_id, u.role, u.customer_id, u.email, u.password_hash FROM stores s LEFT JOIN users u ON u.store_id = s.id AND u.email = ? WHERE s.slug = ?"
+  },
+  {
+    "name": "auth.STORE_FOR_REGISTER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ s.id, s.tenant_id, s.slug, s.name, s.currency, t.country_code FROM stores s JOIN tenants t ON t.id = s.tenant_id WHERE s.slug = ?"
+  },
+  {
+    "name": "auth.USER_BY_ID",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ u.id, u.role, u.store_id, u.customer_id, u.email, s.tenant_id, s.slug, s.name, s.currency FROM users u LEFT JOIN stores s ON s.id = u.store_id WHERE u.id = ? AND u.store_id <=> ?"
+  },
+  {
+    "name": "catalog.CATEGORY_NEWEST",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, category, price, stock_qty FROM products WHERE store_id = ? AND is_active = 1 AND category = ? ORDER BY created_at DESC, id DESC LIMIT 24"
+  },
+  {
+    "name": "catalog.CATEGORY_NEWEST_AFTER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, category, price, stock_qty FROM products WHERE store_id = ? AND is_active = 1 AND category = ? AND (created_at, id) < (SELECT created_at, id FROM products WHERE store_id = ? AND id = ?) ORDER BY created_at DESC, id DESC LIMIT 24"
+  },
+  {
+    "name": "catalog.CATEGORY_PRODUCTS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, price, stock_qty FROM products WHERE store_id = ? AND is_active = 1 AND category = ? ORDER BY price, id LIMIT 24"
+  },
+  {
+    "name": "catalog.CATEGORY_PRODUCTS_AFTER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, price, stock_qty FROM products WHERE store_id = ? AND is_active = 1 AND category = ? AND (price, id) > (SELECT price, id FROM products WHERE store_id = ? AND id = ?) ORDER BY price, id LIMIT 24"
+  },
+  {
+    "name": "catalog.PRODUCT_DETAIL",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ p.id, p.sku, p.title, p.category, p.price, p.stock_qty, s.name AS store_name, s.slug FROM products p JOIN stores s ON s.id = p.store_id WHERE p.store_id = ? AND p.id = ? AND p.is_active = 1"
+  },
+  {
+    "name": "catalog.SEARCH_IN_STORE",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, title, price FROM products WHERE store_id = ? AND is_active = 1 AND title LIKE ? ORDER BY title LIMIT 24"
+  },
+  {
+    "name": "catalog.SEARCH_MARKETPLACE",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, store_id, title, price FROM products WHERE is_active = 1 AND title LIKE ? ORDER BY price LIMIT 24"
+  },
+  {
+    "name": "catalog.STORES_BY_IDS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, name, slug FROM stores WHERE id IN (?)"
+  },
+  {
+    "name": "catalog.STORE_CATEGORIES",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ category, COUNT(*) AS products FROM products WHERE store_id = ? AND is_active = 1 GROUP BY category ORDER BY category"
+  },
+  {
+    "name": "catalog.STORE_CHEAPEST",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, category, price, stock_qty FROM products WHERE store_id = ? AND is_active = 1 ORDER BY price, id LIMIT 24"
+  },
+  {
+    "name": "catalog.STORE_CHEAPEST_AFTER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, category, price, stock_qty FROM products WHERE store_id = ? AND is_active = 1 AND (price, id) > (SELECT price, id FROM products WHERE store_id = ? AND id = ?) ORDER BY price, id LIMIT 24"
+  },
+  {
+    "name": "catalog.STORE_LIST",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, name, slug, currency FROM stores WHERE id > ? ORDER BY id LIMIT ?"
+  },
+  {
+    "name": "catalog.STORE_PAGE",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, tenant_id, name, slug, currency FROM stores WHERE slug = ?"
+  },
+  {
+    "name": "catalog.STORE_PRODUCTS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, category, price, stock_qty FROM products WHERE store_id = ? AND is_active = 1 ORDER BY created_at DESC, id DESC LIMIT 24 OFFSET ?"
+  },
+  {
+    "name": "catalog.STORE_PRODUCTS_AFTER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, category, price, stock_qty FROM products WHERE store_id = ? AND is_active = 1 AND (created_at, id) < (SELECT created_at, id FROM products WHERE store_id = ? AND id = ?) ORDER BY created_at DESC, id DESC LIMIT 24"
+  },
+  {
+    "name": "orders.ORDER_BY_NUMBER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, store_id, status, subtotal, shipping_fee, discount, total, created_at FROM orders WHERE store_id = ? AND customer_id = ? AND order_number = ?"
+  },
+  {
+    "name": "orders.ORDER_HISTORY",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, status, total, created_at FROM orders WHERE store_id = ? AND customer_id = ? ORDER BY created_at DESC, id DESC LIMIT 20"
+  },
+  {
+    "name": "orders.ORDER_HISTORY_AFTER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, status, total, created_at FROM orders WHERE store_id = ? AND customer_id = ? AND (created_at, id) < (SELECT created_at, id FROM orders WHERE store_id = ? AND customer_id = ? AND id = ?) ORDER BY created_at DESC, id DESC LIMIT 20"
+  },
+  {
+    "name": "orders.ORDER_ITEMS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ oi.product_id, p.title, oi.quantity, oi.unit_price, oi.line_total FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ? AND o.store_id = ?"
+  },
+  {
+    "name": "orders.ORDER_PAYMENT",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ p.provider, p.status, p.amount, p.currency, p.created_at FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.order_id = ? AND o.store_id = ?"
+  },
+  {
+    "name": "orders.PRODUCTS_BY_IDS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, title, price, is_active FROM products WHERE store_id = ? AND id IN (?)"
+  },
+  {
+    "name": "orders.RECENTLY_VIEWED",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ product_id, MAX(occurred_at) AS last_seen FROM events WHERE store_id = ? AND customer_id = ? AND event_type = 'product_view' GROUP BY product_id ORDER BY last_seen DESC LIMIT 10"
+  },
+  {
+    "name": "merchant.DASH_DAILY_SALES",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ DATE(created_at) AS d, COUNT(*) AS orders, SUM(total) AS revenue FROM orders WHERE store_id = ? AND created_at >= ? GROUP BY d ORDER BY d"
+  },
+  {
+    "name": "merchant.DASH_FUNNEL",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ event_type, COUNT(*) AS n FROM events WHERE store_id = ? AND occurred_at >= ? GROUP BY event_type"
+  },
+  {
+    "name": "merchant.DASH_KPIS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ COUNT(*) AS orders, SUM(total) AS revenue, AVG(total) AS aov FROM orders WHERE store_id = ? AND created_at >= ? AND status NOT IN ('cancelled', 'refunded')"
+  },
+  {
+    "name": "merchant.DASH_LOW_STOCK",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, stock_qty FROM products WHERE store_id = ? AND is_active = 1 AND stock_qty < 10 ORDER BY stock_qty LIMIT 50"
+  },
+  {
+    "name": "merchant.DASH_PAYMENT_MIX",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ p.provider, p.status, COUNT(*) AS n, SUM(p.amount) AS amount FROM payments p JOIN orders o ON o.id = p.order_id WHERE o.store_id = ? AND o.created_at >= ? GROUP BY p.provider, p.status"
+  },
+  {
+    "name": "merchant.DASH_TOP_PRODUCTS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ oi.product_id, p.title, SUM(oi.quantity) AS units, SUM(oi.line_total) AS revenue FROM orders o JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id WHERE o.store_id = ? AND o.created_at >= ? GROUP BY oi.product_id, p.title ORDER BY revenue DESC LIMIT 10"
+  },
+  {
+    "name": "merchant.LOCK_ORDER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, status FROM orders WHERE id = ? AND store_id = ? FOR UPDATE"
+  },
+  {
+    "name": "merchant.MERCHANT_ADJUST_STOCK",
+    "sql": "UPDATE products SET stock_qty = stock_qty + ? WHERE id = ? AND store_id = ? AND stock_qty + ? >= 0"
+  },
+  {
+    "name": "merchant.MERCHANT_CUSTOMERS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, email, first_name, last_name, city, created_at FROM customers WHERE store_id = ? ORDER BY created_at DESC, id DESC LIMIT 50"
+  },
+  {
+    "name": "merchant.MERCHANT_CUSTOMERS_AFTER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, email, first_name, last_name, city, created_at FROM customers WHERE store_id = ? AND (created_at, id) < (SELECT created_at, id FROM customers WHERE store_id = ? AND id = ?) ORDER BY created_at DESC, id DESC LIMIT 50"
+  },
+  {
+    "name": "merchant.MERCHANT_INSERT_PRODUCT",
+    "sql": "INSERT INTO products (tenant_id, store_id, sku, title, category, price, stock_qty, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())"
+  },
+  {
+    "name": "merchant.MERCHANT_ORDERS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, customer_id, status, total, created_at FROM orders WHERE store_id = ? ORDER BY created_at DESC, id DESC LIMIT 50"
+  },
+  {
+    "name": "merchant.MERCHANT_ORDERS_AFTER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, customer_id, status, total, created_at FROM orders WHERE store_id = ? AND (created_at, id) < (SELECT created_at, id FROM orders WHERE store_id = ? AND id = ?) ORDER BY created_at DESC, id DESC LIMIT 50"
+  },
+  {
+    "name": "merchant.MERCHANT_ORDERS_BY_STATUS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, customer_id, status, total, created_at FROM orders WHERE store_id = ? AND status = ? ORDER BY created_at DESC, id DESC LIMIT 50"
+  },
+  {
+    "name": "merchant.MERCHANT_ORDERS_BY_STATUS_AFTER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, customer_id, status, total, created_at FROM orders WHERE store_id = ? AND status = ? AND (created_at, id) < (SELECT created_at, id FROM orders WHERE store_id = ? AND id = ?) ORDER BY created_at DESC, id DESC LIMIT 50"
+  },
+  {
+    "name": "merchant.MERCHANT_ORDER_BY_ID",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, customer_id, status, channel, currency, subtotal, shipping_fee, discount, total, item_count, shipping_city, shipping_country, created_at, updated_at FROM orders WHERE id = ? AND store_id = ?"
+  },
+  {
+    "name": "merchant.MERCHANT_PRODUCTS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, category, price, stock_qty, is_active, created_at FROM products WHERE store_id = ? ORDER BY id DESC LIMIT 50"
+  },
+  {
+    "name": "merchant.MERCHANT_PRODUCTS_AFTER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, category, price, stock_qty, is_active, created_at FROM products WHERE store_id = ? AND id < ? ORDER BY id DESC LIMIT 50"
+  },
+  {
+    "name": "merchant.MERCHANT_PRODUCTS_SEARCH",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, category, price, stock_qty, is_active, created_at FROM products WHERE store_id = ? AND (title LIKE ? OR sku LIKE ?) ORDER BY title, id LIMIT 50"
+  },
+  {
+    "name": "merchant.MERCHANT_PRODUCT_BY_ID",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, category, price, stock_qty, is_active, created_at FROM products WHERE id = ? AND store_id = ?"
+  },
+  {
+    "name": "merchant.MERCHANT_UPDATE_PRODUCT",
+    "sql": "UPDATE products SET title = COALESCE(?, title), category = COALESCE(?, category), price = COALESCE(?, price), is_active = COALESCE(?, is_active) WHERE id = ? AND store_id = ?"
+  },
+  {
+    "name": "merchant.ORDER_LINES",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ oi.product_id, oi.quantity FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE oi.order_id = ? AND o.store_id = ?"
+  },
+  {
+    "name": "merchant.REFUND_PAYMENTS",
+    "sql": "UPDATE payments p JOIN orders o ON o.id = p.order_id SET p.status = 'refunded' WHERE p.order_id = ? AND o.store_id = ? AND p.status <> 'failed'"
+  },
+  {
+    "name": "merchant.RESTOCK",
+    "sql": "UPDATE products p JOIN JSON_TABLE(?, '$[*]' COLUMNS (p BIGINT UNSIGNED PATH '$.p', q INT PATH '$.q')) AS j ON j.p = p.id SET p.stock_qty = p.stock_qty + j.q WHERE p.store_id = ?"
+  },
+  {
+    "name": "merchant.SET_ORDER_STATUS",
+    "sql": "UPDATE orders SET status = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND store_id = ?"
+  },
+  {
+    "name": "merchant.STORE_ANCHOR",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ created_at FROM orders WHERE store_id = ? ORDER BY id DESC LIMIT 1"
+  },
+  {
+    "name": "admin.ADMIN_DAILY_GMV",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ DATE(created_at) AS d, COUNT(*) AS orders, SUM(total) AS gmv FROM orders WHERE created_at >= ? GROUP BY d ORDER BY d"
+  },
+  {
+    "name": "admin.ADMIN_STORES",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ s.id, s.name, s.slug, s.currency, s.tenant_id, t.name AS tenant_name, t.plan, s.created_at FROM stores s JOIN tenants t ON t.id = s.tenant_id WHERE s.id > ? ORDER BY s.id LIMIT 50"
+  },
+  {
+    "name": "admin.ADMIN_TENANTS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ t.id, t.name, t.plan, COUNT(s.id) AS stores FROM tenants t LEFT JOIN stores s ON s.tenant_id = t.id GROUP BY t.id, t.name, t.plan ORDER BY t.id"
+  },
+  {
+    "name": "admin.PLATFORM_ANCHOR",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ created_at FROM orders ORDER BY id DESC LIMIT 1"
+  },
+  {
+    "name": "cart.CART_PRODUCTS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, sku, title, price, stock_qty, is_active FROM products WHERE store_id = ? AND id IN (?)"
+  },
+  {
+    "name": "cart.CART_PRODUCT_CHECK",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ p.id, p.is_active, c.country_code FROM products p JOIN customers c ON c.id = ? AND c.store_id = ? WHERE p.store_id = ? AND p.id = ?"
+  },
+  {
+    "name": "cart.INSERT_CART_EVENT",
+    "sql": "INSERT INTO events (tenant_id, store_id, customer_id, session_id, event_type, product_id, device, country_code, properties, occurred_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))"
+  },
+  {
+    "name": "checkout.DECREMENT_STOCK",
+    "sql": "UPDATE products p JOIN JSON_TABLE(?, '$[*]' COLUMNS (p BIGINT UNSIGNED PATH '$.p', q INT PATH '$.q')) AS j ON j.p = p.id SET p.stock_qty = p.stock_qty - j.q WHERE p.store_id = ? AND p.stock_qty >= j.q"
+  },
+  {
+    "name": "checkout.IDEMPOTENCY_LOOKUP",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ user_id, request_hash, order_id FROM idempotency_keys WHERE store_id = ? AND idem_key = ?"
+  },
+  {
+    "name": "checkout.INSERT_IDEMPOTENCY",
+    "sql": "INSERT INTO idempotency_keys (store_id, idem_key, user_id, request_hash, order_id) VALUES (?, ?, ?, ?, ?)"
+  },
+  {
+    "name": "checkout.INSERT_ORDER",
+    "sql": "INSERT INTO orders (tenant_id, store_id, customer_id, order_number, status, channel, currency, subtotal, shipping_fee, discount, total, item_count, shipping_city, shipping_country, created_at, updated_at) VALUES (?, ?, ?, CONCAT(?, '-', LPAD(LAST_INSERT_ID() - 1, 8, '0')), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), UTC_TIMESTAMP())"
+  },
+  {
+    "name": "checkout.INSERT_ORDER_EVENT",
+    "sql": "INSERT INTO events (tenant_id, store_id, customer_id, session_id, event_type, product_id, order_id, device, country_code, properties, occurred_at) VALUES (?, ?, ?, ?, 'order_placed', NULL, @souqly_order_id, ?, ?, ?, UTC_TIMESTAMP(3))"
+  },
+  {
+    "name": "checkout.INSERT_ORDER_ITEMS",
+    "sql": "INSERT INTO order_items (tenant_id, order_id, product_id, quantity, unit_price, line_total) SELECT ?, @souqly_order_id, j.p, j.q, j.u, j.t FROM JSON_TABLE(?, '$[*]' COLUMNS (p BIGINT UNSIGNED PATH '$.p', q SMALLINT UNSIGNED PATH '$.q', u DECIMAL(10,2) PATH '$.u', t DECIMAL(12,2) PATH '$.t')) AS j"
+  },
+  {
+    "name": "checkout.INSERT_PAYMENT",
+    "sql": "INSERT INTO payments (tenant_id, order_id, provider, status, amount, currency, provider_ref, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())"
+  },
+  {
+    "name": "checkout.LOCK_PRODUCTS",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, title, price, stock_qty, is_active FROM products FORCE INDEX (PRIMARY) WHERE id IN (?) AND store_id = ? ORDER BY id FOR UPDATE"
+  },
+  {
+    "name": "checkout.NEW_ORDER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, created_at FROM orders WHERE id = @souqly_order_id AND store_id = ?"
+  },
+  {
+    "name": "checkout.NEXT_ORDER_SEQ",
+    "sql": "UPDATE store_order_seq SET next_seq = LAST_INSERT_ID(next_seq + 1) WHERE store_id = ?"
+  },
+  {
+    "name": "checkout.ORDER_BY_ID",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, store_id, status, currency, subtotal, shipping_fee, discount, total, item_count, created_at FROM orders WHERE store_id = ? AND id = ?"
+  },
+  {
+    "name": "checkout.STORE_CURRENCY",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ currency FROM stores WHERE id = ?"
+  },
+  {
+    "name": "ops.DB_PING",
+    "sql": "SELECT 1 AS ok, VERSION() AS version, DATABASE() AS db, CURRENT_USER() AS user"
+  },
+  {
+    "name": "security.ORDER_NUMBER_CUSTOMER_IN_STORE",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ customer_id FROM orders WHERE store_id = ? AND order_number = ? LIMIT 1"
+  },
+  {
+    "name": "security.ORDER_OWNER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ store_id FROM orders WHERE id = ?"
+  },
+  {
+    "name": "security.PRODUCT_OWNER",
+    "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ store_id FROM products WHERE id = ?"
+  }
+]
