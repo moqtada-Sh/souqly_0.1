@@ -59,3 +59,7 @@ Server time in ms (median of warm runs). Per index details: evidence/t02/<key>/s
 | fk_items_order | dash_top_products #2 | 55.6 | 41.4 | 1.3× | 34209 → 34209 | -299.0 |
 | fk_items_order | dash_top_products #3 | 1.7 | 1.7 | 1.0× | 293 → 293 | -299.0 |
 | fk_items_order | write insert_order_item | 0.449 | 0.422 | | | |
+| idx_items_order_product | dash_top_products #1 | 244.3 | 329.2 | 0.7× | 218985 → 218985 | -256.0 |
+| idx_items_order_product | dash_top_products #2 | 40.2 | 56.7 | 0.7× | 34209 → 34209 | -256.0 |
+| idx_items_order_product | dash_top_products #3 | 1.8 | 2.1 | 0.9× | 293 → 293 | -256.0 |
+| idx_items_order_product | write insert_order_item | 0.428 | 0.434 | | | |

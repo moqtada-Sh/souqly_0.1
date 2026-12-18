@@ -1,0 +1,28 @@
+2026-12-18T15:47:24.582Z watching ALTER for 014_revert_items_covering (consumers events_stages_current, events_stages_history ON for the run)
+2026-12-18T15:47:29.159Z alter table (read PK and internal sort)        8966/254088       3.5 %  statement 0.3 s
+2026-12-18T15:47:31.270Z alter table (read PK and internal sort)      101028/254088      39.8 %  statement 2.4 s
+2026-12-18T15:47:33.384Z alter table (merge sort)                     156677/259252      60.4 %  statement 4.5 s
+2026-12-18T15:47:35.487Z alter table (merge sort)                     164443/259252      63.4 %  statement 6.6 s
+2026-12-18T15:47:35.489Z alter table (insert)                         187925/259252      72.5 %  statement 0 s
+2026-12-18T15:47:37.598Z alter table (merge sort)                     164443/259252      63.4 %  statement 8.7 s
+2026-12-18T15:47:37.598Z alter table (insert)                         218238/259252      84.2 %  statement 0 s
+2026-12-18T15:47:39.710Z alter table (merge sort)                     164443/259252      63.4 %  statement 10.8 s
+2026-12-18T15:47:39.710Z alter table (insert)                         222260/259252      85.7 %  statement 0 s
+2026-12-18T15:47:41.924Z ALTER finished: ALTER TABLE order_items ADD INDEX fk_items_order (order_id), ALGORITHM=INPLACE, LOCK=NONE
+2026-12-18T15:47:41.924Z stage timeline from the polls (seconds from statement start, ± 2 s):
+2026-12-18T15:47:41.924Z   alter table (read PK and internal sort)     0.3 →    2.4   ≈ 4.1 s
+2026-12-18T15:47:41.924Z   alter table (merge sort)                    4.5 →   10.9   ≈ 8.3 s
+2026-12-18T15:47:41.924Z   alter table (insert)                        6.6 →   10.9   ≈ 6.2 s
+2026-12-18T15:47:41.924Z   last stage seen until 13.1 s (finish detected one poll later)
+2026-12-18T15:47:41.924Z stage durations (events_stages_history of the statement thread; worker-thread stages are not kept):
+2026-12-18T15:47:41.924Z   alter table (read PK and internal sort)      2.6 s  work 115510/254088
+2026-12-18T15:47:41.924Z   alter table (merge sort)                    10.1 s  work 164443/259252
+2026-12-18T15:47:41.924Z   alter table (end)                              0 s  work 222644/259252
+2026-12-18T15:47:41.924Z   alter table (read PK and internal sort)        0 s  work 0/0
+2026-12-18T15:47:41.924Z   alter table (merge sort)                       0 s  work 115510/254088
+2026-12-18T15:47:41.924Z   alter table (insert)                           0 s  work 164443/259252
+2026-12-18T15:47:41.924Z   alter table (log apply index)                  0 s  work 222260/259252
+2026-12-18T15:47:41.924Z   alter table (end)                              0 s  work 222260/259252
+2026-12-18T15:47:41.924Z   alter table (end)                              0 s  work 222260/259252
+2026-12-18T15:47:41.924Z   sum of InnoDB alter stages: 12.7 s (statement total: see evidence/schema/migrate_up_*.txt)
+2026-12-18T15:47:42.219Z consumers restored: events_stages_current=NO, events_stages_history=NO

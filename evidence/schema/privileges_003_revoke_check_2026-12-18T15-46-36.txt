@@ -1,0 +1,12 @@
+# privileges/003 rollback check — 2026-12-18T15:46:35.912Z
+REVOKE FILE ON *.* FROM souqly_dba@localhost was run by the project owner as root (time-boxed grant for the T02 builds 005–012, 18 Dec, granted ~15:00 UTC, revoked ~15:45 UTC).
+
+SHOW GRANTS as souqly_dba@localhost:
+  GRANT RELOAD, PROCESS, REPLICATION CLIENT ON *.* TO `souqly_dba`@`localhost`
+  GRANT BACKUP_ADMIN,SYSTEM_VARIABLES_ADMIN ON *.* TO `souqly_dba`@`localhost`
+  GRANT SELECT, EXECUTE ON `sys`.* TO `souqly_dba`@`localhost`
+  GRANT SELECT, DROP ON `performance_schema`.* TO `souqly_dba`@`localhost`
+  GRANT ALL PRIVILEGES ON `shopdb_full`.* TO `souqly_dba`@`localhost`
+  GRANT UPDATE ON `performance_schema`.`setup_consumers` TO `souqly_dba`@`localhost`
+
+SET SESSION innodb_tmpdir now fails: ER_SPECIFIC_ACCESS_DENIED_ERROR — FILE is gone

@@ -1,0 +1,6 @@
+# up on shopdb_full as souqly_dba@localhost (MySQL 8.4.13-0ubuntu0.26.04.1) at 2026-12-18T15:47:28.599Z
+
+== 014_revert_items_covering.sql
+   ALTER TABLE order_items ADD INDEX fk_items_order (order_id), ALGORITHM   0 rows, 12845 ms
+   ALTER TABLE order_items DROP INDEX idx_items_order_product, ALGORITHM=   0 rows, 130 ms
+   recorded 014_revert_items_covering

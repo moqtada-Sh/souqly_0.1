@@ -166,6 +166,17 @@ module.exports = [
     args: (q) => dashArgs(q, 30),
     write: { table: 'order_items', ops: ['insert_order_item'] },
   },
+  {
+    key: 'revert_items_covering',
+    table: 'order_items',
+    index: 'idx_items_order_product',
+    drop: true,
+    ddl: 'ALTER TABLE order_items ADD INDEX fk_items_order (order_id); ALTER TABLE order_items DROP INDEX idx_items_order_product',
+    why: 'negative result of 009 + 013: revert order_items to its T01 indexes (fk_items_order, fk_items_product)',
+    queries: ['dash_top_products'],
+    args: (q) => dashArgs(q, 30),
+    write: { table: 'order_items', ops: ['insert_order_item'] },
+  },
   // products FULLTEXT (rank 9) needs the statement rewritten to MATCH … AGAINST (D3): added when that rewrite
   // is ready. UNIQUE orders (store_id, order_number) is an integrity key: added after a duplicate check.
 ];
