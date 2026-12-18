@@ -38,8 +38,8 @@ type Step = 'shipping' | 'payment' | 'review';
 const STEPS: Step[] = ['shipping', 'payment', 'review'];
 const PROVIDERS: Provider[] = ['card', 'paypal', 'wallet', 'cod', 'bank_transfer'];
 const COUNTRIES = ['PS', 'JO', 'EG', 'AE', 'SA', 'TR', 'GB', 'US', 'IN', 'DE'];
-/** The decline switch is a demo tool: HUD on, and a dev build or VITE_DEMO_TOOLS=1. */
-const DEMO_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEMO_TOOLS === '1';
+/** The decline switch is a demo tool: HUD on, and a dev build, a demo build (vite build --mode demo) or VITE_DEMO_TOOLS=1. */
+const DEMO_TOOLS = import.meta.env.DEV || import.meta.env.MODE === 'demo' || import.meta.env.VITE_DEMO_TOOLS === '1';
 
 const money = (c: number) => `${Math.trunc(c / 100)}.${String(c % 100).padStart(2, '0')}`;
 

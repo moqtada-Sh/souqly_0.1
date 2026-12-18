@@ -34,7 +34,8 @@ describe.skipIf(!ready)('shopper orders (/api/me, read-only)', () => {
     const d = rows[0] as { email: string; slug: string; store_id: number };
     storeId = d.store_id;
     real = await login(d.slug, d.email);
-    demo = await login(DEMO_SLUG, 'shopper1@demo.souqly.test');
+    // shopper4: no writing test or script uses it (shopper1 keeps the real demo order S201-00000001)
+    demo = await login(DEMO_SLUG, 'shopper4@demo.souqly.test');
   }, 30_000);
 
   it('order list: own store, newest first, keyset cursor without overlap', async () => {

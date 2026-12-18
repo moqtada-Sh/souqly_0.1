@@ -54,6 +54,17 @@ The store, tenant and customer come from the JWT only.
 - **One key, one order:** one `(store, Idempotency-Key)` produces at most one order.
 - **All or nothing:** either all of order, items, payment, stock, event and key are written, or none of them.
 
+### Demo cleanup and gap-free numbers
+
+Tests and measurements that write go to the demo store (201) and clean up with `restoreDemo` (`backend/scripts/lib/demo-writes.ts`):
+
+- `snapshotDemo()` records the highest order, event and product ids, `store_order_seq.next_seq` of store 201, and the stock and fields of each demo product.
+- `restoreDemo()` deletes only the rows of store 201 with an id above the snapshot, children before parents: idempotency keys, payments, order items, events, orders, then new products. It puts back stock and product fields, and sets `next_seq` back to the snapshot value.
+- **No gap.** The deleted orders are exactly the numbers taken since the snapshot. Order ids and numbers grow in the same order, because the sequence row lock is held until COMMIT. After the restore, the surviving numbers are still 1..n and `next_seq = n + 1`. The next order reuses the first deleted number: its number is reused, and no gap appears.
+- **Guard.** `restoreDemo` ends with `assertGapFree()`. It checks that the store has n orders, that the highest number is n, and that `next_seq = n + 1`. Otherwise it throws, so a reset that went wrong surfaces at once and does not become a duplicate at the next checkout (`UNIQUE (store_id, order_number)`, migration 011).
+- **Kept orders survive.** An order made before a snapshot is never touched. The real demo order `S201-00000001` (`evidence/frontend/checkout-201/`) survived a `measure:checkout` run of 21 orders that were all removed.
+- **Limit.** A write to store 201 made by another process during a test window, between snapshot and restore, would be removed too. Do not run the write tests while placing demo orders by hand.
+
 **Lock order and deadlocks**:
 
 - Every checkout locks its products in ascending id order, and the store's sequence row after them.

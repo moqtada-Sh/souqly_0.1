@@ -106,5 +106,28 @@ export async function restoreDemo(s: DemoSnapshot): Promise<void> {
       [qty, p?.price, p?.title, p?.category, p?.is_active, id, pid],
     );
   }
+  // Numbers stay gap-free (T04): the rows numbered since the snapshot are gone, so the sequence goes back to the
+  // snapshot value and the next order reuses the first removed number. Only rows with id > snapshot are removed,
+  // so an order kept on purpose before the snapshot (the demo order) stays, with its number.
   await pool.query('UPDATE store_order_seq SET next_seq = ? WHERE store_id = ?', [s.nextSeq, id]);
+  await assertGapFree();
+}
+
+/**
+ * Store 201's numbers are 1..n with next_seq = n + 1 (an order takes next_seq and stores next_seq + 1).
+ * Throws if not: e.g. an order of another process written after the snapshot that restoreDemo removed would
+ * not show here, but a sequence reset below a surviving number would (the next checkout would hit the
+ * UNIQUE (store_id, order_number) of migration 011).
+ */
+export async function assertGapFree(): Promise<void> {
+  const [r] = await getPool().query<Row[]>(
+    "SELECT COUNT(*) AS n, COALESCE(MAX(CAST(SUBSTRING_INDEX(o.order_number, '-', -1) AS UNSIGNED)), 0) AS mx, MIN(s.next_seq) AS next_seq FROM store_order_seq s LEFT JOIN orders o ON o.store_id = s.store_id WHERE s.store_id = ?",
+    [DEMO_STORE_ID],
+  );
+  const n = Number(r[0]?.n);
+  const mx = Number(r[0]?.mx);
+  const next = Number(r[0]?.next_seq);
+  if (n !== mx || next !== n + 1) {
+    throw new Error(`demo store numbering not gap-free: ${n} orders, highest number ${mx}, next_seq ${next}`);
+  }
 }
