@@ -1,0 +1,5 @@
+# up on shopdb_full as souqly_dba@localhost (MySQL 8.4.13-0ubuntu0.26.04.1) at 2026-12-18T19:26:11.415Z
+
+== 018_events_add_partition_2027_04.sql
+   ALTER TABLE events REORGANIZE PARTITION pmax INTO (                      0 rows, 173 ms
+   recorded 018_events_add_partition_2027_04

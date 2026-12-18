@@ -1,0 +1,15 @@
+# T06 EXCHANGE PARTITION demo — p2024_08 ⇄ events_archive_2024_08 — 2026-12-18T19:26:30.564Z
+SET SESSION lock_wait_timeout = 10  (103 ms round trip)
+before: {"n":"75","crc":"227014230"}
+EXPLAIN SELECT COUNT(*) FROM events WHERE occurred_at < '2024-09-01'
+  → partitions: p2024_08, rows 24
+CREATE TABLE events_archive_2024_08 LIKE events  (459 ms round trip)
+ALTER TABLE events_archive_2024_08 REMOVE PARTITIONING  (522 ms round trip)
+ALTER TABLE events EXCHANGE PARTITION p2024_08 WITH TABLE events_archive_2024_08  (server 31.5 ms, 132 ms round trip, exchange out)
+partition after exchange out: {"n":"0"}
+archive after exchange out: {"n":"75","crc":"227014230"}
+ALTER TABLE events EXCHANGE PARTITION p2024_08 WITH TABLE events_archive_2024_08  (server 25.6 ms, 126 ms round trip, exchange back)
+after (must equal before): {"n":"75","crc":"227014230"}
+archive after exchange back: {"n":"0"}
+DROP TABLE events_archive_2024_08  (112 ms round trip)
+RESULT: OK — the month left the table, sat in the archive table, and came back unchanged

@@ -1,0 +1,11 @@
+# up on shopdb_full as souqly_dba@localhost (MySQL 8.4.13-0ubuntu0.26.04.1) at 2026-12-18T19:16:42.592Z
+
+== 017_events_swap.sql
+   SET SESSION lock_wait_timeout = 10                                       0 rows, 100 ms
+   LOCK TABLES events WRITE, events_p WRITE                                 0 rows, 105 ms
+   SELECT COALESCE(MAX(id), 0) INTO @copied FROM events_p                   1 rows, 101 ms
+   INSERT INTO events_p SELECT * FROM events WHERE id > @copied             0 rows, 105 ms
+   SELECT @copied AS copied_up_to, ROW_COUNT() AS caught_up_rows            [{"copied_up_to":"43999992","caught_up_rows":"0"}], 104 ms
+   RENAME TABLE events TO events_old, events_p TO events                    0 rows, 436 ms
+   UNLOCK TABLES                                                            0 rows, 104 ms
+   recorded 017_events_swap

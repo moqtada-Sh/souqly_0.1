@@ -4,16 +4,22 @@
 //   node t06/partition-exchange.js --yes    run them → evidence/t06/exchange_<stamp>.txt
 //
 // EXCHANGE PARTITION swaps the rows of one partition with an empty non-partitioned table of the same shape.
-// It is a metadata swap of the two tablespaces (no row is copied), so archiving a month of 1.5M rows costs the
-// same as the 75 rows of p2024_08. The retention path in production is: EXCHANGE to an archive table → dump
+// The swap itself exchanges the two tablespaces (no row is copied); what can cost is the validation (below). The retention path in production is: EXCHANGE to an archive table → dump
 // or move that table → DROP it, then DROP PARTITION of the now-empty month. Here the month is exchanged back,
 // so the demo ends with the data exactly as it started (checked by count + CRC of the month).
-// WITH VALIDATION (the default) checks that every row of the archive table fits the partition's range.
+// The swap itself is metadata, but WITH VALIDATION (the default) first reads every row of the table being
+// swapped in and checks it fits the partition's range: O(rows of that table). Going out, the archive table is
+// empty (nothing to check); coming back it holds the month, so that EXCHANGE pays a scan of the month.
+// WITHOUT VALIDATION skips the check (metadata only), safe only when the rows' origin is certain (e.g. the
+// table was filled from this very partition and nobody wrote to it since). The demo keeps the default.
+// Each EXCHANGE's server time (performance_schema) is logged.
 // The swap takes an exclusive metadata lock on events for its few ms; lock_wait_timeout caps the wait at 10 s.
 const fs = require('fs');
 const path = require('path');
 const { connect, ensureDir, stamp, EVIDENCE_DIR } = require('../lib');
 
+const HIST = `SELECT TIMER_WAIT FROM performance_schema.events_statements_history
+              WHERE THREAD_ID = PS_CURRENT_THREAD_ID() ORDER BY EVENT_ID DESC LIMIT 1`;
 const PART = 'p2024_08';
 const ARCH = 'events_archive_2024_08';
 const RANGE = "occurred_at < '2024-09-01'";
@@ -42,7 +48,7 @@ async function main() {
     console.log('\nDry run only. Re-run with --yes to apply.');
     return;
   }
-  const c = await connect();
+  const c = await connect({ multipleStatements: true });
   const lines = [];
   const say = (s) => { console.log(s); lines.push(s); };
   const res = {};
@@ -50,11 +56,13 @@ async function main() {
     say(`# T06 EXCHANGE PARTITION demo — ${PART} ⇄ ${ARCH} — ${new Date().toISOString()}`);
     for (const s of STEPS) {
       const t = Date.now();
-      const [r] = await c.query(s.sql);
+      let [r] = await c.query(s.timed ? `${s.sql};\n${HIST}` : s.sql);
       const ms = Date.now() - t;
+      let server = '';
+      if (s.timed) { server = `server ${(Number(r[1][0].TIMER_WAIT) / 1e9).toFixed(1)} ms, `; res[s.timed] = Number(r[1][0].TIMER_WAIT) / 1e9; r = r[0]; }
       if (s.explain) say(`${s.sql}\n  → partitions: ${r[0].partitions}, rows ${r[0].rows}`);
       else if (s.check) { res[s.check] = r[0]; say(`${s.check}: ${JSON.stringify(r[0])}`); }
-      else say(`${s.sql}  (${ms} ms round trip${s.timed ? `, ${s.timed}` : ''})`);
+      else say(`${s.sql}  (${server}${ms} ms round trip${s.timed ? `, ${s.timed}` : ''})`);
     }
     const ok = String(res.before.n) === String(res['after (must equal before)'].n) &&
       String(res.before.crc) === String(res['after (must equal before)'].crc) &&

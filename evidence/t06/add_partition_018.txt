@@ -1,0 +1,8 @@
+# T06 — migration 018: add next month by splitting pmax (18 Dec 2026, 19:26 UTC)
+ALTER TABLE events REORGANIZE PARTITION pmax INTO (PARTITION p2027_04 VALUES LESS THAN ('2027-05-01'), PARTITION pmax VALUES LESS THAN (MAXVALUE));
+  → 0 rows moved (pmax was empty), 173 ms round trip (evidence/schema/migrate_up_2026-12-18T19-26-11.txt)
+
+EXPLAIN SELECT COUNT(*) FROM events WHERE occurred_at >= '2027-04-01' AND occurred_at < '2027-05-01'
+  before 018 → partitions: pmax
+  after  018 → partitions: p2027_04
+Last partitions now: p2027_03 < '2027-04-01' · p2027_04 < '2027-05-01' · pmax MAXVALUE (34 partitions)
