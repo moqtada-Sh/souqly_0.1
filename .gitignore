@@ -37,3 +37,7 @@ ops/backups/
 
 # Windows shortcuts
 *.lnk
+
+# Frontend test output
+frontend/test-results/
+frontend/playwright-report/

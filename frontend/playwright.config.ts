@@ -1,0 +1,13 @@
+import { defineConfig } from '@playwright/test';
+
+// screens: the F0 shell grid against the production build (vite preview). The API is mocked in the test, so this
+// suite needs no backend and writes nothing.
+export default defineConfig({
+  testDir: './e2e',
+  timeout: 60_000,
+  fullyParallel: true,
+  reporter: 'list',
+  use: { baseURL: 'http://localhost:4173', reducedMotion: 'reduce' },
+  webServer: { command: 'npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: true, timeout: 60_000 },
+  projects: [{ name: 'screens', testMatch: /shells\.spec\.ts/ }],
+});

@@ -1,0 +1,170 @@
+{
+  "brand": {
+    "name": "Souqly",
+    "tagline": "Every store in the souq, one modern marketplace"
+  },
+  "nav": {
+    "home": "Home",
+    "stores": "Stores",
+    "search": "Search",
+    "searchPlaceholder": "Search products in every store…",
+    "cart": "Cart",
+    "orders": "My orders",
+    "account": "Account",
+    "login": "Sign in",
+    "logout": "Sign out",
+    "register": "Create account",
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "skipToContent": "Skip to content",
+    "merchantArea": "Merchant",
+    "adminArea": "Admin",
+    "backToShop": "Back to the marketplace",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar"
+  },
+  "merchant": {
+    "dashboard": "Dashboard",
+    "products": "Products",
+    "orders": "Orders",
+    "customers": "Customers"
+  },
+  "admin": {
+    "report": "GMV report",
+    "tenants": "Tenants",
+    "stores": "Stores",
+    "health": "System health"
+  },
+  "prefs": {
+    "language": "Language",
+    "switchTo": "العربية",
+    "switchToShort": "ع",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "dbInsight": "DB Insight"
+  },
+  "account": {
+    "signedInAs": "Signed in as {{email}}",
+    "role": {
+      "customer": "Shopper",
+      "merchant": "Merchant",
+      "admin": "Platform admin"
+    }
+  },
+  "footer": {
+    "about": "A multi-tenant marketplace: 200 stores, 1.5M shoppers and 5.7M orders on MySQL 8.4.",
+    "shop": "Shop",
+    "sell": "Sell",
+    "platform": "Platform",
+    "howItWorks": "How it works",
+    "rights": "© {{year}} Souqly. Course project, DB102 Advanced Database Systems."
+  },
+  "page": {
+    "comingNext": "This page is being built",
+    "comingNextBody": "The layout is ready; its data arrives in the next phase.",
+    "loading": "Loading…"
+  },
+  "common": {
+    "back": "Back",
+    "goHome": "Go to the home page",
+    "retry": "Try again",
+    "copy": "Copy",
+    "copied": "Copied",
+    "requestId": "Request ID",
+    "signInAgain": "Sign in again",
+    "details": "Technical details"
+  },
+  "errors": {
+    "401": {
+      "title": "Please sign in",
+      "body": "Your session has ended or you are not signed in."
+    },
+    "403": {
+      "title": "This area isn’t for your account",
+      "body": "Your account doesn’t have access to this page."
+    },
+    "404": {
+      "title": "We couldn’t find that page",
+      "body": "The link may be broken, or the page may have moved."
+    },
+    "500": {
+      "title": "Something went wrong on our side",
+      "body": "The error has been logged. Please try again in a moment."
+    },
+    "timeout": {
+      "title": "That took too long",
+      "body": "The server didn’t answer in time. It is safe to try again."
+    },
+    "db": {
+      "title": "The database is unreachable",
+      "body": "We can’t reach the database right now. Please try again shortly."
+    },
+    "network": {
+      "title": "You seem to be offline",
+      "body": "Check your connection and try again."
+    }
+  },
+  "session": {
+    "expired": "Your session has expired. Please sign in again.",
+    "invalid": "Please sign in again."
+  },
+  "status": {
+    "pending": "Pending",
+    "paid": "Paid",
+    "fulfilled": "Fulfilled",
+    "shipped": "Shipped",
+    "delivered": "Delivered",
+    "cancelled": "Cancelled",
+    "refunded": "Refunded",
+    "captured": "Captured",
+    "authorized": "Authorized",
+    "failed": "Failed"
+  },
+  "codes": {
+    "VALIDATION_FAILED": "Please check the highlighted fields.",
+    "INVALID_JSON": "The request was malformed.",
+    "INVALID_CREDENTIALS": "The store, email or password is incorrect.",
+    "TOKEN_MISSING": "Please sign in to continue.",
+    "TOKEN_INVALID": "Please sign in again.",
+    "TOKEN_EXPIRED": "Your session has expired. Please sign in again.",
+    "FORBIDDEN_ROLE": "Your account can’t do this.",
+    "TENANT_MISSING": "This needs a store account.",
+    "NOT_FOUND": "We couldn’t find that.",
+    "STORE_NOT_FOUND": "We couldn’t find that store.",
+    "ROUTE_NOT_FOUND": "We couldn’t find that page.",
+    "EMAIL_TAKEN": "An account with this email already exists in this store.",
+    "BODY_TOO_LARGE": "That was too much data to send at once.",
+    "RATE_LIMITED": "Too many attempts. Please wait a few minutes.",
+    "INTERNAL": "Something went wrong on our side.",
+    "DB_UNAVAILABLE": "The database is unreachable right now.",
+    "QUERY_TIMEOUT": "The server took too long to answer.",
+    "TX_CONFLICT": "The store was busy. Please try again.",
+    "PRODUCT_UNAVAILABLE": "This product is no longer available.",
+    "QTY_LIMIT": "You can buy at most 99 of one product.",
+    "CART_FULL": "Your cart can hold up to 50 different products.",
+    "CART_UNAVAILABLE": "The cart is unavailable right now.",
+    "CART_EMPTY": "Your cart is empty.",
+    "PAYMENT_FAILED": "The payment was declined. Nothing was charged.",
+    "OUT_OF_STOCK": "Not enough stock for one of the items.",
+    "IDEMPOTENCY_KEY_REUSED": "This checkout was already used for a different order.",
+    "SKU_TAKEN": "This SKU is already used in your store.",
+    "STOCK_NEGATIVE": "Stock can’t go below zero.",
+    "INVALID_TRANSITION": "That status change isn’t allowed.",
+    "NETWORK_ERROR": "Network error. Check your connection.",
+    "CLIENT_TIMEOUT": "The request took too long.",
+    "UNKNOWN": "Something went wrong."
+  },
+  "pages": {
+    "product": "Product",
+    "searchResults": "Search results",
+    "cart": "Your cart",
+    "checkout": "Checkout",
+    "success": "Order placed",
+    "account": "My account",
+    "orderDetail": "Order details",
+    "login": "Sign in to Souqly",
+    "register": "Create your account"
+  }
+}
