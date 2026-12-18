@@ -42,7 +42,7 @@ export function SheetContent({
           </D.Close>
         </div>
         {description ? <D.Description className="sr-only">{description}</D.Description> : <D.Description className="sr-only">{title}</D.Description>}
-        <div className="flex-1 overflow-y-auto">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </D.Content>
     </D.Portal>
   );

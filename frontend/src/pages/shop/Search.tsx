@@ -4,22 +4,25 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { catalogKeys, prefetchStore, searchAll, STALE } from '@/api/catalog';
+import { catalogKeys, prefetchProduct, prefetchStore, searchAll, STALE } from '@/api/catalog';
 import type { GlobalSearch, StoreSummary } from '@/api/types';
+import { ProductArt } from '@/components/brand/ProductArt';
 import { StoreMark } from '@/components/brand/StoreMark';
 import { storeColor } from '@/components/brand/storeColor';
 import { recentSearches, rememberSearch } from '@/components/palette/palette-store';
 import { EmptyState } from '@/components/shop/EmptyState';
-import { ProductTile, ProductTileSkeleton } from '@/components/shop/ProductTile';
+import { PRODUCT_GRID, ProductTile, ProductTileSkeleton } from '@/components/shop/ProductTile';
 import { SearchField } from '@/components/shop/SearchField';
+import { Money } from '@/components/ui/money';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useMedia } from '@/hooks/useMedia';
 import { useLocale } from '@/hooks/useStores';
 import { useTitle } from '@/hooks/useTitle';
 import { formatNumber } from '@/lib/format';
 import { ErrorView, kindOf } from '@/pages/errors/ErrorView';
 
 type Hit = GlobalSearch['products'][number];
-const GRID = 'grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4';
+const GRID = PRODUCT_GRID;
 
 function group(hits: Hit[]): { store: StoreSummary; items: Hit[] }[] {
   const m = new Map<number, { store: StoreSummary; items: Hit[] }>();
@@ -31,20 +34,44 @@ function group(hits: Hit[]): { store: StoreSummary; items: Hit[] }[] {
   return [...m.values()];
 }
 
-function StoreGroup({ store, items }: { store: StoreSummary; items: Hit[] }) {
+/** Phones: one compact line per hit (small art, title, price), so 24 hits from ~20 stores stay short. */
+function CompactRow({ product, store }: { product: Hit; store: StoreSummary }) {
+  const qc = useQueryClient();
+  return (
+    <li>
+      <Link
+        to={`/s/${store.slug}/p/${product.id}`}
+        onPointerDown={() => prefetchProduct(qc, store.slug, product.id)}
+        className="group flex items-center gap-3 py-2.5"
+      >
+        <ProductArt id={product.id} category={product.category} title={product.title} size="xs" className="size-14 shrink-0" />
+        <span className="line-clamp-2 min-w-0 flex-1 text-[15px] leading-snug font-medium"><bdi>{product.title}</bdi></span>
+        <Money amount={product.price} currency={store.currency} className="shrink-0 font-display text-lg font-bold" />
+      </Link>
+    </li>
+  );
+}
+
+function StoreGroup({ store, items, compact }: { store: StoreSummary; items: Hit[]; compact: boolean }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   return (
-    <section className="border-t pt-8" aria-label={store.name} style={{ '--store': storeColor(store.slug) } as CSSProperties}>
+    <section className="border-t pt-5 sm:pt-8" aria-label={store.name} style={{ '--store': storeColor(store.slug) } as CSSProperties}>
       <Link to={`/s/${store.slug}`} onPointerEnter={() => prefetchStore(qc, store)} className="group inline-flex max-w-full items-center gap-3 rounded-control">
         <StoreMark name={store.name} slug={store.slug} size="sm" />
-        <span className="truncate font-display text-xl font-semibold group-hover:underline group-hover:underline-offset-4" dir="auto">{store.name}</span>
+        <span className="truncate font-display text-lg font-semibold sm:text-xl group-hover:underline group-hover:underline-offset-4" dir="auto">{store.name}</span>
         <span className="num text-sm text-muted-foreground" dir="ltr">{store.currency}</span>
       </Link>
       <p className="sr-only">{t('search.inStore', { count: items.length })}</p>
-      <div className={`${GRID} mt-6`}>
-        {items.map((p) => <ProductTile key={p.id} product={p} store={store} showStore={false} />)}
-      </div>
+      {compact ? (
+        <ul className="mt-3 divide-y">
+          {items.map((p) => <CompactRow key={p.id} product={p} store={store} />)}
+        </ul>
+      ) : (
+        <div className={`${GRID} mt-6`}>
+          {items.map((p) => <ProductTile key={p.id} product={p} store={store} showStore={false} />)}
+        </div>
+      )}
     </section>
   );
 }
@@ -54,6 +81,7 @@ function Results({ term }: { term: string }) {
   const lang = useLocale();
   const q = useQuery({ queryKey: catalogKeys.search(term), queryFn: ({ signal }) => searchAll(term, signal), staleTime: STALE });
   const groups = useMemo(() => group(q.data?.products ?? []), [q.data]);
+  const compact = useMedia('(max-width: 639px)');
   useEffect(() => {
     if (q.isSuccess) rememberSearch(term);
   }, [q.isSuccess, term]);
@@ -80,8 +108,8 @@ function Results({ term }: { term: string }) {
       <p className="mt-8 text-muted-foreground" aria-live="polite">
         {t('search.summary', { count: n, n: formatNumber(n, lang), stores: formatNumber(groups.length, lang) })}
       </p>
-      <div className="mt-8 flex flex-col gap-14">
-        {groups.map((g) => <StoreGroup key={g.store.id} store={g.store} items={g.items} />)}
+      <div className="mt-6 flex flex-col gap-6 sm:mt-8 sm:gap-14">
+        {groups.map((g) => <StoreGroup key={g.store.id} store={g.store} items={g.items} compact={compact} />)}
       </div>
     </>
   );

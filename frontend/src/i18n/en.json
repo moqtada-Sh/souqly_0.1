@@ -21,7 +21,9 @@
     "adminArea": "Admin",
     "backToShop": "Back to the marketplace",
     "collapse": "Collapse sidebar",
-    "expand": "Expand sidebar"
+    "expand": "Expand sidebar",
+    "cartCount_one": "Cart, {{count}} item",
+    "cartCount_other": "Cart, {{count}} items"
   },
   "merchant": {
     "dashboard": "Dashboard",
@@ -51,7 +53,13 @@
       "customer": "Shopper",
       "merchant": "Merchant",
       "admin": "Platform admin"
-    }
+    },
+    "recent": "Recently viewed",
+    "recentFailed": "Couldn’t load recently viewed products.",
+    "recentEmpty": "Products you open will show up here.",
+    "viewed": "Viewed {{when}}",
+    "profile": "Profile",
+    "roleLabel": "Account type"
   },
   "footer": {
     "about": "A multi-tenant marketplace: 200 stores, 1.5M shoppers and 5.7M orders on MySQL 8.4.",
@@ -215,7 +223,11 @@
     "soldBy": "Sold by",
     "visitStore": "Visit the store",
     "moreFrom": "More {{category}}",
-    "seeAll": "See all"
+    "seeAll": "See all",
+    "shipping": "Free shipping from {{from}}, otherwise {{fee}}.",
+    "category": "Category",
+    "sku": "SKU",
+    "allOrNothing": "Checkout is all or nothing: if payment fails, nothing is charged."
   },
   "palette": {
     "title": "Search Souqly",
@@ -286,5 +298,158 @@
     "Beauty": "Beauty",
     "Baby": "Baby",
     "Fashion": "Fashion"
+  },
+  "auth": {
+    "findStore": "Find your store…",
+    "store": "Store",
+    "noStore": "No store matches that name.",
+    "change": "Change",
+    "email": "Email",
+    "password": "Password",
+    "errors": {
+      "email": "Enter a valid email address.",
+      "password": "Enter your password.",
+      "wrongTab": "This is a {{role}} account. Use the matching tab.",
+      "required": "This field is required.",
+      "passwordRule": "At least 10 characters, with a letter and a digit."
+    },
+    "signIn": "Sign in",
+    "pickStoreFirst": "Pick a store first",
+    "signInTitle": "Sign in to Souqly",
+    "accountType": "Account type",
+    "lede": {
+      "customer": "Shoppers belong to one store. Pick it, then sign in.",
+      "merchant": "Merchants sign in to the store they run.",
+      "admin": "Platform admins sign in without a store."
+    },
+    "tab": {
+      "customer": "Shopper",
+      "merchant": "Merchant",
+      "admin": "Admin"
+    },
+    "whichStore": "Which store?",
+    "noAccount": "New here?",
+    "createAccount": "Create an account",
+    "registerTitle": "Create your account",
+    "registerLede": "Your account lives in one store: its cart, orders and history stay there.",
+    "whichStoreRegister": "Which store are you joining?",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "passwordHint": "10 characters or more, with at least one letter and one digit.",
+    "phoneOptional": "Phone (optional)",
+    "cityOptional": "City (optional)",
+    "createIn": "Create account in {{store}}",
+    "haveAccount": "Already have an account?"
+  },
+  "cart": {
+    "problem": {
+      "inactive": "No longer sold. Remove it to check out.",
+      "out_of_stock": "Out of stock. Remove it to check out.",
+      "insufficient_stock": "Only {{n}} left. Lower the quantity to check out.",
+      "unavailable": "Unavailable right now."
+    },
+    "unknownProduct": "Product no longer listed",
+    "each": "{{price}} each",
+    "remove": "Remove",
+    "freeUnlocked": "Free shipping unlocked",
+    "freeAway": "{{amount}} away from free shipping",
+    "freeShipping": "Progress to free shipping",
+    "notShopperTitle": "Carts are for shoppers",
+    "notShopperBody": "Merchant and admin accounts can browse but not buy. Sign in as a shopper to use a cart.",
+    "guestTitle": "Sign in to use your cart",
+    "guestBody": "Your cart is kept in your store account, so it follows you between devices.",
+    "emptyTitle": "Your cart is empty",
+    "emptyBody": "Everything in {{store}} is a tap away.",
+    "browse": "Browse {{store}}",
+    "subtotal": "Subtotal",
+    "checkedAtCheckout": "Stock and prices are checked again when you place the order.",
+    "fixLines": "Fix the highlighted items to check out.",
+    "checkout": "Check out",
+    "viewPage": "Open the cart page",
+    "view": "View cart"
+  },
+  "checkout": {
+    "steps": "Checkout steps",
+    "step": {
+      "shipping": "Shipping",
+      "payment": "Payment",
+      "review": "Review"
+    },
+    "summary": "Order summary",
+    "shipping": "Shipping",
+    "free": "Free",
+    "total": "Total",
+    "estimate": "Final totals are computed by the store when you place the order.",
+    "whereTo": "Where should we ship?",
+    "city": "City",
+    "country": "Country",
+    "continue": "Continue",
+    "howToPay": "How will you pay?",
+    "provider": {
+      "card": "Card",
+      "paypal": "PayPal",
+      "wallet": "Wallet",
+      "cod": "Cash on delivery",
+      "bank_transfer": "Bank transfer"
+    },
+    "review": "Review order",
+    "check": "Check and place your order",
+    "shipTo": "Ship to",
+    "payWith": "Pay with",
+    "place": "Place order",
+    "placing": "Placing your order…",
+    "confirming": "Still confirming…",
+    "errors": {
+      "city": "Enter a city.",
+      "declined": "The payment was declined. Nothing was charged and your cart is unchanged.",
+      "newKey": "Something changed. Review the order and place it again."
+    },
+    "demo": {
+      "title": "Demo mode",
+      "decline": "Simulate a declined payment",
+      "note": "The idempotency key is sent with the order. Retrying with the same key returns the same order."
+    }
+  },
+  "countries": {
+    "PS": "Palestine",
+    "JO": "Jordan",
+    "EG": "Egypt",
+    "AE": "United Arab Emirates",
+    "SA": "Saudi Arabia",
+    "TR": "Türkiye",
+    "GB": "United Kingdom",
+    "US": "United States",
+    "IN": "India",
+    "DE": "Germany"
+  },
+  "orders": {
+    "discount": "Discount",
+    "timeline": "Order progress",
+    "step": {
+      "placed": "Placed",
+      "paid": "Paid",
+      "pending": "Awaiting payment",
+      "fulfilled": "Fulfilled",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "refunded": "Refunded"
+    },
+    "placedOn": "Placed {{date}}",
+    "items": "Items",
+    "payments": "Payments",
+    "noPayments": "No payments recorded.",
+    "inStore": "Orders you placed in {{store}}.",
+    "emptyTitle": "No orders yet",
+    "emptyBody": "When you place an order it will show up here.",
+    "more": "Show more orders"
+  },
+  "success": {
+    "title": "Order placed",
+    "body": "Stock was reserved and the payment recorded in one transaction.",
+    "number": "Order number",
+    "replayed": "Idempotent replay: {{value}}",
+    "track": "Track this order",
+    "keepShopping": "Keep shopping"
   }
 }

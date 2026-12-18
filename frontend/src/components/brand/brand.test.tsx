@@ -1,9 +1,25 @@
 import { render } from '@testing-library/react';
-import { ProductArt, patternFor } from './ProductArt';
+import { ART_LIGHT, artHues, HUE_SPREAD, ProductArt, patternFor } from './ProductArt';
 import { StoreMark, monogram } from './StoreMark';
 import { categoryStyle } from './categories';
+import { contrast } from '@/lib/contrast';
 
 describe('ProductArt', () => {
+  it('spreads hues by product id within ±HUE_SPREAD° of the category hue, deterministically', () => {
+    const hue = categoryStyle('Electronics').hue;
+    const seen = new Set<number>();
+    for (let id = 1; id <= 300; id++) {
+      const [h1, h2] = artHues(id, hue);
+      expect(artHues(id, hue)).toEqual([h1, h2]);
+      const d = Math.min(Math.abs(h1 - hue), 360 - Math.abs(h1 - hue));
+      expect(d).toBeLessThanOrEqual(HUE_SPREAD);
+      seen.add(h1);
+    }
+    expect(seen.size).toBeGreaterThan(20); // a rail of one category is no longer one colour
+  });
+  it('the white icon keeps ≥ 3:1 on the lighter stop for every hue (WCAG 1.4.11)', () => {
+    for (let h = 0; h < 360; h++) expect(contrast('0 0% 100%', `${h} ${ART_LIGHT}`)).toBeGreaterThanOrEqual(3);
+  });
   it('is deterministic: same props → identical markup', () => {
     const a = render(<ProductArt id={60002} category="Books" title="A book" />).container.innerHTML;
     const b = render(<ProductArt id={60002} category="Books" title="A book" />).container.innerHTML;

@@ -274,6 +274,14 @@ html[dir='rtl'] .skeleton-shimmer::after {
 [dir='rtl'] {
   --dir: -1;
 }
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes badge-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
 @keyframes fade-in {
   from { opacity: 0; }
 }

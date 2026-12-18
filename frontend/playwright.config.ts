@@ -15,5 +15,7 @@ export default defineConfig({
     { name: 'home', testMatch: /home\.spec\.ts/ },
     // browse (F1): home, store, product, search screenshots + timings; real API, GET only
     { name: 'browse', testMatch: /browse\.spec\.ts/ },
+    // f2: shopper flow; real API GET only + mocked filled states, every non-GET aborted; demo shopper of store 201
+    { name: 'f2', testMatch: /f2\.spec\.ts/ },
   ],
 });

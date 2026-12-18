@@ -7,6 +7,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { addToCart, cartKeys } from '@/api/cart';
 import { prefetchProduct } from '@/api/catalog';
+import { cartDrawer } from '@/components/cart/cart-store';
 import type { ProductCard, StoreSummary } from '@/api/types';
 import { ProductArt } from '@/components/brand/ProductArt';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -15,6 +16,9 @@ import { errorMessage } from '@/lib/errors';
 import { Money } from '@/components/ui/money';
 import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
+
+/** Product grids (store, search, rails): 2 → 3 → 4 → 5 columns (≥ 1280px). */
+export const PRODUCT_GRID = 'grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4 xl:grid-cols-5';
 
 export const LOW_STOCK = 10; // same line as the merchant's "low stock" filter (stock < 10)
 
@@ -34,7 +38,7 @@ export function useAddToCart(product: TileProduct, store: StoreSummary) {
     mutationFn: (qty: number) => addToCart(product.id, qty),
     onSuccess: (r) => {
       qc.setQueryData(cartKeys.cart, r);
-      toast.success(t('product.added'), { description: product.title });
+      toast.success(t('product.added'), { description: product.title, action: { label: t('cart.view'), onClick: () => cartDrawer.set(true) } });
     },
     onError: (e) => toast.error(errorMessage(e, t)),
   });
@@ -67,7 +71,8 @@ function AddButton({ product, store }: { product: TileProduct; store: StoreSumma
   );
 }
 
-export function ProductTile({ product, store, showStore = true }: { product: TileProduct; store: StoreSummary; showStore?: boolean }) {
+/** `ratio`: square everywhere; portrait (4:5) only for the home page's "New in the souq". */
+export function ProductTile({ product, store, showStore = true, ratio = 'square' }: { product: TileProduct; store: StoreSummary; showStore?: boolean; ratio?: 'square' | 'portrait' }) {
   const { t } = useTranslation();
   const lang = useLocale();
   const left = product.stock_qty;
@@ -77,7 +82,7 @@ export function ProductTile({ product, store, showStore = true }: { product: Til
     <article className="group relative flex flex-col" onPointerEnter={intent} onFocus={intent}>
       <div className="relative">
         <Link to={`/s/${store.slug}/p/${product.id}`} className="block rounded-card" tabIndex={-1} aria-hidden="true">
-          <ProductArt id={product.id} category={product.category ?? ''} title={product.title} className="aspect-[4/5] w-full" />
+          <ProductArt id={product.id} category={product.category ?? ''} title={product.title} className={cn(ratio === 'portrait' ? 'aspect-[4/5]' : 'aspect-square', 'w-full')} />
         </Link>
         <AddButton product={product} store={store} />
       </div>
@@ -101,10 +106,10 @@ export function ProductTile({ product, store, showStore = true }: { product: Til
   );
 }
 
-export function ProductTileSkeleton() {
+export function ProductTileSkeleton({ ratio = 'square' }: { ratio?: 'square' | 'portrait' }) {
   return (
     <div className="flex flex-col" aria-hidden="true">
-      <Skeleton className="aspect-[4/5] w-full rounded-card" />
+      <Skeleton className={cn(ratio === 'portrait' ? 'aspect-[4/5]' : 'aspect-square', 'w-full rounded-card')} />
       <Skeleton className="mt-3 h-4 w-5/6" />
       <Skeleton className="mt-2 h-3 w-1/2" />
       <Skeleton className="mt-2.5 h-5 w-20" />

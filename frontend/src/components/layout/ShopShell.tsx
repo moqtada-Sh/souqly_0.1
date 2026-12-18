@@ -1,5 +1,5 @@
 import { Menu, Search, ShoppingBag } from 'lucide-react';
-import { Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet } from 'react-router-dom';
 import { Logo } from '@/components/brand/Logo';
@@ -7,7 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
-import { useHud, useSession } from '@/hooks/useStores';
+import { cartDrawer, useCartDrawer } from '@/components/cart/cart-store';
+import { useCart } from '@/hooks/useCart';
+import { useHud, useLocale, useSession } from '@/hooks/useStores';
+import { formatNumber } from '@/lib/format';
 import { prefs } from '@/stores/prefs';
 import { cn } from '@/lib/utils';
 import { Hud } from '@/components/hud/Hud';
@@ -38,21 +41,37 @@ function SearchTrigger({ className }: { className?: string }) {
   );
 }
 
+const CartDrawer = lazy(() => import('@/components/cart/CartDrawer'));
+
+/** Cart icon: live item count (shoppers), the badge pops when it changes; opens the drawer (loaded on first use). */
 function CartButton() {
   const { t } = useTranslation();
-  const count = 0; // live count arrives with the cart (F2)
+  const lang = useLocale();
+  const q = useCart();
+  const count = q.data?.cart.itemCount ?? 0;
   return (
-    <Button asChild variant="ghost" size="icon" className="relative">
-      <Link to="/cart" aria-label={t('nav.cart')}>
-        <ShoppingBag />
-        {count > 0 && (
-          <span className="num absolute -end-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-foreground">
-            {count}
-          </span>
-        )}
-      </Link>
+    <Button variant="ghost" size="icon" className="relative" aria-label={count ? t('nav.cartCount', { count }) : t('nav.cart')} onClick={() => cartDrawer.set(true)}>
+      <ShoppingBag />
+      {count > 0 && (
+        <span
+          key={count}
+          className="num absolute -end-0.5 -top-0.5 grid min-w-5 animate-[badge-pop_320ms_ease-out] place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-accent-foreground"
+          aria-hidden="true"
+        >
+          {formatNumber(count, lang)}
+        </span>
+      )}
     </Button>
   );
+}
+
+function CartDrawerHost() {
+  const open = useCartDrawer();
+  const [used, setUsed] = useState(false);
+  useEffect(() => {
+    if (open) setUsed(true);
+  }, [open]);
+  return used ? <Suspense fallback={null}><CartDrawer /></Suspense> : null;
 }
 
 function MobileNav() {
@@ -159,6 +178,7 @@ export function ShopShell() {
       </main>
       <Footer />
       <PaletteHost />
+      <CartDrawerHost />
       <Hud />
     </div>
   );

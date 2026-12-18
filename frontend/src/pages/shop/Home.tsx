@@ -113,7 +113,7 @@ function NewProducts({ stores }: { stores: StoreCard[] }) {
         {picks.length === 2 ? t('home.newBody', { a: picks[0]!.name, b: picks[1]!.name }) : ' '}
       </p>
       <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
-        {loading ? Array.from({ length: 8 }, (_, i) => <ProductTileSkeleton key={i} />) : items.map(({ p, s }) => <ProductTile key={p.id} product={p} store={s} />)}
+        {loading ? Array.from({ length: 8 }, (_, i) => <ProductTileSkeleton key={i} ratio="portrait" />) : items.map(({ p, s }) => <ProductTile key={p.id} product={p} store={s} ratio="portrait" />)}
       </div>
     </section>
   );

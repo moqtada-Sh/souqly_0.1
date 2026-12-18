@@ -36,6 +36,20 @@ function tile(kind: PatternName): { size: number; body: JSX.Element } {
   }
 }
 
+/** Gradient stops (saturation lightness). The white icon sits on them: the lighter stop keeps ≥ 3:1 with white for
+ *  every hue (WCAG 1.4.11, non-text), checked in brand.test.tsx. */
+export const ART_LIGHT = '40% 42%';
+export const ART_DARK = '42% 25%';
+/** Max hue offset from the category hue, so products of one category differ but stay in its colour family. */
+export const HUE_SPREAD = 14;
+
+/** Gradient hues for a product: its category hue moved by hash(id) within ±HUE_SPREAD°, then +24° for the dark end. */
+export function artHues(id: number | string, categoryHue: number): [number, number] {
+  const shift = (hash(`hue:${id}`) % (2 * HUE_SPREAD + 1)) - HUE_SPREAD;
+  const h1 = (categoryHue + shift + 360) % 360;
+  return [h1, (h1 + 24) % 360];
+}
+
 export interface ProductArtProps {
   id: number;
   category: string;
@@ -47,9 +61,7 @@ export interface ProductArtProps {
 export const ProductArt = memo(function ProductArt({ id, category, title, size = 'md', className }: ProductArtProps) {
   const { hue, icon: Icon } = categoryStyle(category);
   const kind = patternFor(id);
-  const shift = (hash(`${id}:${category}`) % 20) - 10; // a little variety inside the category hue
-  const h1 = (hue + shift + 360) % 360;
-  const h2 = (hue + shift + 24) % 360;
+  const [h1, h2] = artHues(id, hue);
   const gid = `pa-g-${id}`;
   const pid = `pa-p-${id}`;
   const t = tile(kind);
@@ -60,8 +72,8 @@ export const ProductArt = memo(function ProductArt({ id, category, title, size =
       <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden="true">
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0.6" y2="1">
-            <stop offset="0" stopColor={`hsl(${h1} 40% 42%)`} />
-            <stop offset="1" stopColor={`hsl(${h2} 42% 25%)`} />
+            <stop offset="0" stopColor={`hsl(${h1} ${ART_LIGHT})`} />
+            <stop offset="1" stopColor={`hsl(${h2} ${ART_DARK})`} />
           </linearGradient>
           <pattern id={pid} width={t.size} height={t.size} patternUnits="userSpaceOnUse">
             {t.body}

@@ -11,7 +11,7 @@ import { Awning } from '@/components/brand/Awning';
 import { StoreMark } from '@/components/brand/StoreMark';
 import { storeColor } from '@/components/brand/storeColor';
 import { EmptyState } from '@/components/shop/EmptyState';
-import { ProductTile, ProductTileSkeleton } from '@/components/shop/ProductTile';
+import { PRODUCT_GRID, ProductTile, ProductTileSkeleton } from '@/components/shop/ProductTile';
 import { SearchField } from '@/components/shop/SearchField';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,7 +22,7 @@ import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { ErrorView, kindOf } from '@/pages/errors/ErrorView';
 
-const GRID = 'grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4';
+const GRID = PRODUCT_GRID;
 
 function Header({ store, total }: { store?: StoreSummary; total?: number }) {
   const { t } = useTranslation();
