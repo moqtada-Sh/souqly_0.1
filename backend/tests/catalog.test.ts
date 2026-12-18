@@ -138,7 +138,8 @@ describe.skipIf(!ready)('catalog (demo store + one real store, read-only)', () =
       .expect(200);
     expect(r.body.products.length).toBeGreaterThan(0);
     for (const p of r.body.products) {
-      expect(p.store).toMatchObject({ id: expect.any(Number), slug: expect.any(String) });
+      expect(p.store).toMatchObject({ id: expect.any(Number), slug: expect.any(String), currency: expect.stringMatching(/^[A-Z]{3}$/) });
+      expect(Object.keys(p.store).sort()).toEqual(['currency', 'id', 'name', 'slug']);
       expect(p.store_id).toBeUndefined();
     }
   });

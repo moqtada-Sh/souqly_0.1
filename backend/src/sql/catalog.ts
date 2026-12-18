@@ -23,8 +23,8 @@ export const STORE_PREVIEWS = `SELECT ${H} store_id, id, category, title FROM (S
 /** T01 store_page */
 export const STORE_PAGE = `SELECT ${H} id, tenant_id, name, slug, currency FROM stores WHERE slug = ?`;
 
-/** Stores by id, for marketplace search results (public: name and slug only). */
-export const STORES_BY_IDS = `SELECT ${H} id, name, slug FROM stores WHERE id IN (?)`;
+/** Stores by id, for marketplace search results (public: name, slug and currency only). */
+export const STORES_BY_IDS = `SELECT ${H} id, name, slug, currency FROM stores WHERE id IN (?)`;
 
 /** Category filter of the store page. */
 export const STORE_CATEGORIES = `SELECT ${H} category, COUNT(*) AS products FROM products WHERE store_id = ? AND is_active = 1 GROUP BY category ORDER BY category`;

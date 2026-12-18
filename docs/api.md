@@ -170,7 +170,7 @@ The store is named by its public `slug`. Only active products are shown. Money i
 | GET    | `/api/stores/:slug/products`     | `category`, `sort` = `newest` (default) or `price_asc`, `cursor`; `page` = 1–3 (only for the default list) | `{ products: [{ id, sku, title, category, price, stock_qty }], sort, category, nextCursor }` (24 per page)    |
 | GET    | `/api/stores/:slug/products/:id` | —                                                                                                          | `{ product: { id, sku, title, category, price, stock_qty, store_name, slug } }`                               |
 | GET    | `/api/stores/:slug/search`       | `q` (2–64 chars)                                                                                           | `{ query, products: [{ id, title, price }] }` (top 24, by title)                                              |
-| GET    | `/api/search`                    | `q` (2–64 chars)                                                                                           | `{ query, products: [{ id, title, price, store: { id, name, slug } }] }` (all stores, top 24, cheapest first) |
+| GET    | `/api/search`                    | `q` (2–64 chars)                                                                                           | `{ query, products: [{ id, title, price, store: { id, name, slug, currency } }] }` (all stores, top 24, cheapest first; `price` is in `store.currency`) |
 
 - `q` is matched as plain text inside the title: `%` and `_` have no special meaning.
 - Errors: `400 VALIDATION_FAILED` (bad slug, `q` too short, `page` > 3 or `page` with `sort`/`category`/`cursor`),

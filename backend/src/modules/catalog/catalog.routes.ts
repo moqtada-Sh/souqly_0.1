@@ -123,7 +123,7 @@ export function catalogRouter(): Router {
         query: q,
         products: hits.map(({ store_id, ...p }) => {
           const s = store_id === undefined ? undefined : stores.get(store_id);
-          return { ...p, store: s ? { id: s.id, name: s.name, slug: s.slug } : null };
+          return { ...p, store: s ? { id: s.id, name: s.name, slug: s.slug, currency: s.currency } : null };
         }),
       });
     }),
