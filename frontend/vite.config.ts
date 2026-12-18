@@ -5,14 +5,14 @@ import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
 import type { Plugin } from 'vite';
 
-// Preload only the main font file (Inter, latin, variable). Arabic weights load on demand via unicode-range.
+// Preload only the main text font (Plex Sans 400, Latin). Other weights and Arabic load on demand (unicode-range).
 function preloadMainFont(): Plugin {
   return {
     name: 'souqly-preload-main-font',
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
-        const file = Object.keys(ctx.bundle ?? {}).find((f) => /inter-latin-wght-normal.*\.woff2$/.test(f));
+        const file = Object.keys(ctx.bundle ?? {}).find((f) => /ibm-plex-sans-latin-400-normal.*\.woff2$/.test(f));
         if (!file) return html;
         return [{ tag: 'link', attrs: { rel: 'preload', href: `/${file}`, as: 'font', type: 'font/woff2', crossorigin: '' }, injectTo: 'head' }];
       },

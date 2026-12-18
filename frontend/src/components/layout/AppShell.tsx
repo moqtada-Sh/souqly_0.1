@@ -17,6 +17,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/hooks/useStores';
+import { PaletteHost } from '@/components/palette/PaletteHost';
+import { palette } from '@/components/palette/palette-store';
 import { AccountMenu } from './AccountMenu';
 import { DirIcon } from './DirIcon';
 import { PageFallback } from './PageFallback';
@@ -46,10 +48,10 @@ const NAV: Record<Area, Item[]> = {
 
 const RAIL_KEY = 'souqly.rail';
 
-function NavList({ area, rail, onNavigate }: { area: Area; rail: boolean; onNavigate?: () => void }) {
+// `inverse`: on the ink sidebar; otherwise inside the mobile sheet (paper background).
+function NavList({ area, rail, onNavigate, inverse = false }: { area: Area; rail: boolean; onNavigate?: () => void; inverse?: boolean }) {
   const { t } = useTranslation();
   const side = useLocale() === 'ar' ? 'left' : 'right'; // Radix sides are physical: the tooltip opens toward the content
-  const activeTone = area === 'admin' ? 'bg-admin/12 text-admin' : 'bg-primary/10 text-primary';
   return (
     <nav className="flex flex-col gap-1" aria-label={t(area === 'admin' ? 'nav.adminArea' : 'nav.merchantArea')}>
       {NAV[area].map((it) => {
@@ -61,9 +63,10 @@ function NavList({ area, rail, onNavigate }: { area: Area; rail: boolean; onNavi
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                'flex h-10 items-center gap-3 rounded-control px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+                'flex h-10 items-center gap-3 rounded-control px-3 text-sm font-medium transition-colors',
+                inverse ? 'text-sidebar-foreground hover:bg-sidebar-muted hover:text-white' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 rail && 'justify-center px-0',
-                isActive && activeTone,
+                isActive && (inverse ? 'bg-sidebar-active text-sidebar-active-foreground hover:bg-sidebar-active hover:text-sidebar-active-foreground' : 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'),
               )
             }
           >
@@ -120,33 +123,34 @@ export function AppShell({ area }: { area: Area }) {
     });
 
   return (
-    <div className="flex min-h-dvh bg-muted/30">
+    <div className="flex min-h-dvh bg-background">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-50 focus:rounded-control focus:bg-card focus:px-3 focus:py-2">
         {t('nav.skipToContent')}
       </a>
       <aside
         className={cn(
-          'sticky top-0 hidden h-dvh shrink-0 flex-col border-e bg-card transition-[width] duration-200 ease-out md:flex',
+          'sticky top-0 hidden h-dvh shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-out md:flex',
           rail ? 'w-[72px]' : 'w-64',
         )}
       >
-        <div className={cn('flex h-16 items-center border-b px-4', rail && 'justify-center px-0')}>
-          <Link to={area === 'admin' ? '/admin' : '/merchant'} aria-label={t('brand.name')}>
-            {rail ? <LogoMark /> : <Logo />}
+        <div className={cn('flex h-16 items-center gap-2 border-b border-sidebar-border px-4', rail && 'justify-center px-0')}>
+          <Link to={area === 'admin' ? '/admin' : '/merchant'} aria-label={t('brand.name')} className="rounded-control">
+            {rail ? <LogoMark /> : <Logo tone="inverse" />}
           </Link>
+          {!rail && area === 'admin' && <Badge tone="admin" className="ms-auto">{t('account.role.admin')}</Badge>}
         </div>
         <div className="flex-1 overflow-y-auto p-3">
-          <NavList area={area} rail={rail} />
+          <NavList area={area} rail={rail} inverse />
         </div>
-        <div className={cn('flex flex-col gap-1 border-t p-3')}>
+        <div className="flex flex-col gap-1 border-t border-sidebar-border p-3">
           <Link
             to="/"
-            className={cn('flex h-10 items-center gap-3 rounded-control px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground', rail && 'justify-center px-0')}
+            className={cn('flex h-10 items-center gap-3 rounded-control px-3 text-sm hover:bg-sidebar-muted hover:text-white', rail && 'justify-center px-0')}
           >
             <DirIcon icon={ChevronsLeft} className="size-[18px]" />
             <span className={cn(rail && 'sr-only')}>{t('nav.backToShop')}</span>
           </Link>
-          <Button variant="ghost" size="sm" onClick={toggleRail} className={cn('h-9 justify-start gap-3 px-3 text-muted-foreground', rail && 'justify-center px-0')} aria-label={t(rail ? 'nav.expand' : 'nav.collapse')} aria-expanded={!rail}>
+          <Button variant="ghost" size="sm" onClick={toggleRail} className={cn('h-9 justify-start gap-3 px-3 text-sidebar-foreground hover:bg-sidebar-muted hover:text-white', rail && 'justify-center px-0')} aria-label={t(rail ? 'nav.expand' : 'nav.collapse')} aria-expanded={!rail}>
             <DirIcon icon={ChevronsLeft} className={cn('size-[18px] transition-transform', rail && 'rotate-180')} />
             <span className={cn(rail && 'sr-only')}>{t('nav.collapse')}</span>
           </Button>
@@ -154,7 +158,7 @@ export function AppShell({ area }: { area: Area }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className={cn('sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur-md sm:px-6', area === 'admin' && 'border-t-2 border-t-admin')}>
+        <header className={cn('sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur-md sm:px-6', area === 'admin' && 'border-t-[3px] border-t-admin')}>
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="md:hidden" aria-label={t('nav.menu')}>
@@ -170,7 +174,7 @@ export function AppShell({ area }: { area: Area }) {
           <div className="min-w-0 flex-1">
             <StoreBadge area={area} />
           </div>
-          <Button variant="ghost" size="icon" aria-label={t('nav.search')}>
+          <Button variant="ghost" size="icon" aria-label={t('nav.search')} onClick={() => palette.open()}>
             <Search />
           </Button>
           <LanguageToggle />
@@ -183,6 +187,7 @@ export function AppShell({ area }: { area: Area }) {
           </Suspense>
         </main>
       </div>
+      <PaletteHost />
     </div>
   );
 }

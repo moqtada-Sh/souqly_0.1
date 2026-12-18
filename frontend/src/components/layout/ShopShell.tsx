@@ -1,7 +1,7 @@
 import { Menu, Search, ShoppingBag } from 'lucide-react';
 import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, Outlet } from 'react-router-dom';
 import { Logo } from '@/components/brand/Logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -10,19 +10,21 @@ import { Separator } from '@/components/ui/separator';
 import { useHud, useSession } from '@/hooks/useStores';
 import { prefs } from '@/stores/prefs';
 import { cn } from '@/lib/utils';
+import { PaletteHost } from '@/components/palette/PaletteHost';
+import { palette } from '@/components/palette/palette-store';
 import { AccountMenu } from './AccountMenu';
 import { PageFallback } from './PageFallback';
 import { LanguageToggle, ThemeToggle } from './Toggles';
 
 function SearchTrigger({ className }: { className?: string }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   return (
     <button
       type="button"
-      onClick={() => navigate('/search')}
+      onClick={() => palette.open()}
+      aria-haspopup="dialog"
       className={cn(
-        'group flex h-10 w-full items-center gap-2.5 rounded-control border border-input bg-card px-3 text-sm text-muted-foreground shadow-soft transition-colors hover:border-primary/40',
+        'group flex h-10 w-full items-center gap-2.5 rounded-control border border-input bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-primary',
         className,
       )}
     >
@@ -80,23 +82,18 @@ function MobileNav() {
 function Header() {
   const { t } = useTranslation();
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+    <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-1.5 px-3 sm:gap-3 sm:px-6">
         <MobileNav />
         <Link to="/" className="rounded-control" aria-label={t('nav.home')}>
           <Logo responsive />
         </Link>
-        <nav className="ms-6 hidden items-center gap-1 lg:flex" aria-label={t('nav.menu')}>
-          <NavLink to="/" end className={({ isActive }) => cn('rounded-control px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground', isActive && 'text-foreground')}>
-            {t('nav.stores')}
-          </NavLink>
-        </nav>
         <div className="mx-auto hidden w-full max-w-md md:block">
           <SearchTrigger />
         </div>
         <div className="ms-auto flex shrink-0 items-center gap-0.5 md:ms-0">
-          <Button asChild variant="ghost" size="icon" className="md:hidden">
-            <Link to="/search" aria-label={t('nav.search')}><Search /></Link>
+          <Button variant="ghost" size="icon" className="md:hidden" aria-label={t('nav.search')} onClick={() => palette.open()}>
+            <Search />
           </Button>
           <LanguageToggle />
           <ThemeToggle />
@@ -114,7 +111,7 @@ function Footer() {
   const col = 'flex flex-col gap-2.5 text-sm';
   const a = 'text-muted-foreground hover:text-foreground';
   return (
-    <footer className="mt-24 border-t bg-muted/40">
+    <footer className="mt-24 border-t bg-card">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="flex max-w-sm flex-col gap-4">
           <Logo />
@@ -160,6 +157,7 @@ export function ShopShell() {
         </Suspense>
       </main>
       <Footer />
+      <PaletteHost />
     </div>
   );
 }

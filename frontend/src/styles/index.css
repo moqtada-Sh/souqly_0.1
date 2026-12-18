@@ -4,70 +4,86 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---------------------------------------------------------------------------------------------------------
-   Design tokens — "Modern Souq". HSL triplets (shadcn naming); every colour pair used for text is checked for
-   WCAG AA in src/styles/contrast.test.ts, in both themes.
+   Design tokens — "Hebron glass & stone": cool stone, white paper, ink, Hebron-glass blue, saffron, tatreez red.
+   HSL triplets (shadcn naming). Every text/background pair is checked for WCAG AA in contrast.test.ts.
+   Source hexes: stone #EEF0EC · paper #FFF · ink #121A2E · ink-2 #4A5468 · line #D9DDD6 · glass #1D4FA3 ·
+   saffron #E8A317 · tatreez #B4322A — dark: #0E1424 · #151D31 · #EEF0EC · #A3ABBE · #263049 · #5B8DEF ·
+   #F2B53A · #E2665C.
    --------------------------------------------------------------------------------------------------------- */
 :root {
-  --background: 36 33% 98%;
-  --foreground: 224 30% 12%;
-  --card: 0 0% 100%;
-  --card-foreground: 224 30% 12%;
+  --background: 90 12% 93%; /* stone */
+  --foreground: 223 44% 13%; /* ink */
+  --card: 0 0% 100%; /* paper */
+  --card-foreground: 223 44% 13%;
   --popover: 0 0% 100%;
-  --popover-foreground: 224 30% 12%;
-  --primary: 168 76% 27%; /* spec said 30%: darkened to 27% so links and white-on-primary pass AA (on background 4.29 → 5.11, contrast.test.ts) */
+  --popover-foreground: 223 44% 13%;
+  --primary: 218 70% 38%; /* glass */
   --primary-foreground: 0 0% 100%;
-  --secondary: 36 24% 92%;
-  --secondary-foreground: 224 30% 16%;
-  --accent: 38 92% 50%;
-  --accent-foreground: 224 40% 10%;
-  --muted: 36 20% 94%;
-  --muted-foreground: 224 12% 38%;
-  --success: 152 60% 32%;
+  --secondary: 90 10% 88%;
+  --secondary-foreground: 223 44% 13%;
+  --accent: 40 82% 50%; /* saffron */
+  --accent-foreground: 223 44% 13%;
+  --muted: 90 10% 89%;
+  --muted-foreground: 220 17% 35%; /* ink-2 */
+  --success: 152 58% 26%;
   --success-foreground: 0 0% 100%;
-  --warning: 38 92% 50%;
-  --warning-foreground: 224 40% 10%;
-  --destructive: 0 72% 46%;
+  --warning: 40 82% 50%;
+  --warning-foreground: 223 44% 13%;
+  --destructive: 3 62% 44%; /* tatreez */
   --destructive-foreground: 0 0% 100%;
-  --admin: 262 52% 47%;
-  --admin-foreground: 0 0% 100%;
-  --border: 32 18% 86%;
-  --input: 32 18% 82%;
-  --ring: 38 92% 50%;
-  --shadow-1: 0 1px 2px hsl(224 30% 12% / 0.06), 0 1px 3px hsl(224 30% 12% / 0.05);
-  --shadow-2: 0 4px 12px hsl(224 30% 12% / 0.08), 0 12px 32px hsl(224 30% 12% / 0.08);
-  --pattern-opacity: 0.05;
+  --admin: 40 82% 50%; /* admin accent = saffron (used as a fill, ink text on it) */
+  --admin-foreground: 223 44% 13%;
+  --border: 94 9% 85%; /* line */
+  --input: 94 7% 76%;
+  --ring: 40 82% 50%;
+  --sidebar: 223 44% 13%; /* ink */
+  --sidebar-foreground: 220 18% 78%;
+  --sidebar-muted: 222 30% 20%;
+  --sidebar-active: 218 70% 38%;
+  --sidebar-active-foreground: 0 0% 100%;
+  --sidebar-border: 223 34% 20%;
+  /* one lifted shadow, for floating layers only (menus, sheets, palette); cards use the hairline */
+  --shadow-1: 0 1px 0 hsl(223 44% 13% / 0.04);
+  --shadow-2: 0 10px 30px -8px hsl(223 44% 13% / 0.22), 0 2px 6px hsl(223 44% 13% / 0.08);
+  --pattern-opacity: 0.06;
   color-scheme: light;
 }
 
 .dark {
-  --background: 224 30% 7%;
-  --foreground: 36 20% 94%;
-  --card: 224 26% 10%;
-  --card-foreground: 36 20% 94%;
-  --popover: 224 26% 11%;
-  --popover-foreground: 36 20% 94%;
-  --primary: 168 70% 45%;
-  --primary-foreground: 224 40% 8%;
-  --secondary: 224 22% 16%;
-  --secondary-foreground: 36 20% 92%;
-  --accent: 38 92% 56%;
-  --accent-foreground: 224 40% 8%;
-  --muted: 224 22% 14%;
-  --muted-foreground: 224 14% 68%;
-  --success: 152 55% 48%;
-  --success-foreground: 224 40% 8%;
-  --warning: 38 92% 60%;
-  --warning-foreground: 224 40% 8%;
-  --destructive: 0 80% 66%;
-  --destructive-foreground: 224 40% 8%;
-  --admin: 262 70% 72%;
-  --admin-foreground: 224 40% 8%;
-  --border: 224 20% 18%;
-  --input: 224 20% 22%;
-  --ring: 38 92% 56%;
-  --shadow-1: 0 1px 2px hsl(0 0% 0% / 0.3), 0 1px 3px hsl(0 0% 0% / 0.25);
-  --shadow-2: 0 4px 12px hsl(0 0% 0% / 0.35), 0 12px 32px hsl(0 0% 0% / 0.35);
-  --pattern-opacity: 0.06;
+  --background: 224 44% 10%;
+  --foreground: 90 12% 93%;
+  --card: 223 40% 14%;
+  --card-foreground: 90 12% 93%;
+  --popover: 223 38% 16%;
+  --popover-foreground: 90 12% 93%;
+  --primary: 220 82% 65%;
+  --primary-foreground: 224 44% 10%;
+  --secondary: 223 32% 19%;
+  --secondary-foreground: 90 12% 93%;
+  --accent: 40 88% 59%;
+  --accent-foreground: 224 44% 10%;
+  --muted: 223 34% 17%;
+  --muted-foreground: 222 17% 69%;
+  --success: 152 50% 52%;
+  --success-foreground: 224 44% 10%;
+  --warning: 40 88% 59%;
+  --warning-foreground: 224 44% 10%;
+  --destructive: 4 70% 62%;
+  --destructive-foreground: 224 44% 10%;
+  --admin: 40 88% 59%;
+  --admin-foreground: 224 44% 10%;
+  --border: 223 32% 22%;
+  --input: 223 28% 30%;
+  --ring: 40 88% 59%;
+  --sidebar: 225 48% 7%;
+  --sidebar-foreground: 222 17% 74%;
+  --sidebar-muted: 223 40% 13%;
+  --sidebar-active: 220 82% 65%;
+  --sidebar-active-foreground: 224 44% 10%;
+  --sidebar-border: 223 32% 15%;
+  --shadow-1: 0 1px 0 hsl(0 0% 0% / 0.2);
+  --shadow-2: 0 12px 32px -8px hsl(0 0% 0% / 0.6), 0 2px 6px hsl(0 0% 0% / 0.3);
+  --pattern-opacity: 0.07;
   color-scheme: dark;
 }
 
@@ -92,36 +108,49 @@
   --color-warning-foreground: hsl(var(--warning-foreground));
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-tatreez: hsl(var(--destructive));
   --color-admin: hsl(var(--admin));
   --color-admin-foreground: hsl(var(--admin-foreground));
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-muted: hsl(var(--sidebar-muted));
+  --color-sidebar-active: hsl(var(--sidebar-active));
+  --color-sidebar-active-foreground: hsl(var(--sidebar-active-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
 
-  --radius-card: 14px;
+  /* Radius by importance: doors 84 (top), store cards 18, product cards 16, controls 10. */
+  --radius-door: 84px;
+  --radius-store: 18px;
+  --radius-card: 16px;
   --radius-control: 10px;
   --shadow-soft: var(--shadow-1);
   --shadow-lifted: var(--shadow-2);
 
-  --font-sans: 'Inter Variable', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'IBM Plex Sans Condensed', 'IBM Plex Sans Arabic', 'IBM Plex Sans', ui-sans-serif, sans-serif;
 
-  /* Type scale: 12 / 14 / 16 / 18 / 22 / 28 / 36 / 48 */
+  /* Type scale: 12 / 14 / 16 / 19 (lede) / 22 / 28 / 36 (h2) / 48 */
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
   --text-base: 1rem;
-  --text-base--line-height: 1.5rem;
+  --text-base--line-height: 1.6;
+  --text-lede: 1.1875rem;
+  --text-lede--line-height: 1.55;
   --text-lg: 1.125rem;
   --text-lg--line-height: 1.75rem;
   --text-xl: 1.375rem;
   --text-xl--line-height: 1.875rem;
   --text-2xl: 1.75rem;
-  --text-2xl--line-height: 2.25rem;
+  --text-2xl--line-height: 2.125rem;
   --text-3xl: 2.25rem;
-  --text-3xl--line-height: 2.625rem;
+  --text-3xl--line-height: 1.1;
   --text-4xl: 3rem;
-  --text-4xl--line-height: 1.1;
+  --text-4xl--line-height: 1.05;
 }
 
 @layer base {
@@ -135,14 +164,12 @@
     background: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-feature-settings: 'cv11', 'ss01';
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  /* Arabic UI: Plex first, and Arabic is never letter-spaced. */
+  /* Arabic UI: Plex Arabic first (Latin runs inside Arabic text still get Plex Sans), never letter-spaced. */
   html[lang='ar'] body {
-    font-family: 'IBM Plex Sans Arabic', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-    font-feature-settings: normal;
+    font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   }
   html[lang='ar'] * {
     letter-spacing: 0 !important;
@@ -164,7 +191,50 @@
 }
 
 @utility tracking-heading {
-  letter-spacing: -0.022em;
+  letter-spacing: -0.015em;
+  html[lang='ar'] & {
+    letter-spacing: 0;
+  }
+}
+
+/* Display type: Plex Sans Condensed for headings, the logo and prices (Arabic falls back to Plex Arabic 700). */
+@utility font-display {
+  font-family: var(--font-display);
+}
+/* Hero headline: clamp(44px, 7vw, 92px), tight in Latin; Arabic needs air (line-height 1.15, no tracking). */
+@utility text-hero {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.75rem, 7vw, 5.75rem);
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  html[lang='ar'] & {
+    line-height: 1.15;
+    letter-spacing: 0;
+    font-size: clamp(2.5rem, 6vw, 4.75rem);
+  }
+}
+/* Section heading: 36px condensed. */
+@utility text-h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 2.25rem;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  html[lang='ar'] & {
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+}
+/* Saffron underline under prices: a thin highlight at the foot of the text. */
+@utility price-mark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  background-image: linear-gradient(hsl(var(--accent) / 0.55), hsl(var(--accent) / 0.55));
+  background-repeat: no-repeat;
+  background-size: 100% 0.28em;
+  background-position: 0 88%;
+  padding-inline: 0.06em;
 }
 
 /* Theme switch: animate colours once, only while the class flips (set by the theme store for 300 ms). */
@@ -224,4 +294,36 @@ html[dir='rtl'] .skeleton-shimmer::after {
 }
 @keyframes sheet-out-start {
   to { transform: translateX(calc(-100% * var(--dir))); }
+}
+
+/* The souq arcade: a row of store doors that drifts slowly (60 s a lap), the other way in RTL. The track holds the
+   doors twice, so shifting it by half its width loops without a seam. Paused while a pointer or focus is inside.
+   With reduced motion it does not move at all and becomes a plain horizontal scroller (the copy is hidden). */
+@keyframes souq-drift {
+  to { transform: translateX(calc(-50% * var(--dir))); }
+}
+.arcade {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+.arcade-track {
+  display: flex;
+  width: max-content;
+  animation: souq-drift 60s linear infinite;
+}
+.arcade:hover .arcade-track,
+.arcade:focus-within .arcade-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcade {
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+  .arcade-track {
+    animation: none !important;
+  }
+  .arcade-copy {
+    display: none;
+  }
 }

@@ -33,8 +33,14 @@ export interface StoreSummary {
   slug: string;
   currency: string;
 }
+export interface StoreCard extends StoreSummary {
+  /** active products */
+  products: number;
+  /** up to 4 newest active products */
+  preview: { id: number; category: string; title: string }[];
+}
 export interface StoresPage extends Paged {
-  stores: StoreSummary[];
+  stores: StoreCard[];
 }
 export interface CategoryCount {
   category: string;

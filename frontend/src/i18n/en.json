@@ -166,5 +166,59 @@
     "orderDetail": "Order details",
     "login": "Sign in to Souqly",
     "register": "Create your account"
+  },
+  "home": {
+    "title": "Every store in the souq, under one roof",
+    "lede": "200 independent stores, each with its own shelves, prices and currency. Walk through them one by one, or search all of them at once.",
+    "searchLabel": "Search products in every store",
+    "searchPlaceholder": "What are you looking for?",
+    "searchButton": "Search all stores",
+    "arcadeLabel": "Stores in the souq",
+    "facts": "{{stores}} stores · {{products}} products · {{shoppers}} shoppers · {{orders}} orders, all in one database.",
+    "newTitle": "New in the souq",
+    "newBody": "The latest arrivals at {{a}} and {{b}}.",
+    "storesTitle": "All stores",
+    "storesBody": "Each store sets its own prices, in its own currency.",
+    "moreStores": "Show more stores",
+    "storeMeta_one": "{{n}} product",
+    "storeMeta_other": "{{n}} products",
+    "howTitle": "How Souqly works",
+    "how": {
+      "browse": {
+        "title": "Every store is its own shop",
+        "body": "Its own shelves, prices and currency. Browse any of them without an account."
+      },
+      "account": {
+        "title": "Your account belongs to one store",
+        "body": "Like being a regular at a shop: you sign up in the store you buy from, and your cart and orders stay there."
+      },
+      "checkout": {
+        "title": "Checkout is all or nothing",
+        "body": "Your order, the stock and the payment are saved together. If any part fails, nothing is charged."
+      }
+    }
+  },
+  "product": {
+    "added": "Added to your cart",
+    "addNamed": "Add {{title}} to the cart",
+    "otherStore": "Your account belongs to another store. Sign in to {{store}} to buy from it.",
+    "soldOut": "Sold out",
+    "onlyLeft_one": "Only {{n}} left",
+    "onlyLeft_other": "Only {{n}} left"
+  },
+  "palette": {
+    "title": "Search Souqly",
+    "placeholder": "Search products in every store…",
+    "searching": "Searching…",
+    "noResults": "Nothing matches “{{q}}”.",
+    "minChars": "Type at least 2 characters.",
+    "searchAll": "All results for “{{q}}”",
+    "recent": "Recent searches",
+    "actions": "Go to",
+    "goStores": "All stores",
+    "goCart": "Cart",
+    "lightTheme": "Switch to the light theme",
+    "darkTheme": "Switch to the dark theme",
+    "switchLanguage": "Switch to Arabic (العربية)"
   }
 }

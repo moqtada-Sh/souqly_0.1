@@ -18,10 +18,10 @@ describe('ProductArt', () => {
   });
   it('has an accessible name (role img + the product title)', () => {
     const { getByRole } = render(<ProductArt id={7} category="Toys" title="Wooden puzzle" />);
-    expect(getByRole('img', { name: 'Wooden puzzle' })).toBeInTheDocument();
+    expect(getByRole('img', { name: 'Wooden puzzle' }).getAttribute('aria-label')).toBe('Wooden puzzle'); // getByRole throws if absent
   });
   it('maps known categories to fixed hues and unknown ones to a stable hashed hue', () => {
-    expect(categoryStyle('Books').hue).toBe(24);
+    expect(categoryStyle('Books').hue).toBe(22);
     expect(categoryStyle('Unknown cat').hue).toBe(categoryStyle('Unknown cat').hue);
   });
 });

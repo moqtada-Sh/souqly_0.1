@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ErrorArt, NoResultsArt } from '@/components/brand/Illustrations';
-import { StarPattern } from '@/components/brand/Pattern';
 import { DirIcon } from '@/components/layout/DirIcon';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
@@ -28,7 +27,7 @@ function CopyId({ id }: { id: string }) {
   const { t } = useTranslation();
   const [done, setDone] = useState(false);
   return (
-    <div className="mt-6 inline-flex items-center gap-2 rounded-control border bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-soft">
+    <div className="mt-6 inline-flex items-center gap-2 rounded-control border bg-card px-3 py-1.5 text-xs text-muted-foreground">
       <span>{t('common.requestId')}</span>
       <code className="num font-mono text-foreground" dir="ltr">{id}</code>
       <button
@@ -54,15 +53,12 @@ export function ErrorView({ kind, requestId, onRetry }: { kind: ErrorKind; reque
   const Art = kind === '404' ? NoResultsArt : ErrorArt;
   const retryable = kind === '500' || kind === 'timeout' || kind === 'db' || kind === 'network';
   return (
-    <section className="relative isolate mx-auto flex max-w-xl flex-col items-center px-6 py-20 text-center" aria-labelledby="err-title">
-      <div className="absolute inset-x-0 top-0 -z-10 h-72 text-primary [mask-image:radial-gradient(closest-side,black,transparent)]">
-        <StarPattern />
-      </div>
+    <section className="mx-auto flex max-w-xl flex-col items-center px-6 py-20 text-center" aria-labelledby="err-title">
       <Art className="w-44" />
-      <p className="num mt-6 text-sm font-semibold text-accent" dir="ltr">
+      <p className="num font-display mt-6 text-sm font-semibold text-muted-foreground" dir="ltr">
         {/^\d+$/.test(kind) ? kind : kind === 'timeout' ? '503 · timeout' : kind === 'db' ? '503' : ''}
       </p>
-      <h1 id="err-title" className="mt-2 text-2xl font-bold tracking-heading sm:text-3xl">{t(`errors.${kind}.title`)}</h1>
+      <h1 id="err-title" className="text-h2 mt-2">{t(`errors.${kind}.title`)}</h1>
       <p className="mt-3 text-muted-foreground">{t(`errors.${kind}.body`)}</p>
       {requestId && <CopyId id={requestId} />}
       <div className="mt-8 flex flex-wrap justify-center gap-3">

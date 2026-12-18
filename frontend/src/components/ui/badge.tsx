@@ -11,7 +11,7 @@ export const badgeVariants = cva('inline-flex items-center gap-1 rounded-full px
       success: 'bg-success/14 text-success',
       warning: 'bg-warning/18 text-foreground',
       destructive: 'bg-destructive/12 text-destructive',
-      admin: 'bg-admin/14 text-admin',
+      admin: 'bg-admin text-admin-foreground',
     },
   },
   defaultVariants: { tone: 'neutral' },

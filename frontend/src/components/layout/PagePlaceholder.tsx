@@ -1,6 +1,5 @@
 // F0 placeholder for pages whose data arrives in a later phase: the real page header plus content-shaped skeletons.
 import { useTranslation } from 'react-i18next';
-import { StarPattern } from '@/components/brand/Pattern';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
@@ -8,9 +7,8 @@ export function PagePlaceholder({ titleKey, layout = 'grid', wide = true }: { ti
   const { t } = useTranslation();
   return (
     <div className={cn('mx-auto w-full px-4 py-8 sm:px-6', wide ? 'max-w-7xl' : 'max-w-md')}>
-      <header className="relative isolate overflow-hidden rounded-card border bg-card p-6 shadow-soft sm:p-8">
-        <div className="absolute inset-0 -z-10 text-primary"><StarPattern /></div>
-        <h1 className="text-2xl font-bold tracking-heading sm:text-3xl">{t(titleKey)}</h1>
+      <header className="border-b pb-6">
+        <h1 className="text-h2">{t(titleKey)}</h1>
         <p className="mt-2 max-w-prose text-sm text-muted-foreground">{t('page.comingNext')} — {t('page.comingNextBody')}</p>
       </header>
       {layout === 'grid' && (

@@ -6,19 +6,19 @@ import {
 import { hash } from '@/lib/hash';
 
 const MAP: Record<string, { hue: number; icon: LucideIcon }> = {
-  Garden: { hue: 128, icon: Sprout },
-  Books: { hue: 24, icon: BookOpen },
-  Electronics: { hue: 212, icon: Headphones },
-  Toys: { hue: 330, icon: Puzzle },
-  Home: { hue: 32, icon: Sofa },
-  Apparel: { hue: 266, icon: Shirt },
-  Footwear: { hue: 188, icon: Footprints },
+  Garden: { hue: 120, icon: Sprout },
+  Books: { hue: 22, icon: BookOpen },
+  Electronics: { hue: 216, icon: Headphones },
+  Toys: { hue: 340, icon: Puzzle },
+  Home: { hue: 30, icon: Sofa },
+  Apparel: { hue: 262, icon: Shirt },
+  Footwear: { hue: 186, icon: Footprints },
   Sports: { hue: 4, icon: Dumbbell },
-  Jewelry: { hue: 46, icon: Gem },
-  Grocery: { hue: 96, icon: ShoppingBasket },
-  Beauty: { hue: 312, icon: Sparkles },
-  Baby: { hue: 196, icon: Baby },
-  Fashion: { hue: 284, icon: Glasses },
+  Jewelry: { hue: 42, icon: Gem },
+  Grocery: { hue: 84, icon: ShoppingBasket },
+  Beauty: { hue: 318, icon: Sparkles },
+  Baby: { hue: 200, icon: Baby },
+  Fashion: { hue: 286, icon: Glasses },
 };
 
 export function categoryStyle(category: string): { hue: number; icon: LucideIcon } {

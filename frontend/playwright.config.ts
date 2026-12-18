@@ -9,5 +9,9 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: 'http://localhost:4173', reducedMotion: 'reduce' },
   webServer: { command: 'npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: true, timeout: 60_000 },
-  projects: [{ name: 'screens', testMatch: /shells\.spec\.ts/ }],
+  projects: [
+    { name: 'screens', testMatch: /shells\.spec\.ts/ },
+    // home: real API through the preview proxy (GET only); start the backend first
+    { name: 'home', testMatch: /home\.spec\.ts/ },
+  ],
 });

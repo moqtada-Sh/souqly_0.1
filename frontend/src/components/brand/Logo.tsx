@@ -1,50 +1,42 @@
-// Souqly brand: the mark is an 8-point star (khatam, two squares at 45°) cut into a rounded tile, with a small
-// arch (a souq doorway) at its heart. The wordmark follows the UI language: "Souqly" / "سوقلي".
+// Souqly brand: a souq doorway arch in Hebron-glass blue with an 8-point star (khatam) in saffron at its heart.
+// The wordmark follows the UI language ("Souqly" / "سوقلي"), set in Plex Sans Condensed / Plex Arabic.
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 export function LogoMark({ className, title }: { className?: string; title?: string }) {
   return (
-    <svg viewBox="0 0 40 40" className={cn('size-8 shrink-0', className)} role="img" aria-label={title ?? 'Souqly'}>
-      <defs>
-        <linearGradient id="sq-tile" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="hsl(168 76% 34%)" />
-          <stop offset="1" stopColor="hsl(176 70% 22%)" />
-        </linearGradient>
-      </defs>
-      <rect width="40" height="40" rx="11" fill="url(#sq-tile)" />
-      <g transform="translate(20 20)" fill="none" stroke="hsl(38 92% 56%)" strokeWidth="2.2" strokeLinejoin="round">
-        <rect x="-10" y="-10" width="20" height="20" rx="1.5" />
-        <rect x="-10" y="-10" width="20" height="20" rx="1.5" transform="rotate(45)" />
+    <svg viewBox="0 0 40 44" className={cn('h-9 w-auto shrink-0', className)} role="img" aria-label={title ?? 'Souqly'}>
+      {/* the arch: a doorway with a rounded top */}
+      <path d="M4 44V20C4 10.06 11.16 2 20 2s16 8.06 16 18v24z" fill="hsl(218 70% 38%)" />
+      <path d="M9 44V21c0-6.9 4.92-12.5 11-12.5S31 14.1 31 21v23z" fill="hsl(218 72% 30%)" />
+      {/* the khatam: two squares at 45° */}
+      <g transform="translate(20 25)" fill="hsl(40 82% 50%)">
+        <rect x="-6.2" y="-6.2" width="12.4" height="12.4" rx="1" />
+        <rect x="-6.2" y="-6.2" width="12.4" height="12.4" rx="1" transform="rotate(45)" />
+        <circle r="2.6" fill="hsl(218 72% 30%)" />
       </g>
-      <path d="M16.2 25.5v-4.3a3.8 3.8 0 0 1 7.6 0v4.3z" fill="hsl(36 33% 98%)" />
     </svg>
   );
 }
 
 /** compact: mark only. responsive: mark only below the sm breakpoint (narrow phone headers). */
-export function Logo({ className, compact = false, responsive = false }: { className?: string; compact?: boolean; responsive?: boolean }) {
+export function Logo({ className, compact = false, responsive = false, tone = 'default' }: { className?: string; compact?: boolean; responsive?: boolean; tone?: 'default' | 'inverse' }) {
   const { t, i18n } = useTranslation();
   const ar = i18n.language === 'ar';
   return (
-    <span className={cn('inline-flex items-center gap-2.5', className)}>
+    <span className={cn('inline-flex items-end gap-2', className)}>
       <LogoMark title={t('brand.name')} />
       {!compact && (
         <span
           className={cn(
-            'text-xl leading-none font-bold text-foreground',
+            'font-display pb-0.5 text-[26px] leading-none font-bold',
+            tone === 'inverse' ? 'text-white' : 'text-foreground',
             !ar && 'tracking-heading',
             responsive && 'hidden sm:inline',
           )}
           aria-hidden="true"
         >
-          {ar ? (
-            'سوقلي'
-          ) : (
-            <>
-              Souq<span className="text-primary">ly</span>
-            </>
-          )}
+          {ar ? 'سوقلي' : 'Souqly'}
         </span>
       )}
     </span>
