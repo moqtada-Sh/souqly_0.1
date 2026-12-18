@@ -23,6 +23,10 @@ const ALLOW: Record<string, string> = {
     'payments has no store_id column; the order id comes from the same transaction (store_id = ?)',
   'admin.ts:ADMIN_DAILY_GMV': 'platform admin report, all tenants on purpose (admin role only, no store)',
   'admin.ts:PLATFORM_ANCHOR': 'platform admin: newest order time (one PK row), admin role only',
+  'catalog.ts:STORE_PRODUCT_COUNTS':
+    'public store cards: store_id IN (the ids of the stores page just read), active products, a count only',
+  'catalog.ts:STORE_PREVIEWS':
+    'public store cards: store_id IN (the ids of the stores page just read), active products, public columns only',
   'catalog.ts:SEARCH_MARKETPLACE':
     'public marketplace search across all stores on purpose: active products only, public columns only',
 };

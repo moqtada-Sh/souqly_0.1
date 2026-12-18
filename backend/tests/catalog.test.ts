@@ -35,6 +35,13 @@ describe.skipIf(!ready)('catalog (demo store + one real store, read-only)', () =
   it('GET /api/stores lists stores with a keyset cursor', async () => {
     const a = await request(app).get('/api/stores').expect(200);
     expect(a.body.stores).toHaveLength(24);
+    // store cards: active product count + up to 4 newest active products, public columns only
+    const s0 = a.body.stores[0];
+    expect(s0.products).toBeGreaterThan(0);
+    expect(s0.preview.length).toBeGreaterThan(0);
+    expect(s0.preview.length).toBeLessThanOrEqual(4);
+    expect(Object.keys(s0.preview[0]).sort()).toEqual(['category', 'id', 'title']);
+    expect(s0).not.toHaveProperty('tenant_id');
     const b = await request(app).get(`/api/stores?cursor=${a.body.nextCursor}`).expect(200);
     expect(b.body.stores[0].id).toBeGreaterThan(a.body.stores[23].id);
   });

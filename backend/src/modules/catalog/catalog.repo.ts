@@ -53,9 +53,34 @@ export interface ListQuery {
   cursor?: number;
 }
 
+export interface StorePreview {
+  id: number;
+  category: string;
+  title: string;
+}
+
+/**
+ * A page of stores for the marketplace home, each with its active product count and its 4 newest active
+ * products (for the store cards' product tiles). Two statements for the whole page, run in parallel, keyed by
+ * the page's own store ids: no per-store round trips.
+ */
 export async function listStores(afterId: number): Promise<RowDataPacket[]> {
-  const [rows] = await getPool().query<RowDataPacket[]>(SQL.STORE_LIST, [afterId, STORES_PAGE_SIZE]);
-  return rows;
+  const pool = getPool();
+  const [rows] = await pool.query<RowDataPacket[]>(SQL.STORE_LIST, [afterId, STORES_PAGE_SIZE]);
+  if (rows.length === 0) return rows;
+  const ids = rows.map((r) => Number(r.id));
+  const [[counts], [previews]] = await Promise.all([
+    pool.query<RowDataPacket[]>(SQL.STORE_PRODUCT_COUNTS, [ids]),
+    pool.query<RowDataPacket[]>(SQL.STORE_PREVIEWS, [ids]),
+  ]);
+  const count = new Map(counts.map((c) => [Number(c.store_id), Number(c.products)]));
+  const preview = new Map<number, StorePreview[]>();
+  for (const p of previews) {
+    const list = preview.get(Number(p.store_id)) ?? [];
+    list.push({ id: Number(p.id), category: String(p.category), title: String(p.title) });
+    preview.set(Number(p.store_id), list);
+  }
+  return rows.map((r) => ({ ...r, products: count.get(Number(r.id)) ?? 0, preview: preview.get(Number(r.id)) ?? [] })) as RowDataPacket[];
 }
 
 /** T01 store_page. The slug is public; the id it yields is what the storefront queries use. */

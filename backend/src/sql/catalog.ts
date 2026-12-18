@@ -14,6 +14,12 @@ const PRODUCT_COLS = 'id, sku, title, category, price, stock_qty';
 /** Keyset list of stores (stores is the tenant registry, not tenant-owned data). */
 export const STORE_LIST = `SELECT ${H} id, name, slug, currency FROM stores WHERE id > ? ORDER BY id LIMIT ?`;
 
+/** Store cards (home page): active product count of each store of a stores page (the ids come from STORE_LIST). */
+export const STORE_PRODUCT_COUNTS = `SELECT ${H} store_id, COUNT(*) AS products FROM products WHERE store_id IN (?) AND is_active = 1 GROUP BY store_id`;
+
+/** Store cards: the 4 newest active products of each store of a stores page (public columns only). */
+export const STORE_PREVIEWS = `SELECT ${H} store_id, id, category, title FROM (SELECT store_id, id, category, title, ROW_NUMBER() OVER (PARTITION BY store_id ORDER BY created_at DESC, id DESC) AS rn FROM products WHERE store_id IN (?) AND is_active = 1) AS t WHERE rn <= 4 ORDER BY store_id, rn`;
+
 /** T01 store_page */
 export const STORE_PAGE = `SELECT ${H} id, tenant_id, name, slug, currency FROM stores WHERE slug = ?`;
 
