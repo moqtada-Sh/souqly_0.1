@@ -1,0 +1,220 @@
+{
+  "key": "orders_store_created",
+  "phase": "after",
+  "index": "idx_orders_store_created",
+  "ddl": "ALTER TABLE orders ADD INDEX idx_orders_store_created (store_id, created_at, status, total), ALGORITHM=INPLACE, LOCK=NONE",
+  "measuredAt": "2026-12-18T14:40:35.070Z",
+  "argSets": [
+    [
+      1,
+      "2026-08-13 23:58:21"
+    ],
+    [
+      12,
+      "2026-08-13 23:59:37"
+    ],
+    [
+      197,
+      "2026-08-12 18:45:12"
+    ]
+  ],
+  "storage": {
+    "table": "orders",
+    "dataBytes": 737148928,
+    "indexBytes": 553254912,
+    "perIndex": {
+      "error": "ER_TABLEACCESS_DENIED_ERROR"
+    }
+  },
+  "queries": [
+    {
+      "query": "dash_kpis",
+      "set": 1,
+      "args": [
+        1,
+        "2026-08-13 23:58:21"
+      ],
+      "coldMs": 49.4,
+      "medianMs": 34.1,
+      "minMs": 32.8,
+      "rowsExamined": 37665,
+      "rowsSent": 1,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_kpis",
+      "set": 2,
+      "args": [
+        12,
+        "2026-08-13 23:59:37"
+      ],
+      "coldMs": 9.7,
+      "medianMs": 5.8,
+      "minMs": 5.5,
+      "rowsExamined": 5903,
+      "rowsSent": 1,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_kpis",
+      "set": 3,
+      "args": [
+        197,
+        "2026-08-12 18:45:12"
+      ],
+      "coldMs": 0.9,
+      "medianMs": 0.5,
+      "minMs": 0.4,
+      "rowsExamined": 47,
+      "rowsSent": 1,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_daily_sales",
+      "set": 1,
+      "args": [
+        1,
+        "2026-08-13 23:58:21"
+      ],
+      "coldMs": 43.7,
+      "medianMs": 42.7,
+      "minMs": 35,
+      "rowsExamined": 37696,
+      "rowsSent": 31,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_daily_sales",
+      "set": 2,
+      "args": [
+        12,
+        "2026-08-13 23:59:37"
+      ],
+      "coldMs": 7.3,
+      "medianMs": 7.4,
+      "minMs": 3.2,
+      "rowsExamined": 5933,
+      "rowsSent": 30,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_daily_sales",
+      "set": 3,
+      "args": [
+        197,
+        "2026-08-12 18:45:12"
+      ],
+      "coldMs": 0.7,
+      "medianMs": 0.7,
+      "minMs": 0.7,
+      "rowsExamined": 71,
+      "rowsSent": 24,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_payment_mix",
+      "set": 1,
+      "args": [
+        1,
+        "2026-08-13 23:58:21"
+      ],
+      "coldMs": 169.4,
+      "medianMs": 134.2,
+      "minMs": 132.2,
+      "rowsExamined": 74540,
+      "rowsSent": 20,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_payment_mix",
+      "set": 2,
+      "args": [
+        12,
+        "2026-08-13 23:59:37"
+      ],
+      "coldMs": 25,
+      "medianMs": 41.3,
+      "minMs": 39.6,
+      "rowsExamined": 11687,
+      "rowsSent": 20,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_payment_mix",
+      "set": 3,
+      "args": [
+        197,
+        "2026-08-12 18:45:12"
+      ],
+      "coldMs": 0.9,
+      "medianMs": 1.4,
+      "minMs": 1.1,
+      "rowsExamined": 96,
+      "rowsSent": 11,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_top_products",
+      "set": 1,
+      "args": [
+        1,
+        "2026-08-13 23:58:21"
+      ],
+      "coldMs": 366.9,
+      "medianMs": 340.7,
+      "minMs": 340.3,
+      "rowsExamined": 218985,
+      "rowsSent": 10,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_top_products",
+      "set": 2,
+      "args": [
+        12,
+        "2026-08-13 23:59:37"
+      ],
+      "coldMs": 59.3,
+      "medianMs": 57.4,
+      "minMs": 56.7,
+      "rowsExamined": 34209,
+      "rowsSent": 10,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_top_products",
+      "set": 3,
+      "args": [
+        197,
+        "2026-08-12 18:45:12"
+      ],
+      "coldMs": 1.3,
+      "medianMs": 2.3,
+      "minMs": 2,
+      "rowsExamined": 293,
+      "rowsSent": 10,
+      "noIndexUsed": 0
+    }
+  ],
+  "writes": [
+    {
+      "op": "insert_order",
+      "n": 100,
+      "medianMs": 0.486,
+      "p95Ms": 0.617
+    },
+    {
+      "op": "update_order_status",
+      "n": 100,
+      "medianMs": 0.583,
+      "p95Ms": 0.801
+    },
+    {
+      "op": "update_order_total",
+      "n": 100,
+      "medianMs": 0.592,
+      "p95Ms": 0.685
+    }
+  ],
+  "storageNote": "storage re-read 2026-12-18T14:41:54.515Z after ANALYZE TABLE"
+}

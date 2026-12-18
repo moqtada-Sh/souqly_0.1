@@ -1,0 +1,5 @@
+# up on shopdb_full as souqly_dba@localhost (MySQL 8.4.13-0ubuntu0.26.04.1) at 2026-12-18T14:40:24.659Z
+
+== 004_idx_orders_store_created.sql
+   ALTER TABLE orders ADD INDEX idx_orders_store_created (store_id, creat   0 rows, 7212 ms
+   recorded 004_idx_orders_store_created

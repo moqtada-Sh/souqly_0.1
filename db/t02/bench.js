@@ -5,13 +5,14 @@
 //   (apply the index: npm run migrate:up -- --yes, after approval; the log has the build time)
 //   node t02/bench.js <key> after               same measurements, then evidence/t02/<key>/summary.md
 //                                               and the table evidence/t02/summary.md
+//   node t02/bench.js <key> storage             re-read the storage into after.json (ANALYZE TABLE first)
 //
 // Query time = server time of the statement (performance_schema.events_statements_history.TIMER_WAIT), so
 // the ~100 ms network round trip to the server does not hide the difference. One cold run, then `runs`
 // timed runs per argument set: the median is reported, the cold run is noted.
 // Write cost = the same writes before/after, inside ONE transaction on the demo store (201) that is ROLLED
 // BACK (nothing stays; InnoDB does not reuse the AUTO_INCREMENT ids it handed out, so ids skip ≈ N).
-// Storage = information_schema.tables index_length after − before (souqly_dba cannot read
+// Storage = information_schema.tables index_length after − before, each read right after ANALYZE TABLE (souqly_dba cannot read
 // mysql.innodb_index_stats; if it could, the per-index 'size' pages are used instead).
 // Refuses to run while the backup user is connected (nightly dump).
 const fs = require('fs');
@@ -39,7 +40,8 @@ async function main() {
     if (keyArg === 'list' || !keyArg) return await list(q);
     const c = CANDIDATES.find((x) => x.key === keyArg);
     if (!c) throw new Error(`unknown key ${keyArg}: node t02/bench.js list`);
-    if (!['before', 'after'].includes(phase)) throw new Error('phase must be before or after');
+    if (phase === 'storage') return await refreshStorage(q, c);
+    if (!['before', 'after'].includes(phase)) throw new Error('phase must be before, after or storage');
 
     const [bk] = await q("SELECT COUNT(*) AS n FROM information_schema.processlist WHERE user = 'souqly_backup'");
     if (Number(bk.n) > 0) throw new Error('the backup user is connected (nightly dump running): try again later');
@@ -111,6 +113,19 @@ async function main() {
   }
 }
 
+// Re-read the storage of an index already measured (after.json) and regenerate the summaries.
+async function refreshStorage(q, c) {
+  const dir = path.join(EVIDENCE_DIR, 't02', c.key);
+  const b = JSON.parse(fs.readFileSync(path.join(dir, 'before.json'), 'utf8'));
+  const a = JSON.parse(fs.readFileSync(path.join(dir, 'after.json'), 'utf8'));
+  a.storage = await storage(q, c.table);
+  a.storageNote = `storage re-read ${new Date().toISOString()} after ANALYZE TABLE`;
+  fs.writeFileSync(path.join(dir, 'after.json'), JSON.stringify(a, null, 2) + '\n');
+  fs.writeFileSync(path.join(dir, 'summary.md'), summaryMd(c, b, a));
+  writeOverall();
+  console.log(`${c.table}: index_length ${mb(b.storage.indexBytes)} → ${mb(a.storage.indexBytes)} MB`);
+}
+
 async function list(q) {
   for (const c of CANDIDATES) {
     const e = await indexExists(q, c);
@@ -125,6 +140,9 @@ async function indexExists(q, c) {
 }
 
 async function storage(q, table) {
+  // index_length in information_schema comes from the persistent statistics, which are not refreshed when an
+  // index is added: ANALYZE TABLE first (statistics only, ~0.2 s on orders; no data or schema change).
+  await q(`ANALYZE TABLE \`${table}\``);
   const [t] = await q('SELECT data_length AS dl, index_length AS il FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?', [table]);
   let perIndex = null;
   try {

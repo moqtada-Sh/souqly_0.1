@@ -2,7 +2,7 @@
   "key": "orders_store_created",
   "phase": "before",
   "index": "idx_orders_store_created",
-  "ddl": "ALTER TABLE orders ADD INDEX idx_orders_store_created (store_id, created_at, total), ALGORITHM=INPLACE, LOCK=NONE",
+  "ddl": "ALTER TABLE orders ADD INDEX idx_orders_store_created (store_id, created_at, status, total), ALGORITHM=INPLACE, LOCK=NONE",
   "measuredAt": "2026-12-18T14:30:36.224Z",
   "argSets": [
     [

@@ -1,0 +1,11 @@
+orders_store_created after — dash_payment_mix, argument set 1 [1,"2026-08-13 23:58:21"]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ p.provider, p.status, COUNT(*) AS n, SUM(p.amount) AS amount FROM payments p JOIN orders o ON o.id = p.order_id WHERE o.store_id = 1 AND o.created_at >= '2026-08-13 23:58:21' GROUP BY p.provider, p.status
+
+-> Table scan on <temporary>  (actual time=141..141 rows=20 loops=1)
+    -> Aggregate using temporary table  (actual time=141..141 rows=20 loops=1)
+        -> Nested loop inner join  (cost=98717 rows=78273) (actual time=0.073..114 rows=36875 loops=1)
+            -> Filter: ((o.store_id = 1) and (o.created_at >= TIMESTAMP'2026-08-13 23:58:21'))  (cost=15674 rows=77236) (actual time=0.0528..12 rows=37665 loops=1)
+                -> Covering index range scan on o using idx_orders_store_created over (store_id = 1 AND '2026-08-13 23:58:21' <= created_at)  (cost=15674 rows=77236) (actual time=0.0508..7.78 rows=37665 loops=1)
+            -> Index lookup on p using fk_payments_order (order_id=o.id)  (cost=0.974 rows=1.01) (actual time=0.00232..0.00255 rows=0.979 loops=37665)
+

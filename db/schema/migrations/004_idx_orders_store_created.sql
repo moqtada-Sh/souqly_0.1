@@ -1,11 +1,12 @@
--- 004 · T02 index 1: orders (store_id, created_at, total)
+-- 004 · T02 index 1: orders (store_id, created_at, status, total)
 --
 -- For: T01-final ranks 3–6, the merchant dashboard (kpis, daily sales, payment mix, top products).
 -- Today every block reads ALL orders of the store through fk_orders_store (store_id only) to keep the
 -- last 30 days: store 1 reads 719,310 rows to return one KPI row (913 ms server time).
--- With created_at second, the 30-day window is one range inside the store; total third makes kpis and
--- daily sales covering (no row lookups).
+-- With created_at second, the 30-day window is one range inside the store. status third lets dash_kpis
+-- check `status NOT IN ('cancelled','refunded')` in the index, and total last makes dash_kpis and
+-- dash_daily_sales covering (no row lookups).
 -- Online: InnoDB builds a secondary index in place without blocking reads or writes (ALGORITHM=INPLACE,
 -- LOCK=NONE; the statement fails instead of falling back to a blocking copy).
--- Size estimate: 5.7M entries × ~30 B ≈ 170–250 MB. Measured before/after: db/t02/bench.js orders_store_created.
-ALTER TABLE orders ADD INDEX idx_orders_store_created (store_id, created_at, total), ALGORITHM=INPLACE, LOCK=NONE;
+-- Size estimate: 5.7M entries × ~31 B ≈ 170–250 MB. Measured before/after: db/t02/bench.js orders_store_created.
+ALTER TABLE orders ADD INDEX idx_orders_store_created (store_id, created_at, status, total), ALGORITHM=INPLACE, LOCK=NONE;
