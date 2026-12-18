@@ -1,0 +1,63 @@
+{
+  "key": "events_store_customer",
+  "phase": "after",
+  "index": "idx_events_store_customer",
+  "ddl": "ALTER TABLE events ADD INDEX idx_events_store_customer (store_id, customer_id, event_type, occurred_at, product_id), ALGORITHM=INPLACE, LOCK=NONE",
+  "measuredAt": "2026-12-18T15:06:33.846Z",
+  "argSets": [
+    [
+      10,
+      585450
+    ],
+    [
+      1,
+      65343
+    ]
+  ],
+  "storage": {
+    "table": "events",
+    "dataBytes": 4460642304,
+    "indexBytes": 1879031808,
+    "perIndex": {
+      "error": "ER_TABLEACCESS_DENIED_ERROR"
+    }
+  },
+  "queries": [
+    {
+      "query": "recently_viewed",
+      "set": 1,
+      "args": [
+        10,
+        585450
+      ],
+      "coldMs": 1.1,
+      "medianMs": 0.7,
+      "minMs": 0.5,
+      "rowsExamined": 53,
+      "rowsSent": 10,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "recently_viewed",
+      "set": 2,
+      "args": [
+        1,
+        65343
+      ],
+      "coldMs": 0.5,
+      "medianMs": 0.7,
+      "minMs": 0.7,
+      "rowsExamined": 27,
+      "rowsSent": 10,
+      "noIndexUsed": 0
+    }
+  ],
+  "writes": [
+    {
+      "op": "insert_event",
+      "n": 100,
+      "medianMs": 0.452,
+      "p95Ms": 0.564
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+2026-12-18T15:04:48.530Z watching ALTER for 005_idx_events_store_customer (consumers events_stages_current, events_stages_history ON for the run)
+2026-12-18T15:04:58.856Z alter table (read PK and internal sort)      176984/1223455     14.5 %  statement 3.8 s
+2026-12-18T15:05:03.958Z alter table (read PK and internal sort)      441580/1223455     36.1 %  statement 8.9 s
+2026-12-18T15:05:09.081Z alter table (read PK and internal sort)      548032/1223455     44.8 %  statement 14.1 s
+2026-12-18T15:05:09.081Z alter table (merge sort)                     585015/1232003     47.5 %  statement 0 s
+2026-12-18T15:05:14.193Z alter table (read PK and internal sort)      548032/1223455     44.8 %  statement 19.2 s
+2026-12-18T15:05:14.193Z alter table (merge sort)                     670885/1232003     54.5 %  statement 0 s
+2026-12-18T15:05:19.298Z alter table (read PK and internal sort)      548032/1223455     44.8 %  statement 24.3 s
+2026-12-18T15:05:19.298Z alter table (merge sort)                     747468/1232003     60.7 %  statement 0 s
+2026-12-18T15:05:24.409Z alter table (read PK and internal sort)      548032/1223455     44.8 %  statement 29.4 s
+2026-12-18T15:05:24.410Z alter table (insert)                         805301/1232003     65.4 %  statement 0 s
+2026-12-18T15:05:29.518Z alter table (read PK and internal sort)      548032/1223455     44.8 %  statement 34.5 s
+2026-12-18T15:05:29.518Z alter table (insert)                         855889/1232003     69.5 %  statement 0 s
+2026-12-18T15:05:34.627Z alter table (read PK and internal sort)      548032/1223455     44.8 %  statement 39.6 s
+2026-12-18T15:05:34.628Z alter table (insert)                         906817/1232003     73.6 %  statement 0 s
+2026-12-18T15:05:39.737Z alter table (read PK and internal sort)      548032/1223455     44.8 %  statement 44.7 s
+2026-12-18T15:05:39.737Z alter table (insert)                         958618/1232003     77.8 %  statement 0 s
+2026-12-18T15:05:44.842Z alter table (read PK and internal sort)      548032/1223455     44.8 %  statement 49.8 s
+2026-12-18T15:05:44.842Z alter table (insert)                        1007982/1232003     81.8 %  statement 0 s
+2026-12-18T15:05:49.953Z alter table (read PK and internal sort)      548032/1223455     44.8 %  statement 54.9 s
+2026-12-18T15:05:49.953Z alter table (insert)                        1057068/1232003     85.8 %  statement 0 s
+2026-12-18T15:05:55.070Z alter table (read PK and internal sort)      548032/1223455     44.8 %  statement 60 s
+2026-12-18T15:05:55.070Z alter table (insert)                        1078906/1232003     87.6 %  statement 0 s
+2026-12-18T15:06:00.277Z ALTER finished: ALTER TABLE events ADD INDEX idx_events_store_customer (store_id, customer_id, event_type,
+2026-12-18T15:06:00.277Z stage durations (events_stages_history):
+2026-12-18T15:06:00.277Z   sum of InnoDB alter stages: 0.0 s (statement total: see evidence/schema/migrate_up_*.txt)
+2026-12-18T15:06:00.577Z consumers restored: events_stages_current=NO, events_stages_history=NO

@@ -1,0 +1,7 @@
+# up on shopdb_full as souqly_dba@localhost (MySQL 8.4.13-0ubuntu0.26.04.1) at 2026-12-18T15:04:54.512Z
+
+== 005_idx_events_store_customer.sql
+   SET SESSION innodb_tmpdir = '/var/lib/mysql-files'                       0 rows, 101 ms
+   SELECT @@SESSION.innodb_tmpdir AS innodb_tmpdir                          [{"innodb_tmpdir":"/var/lib/mysql-files"}], 105 ms
+   ALTER TABLE events ADD INDEX idx_events_store_customer (store_id, cust   0 rows, 64806 ms
+   recorded 005_idx_events_store_customer

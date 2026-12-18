@@ -19,3 +19,6 @@ Server time in ms (median of warm runs). Per index details: evidence/t02/<key>/s
 | idx_orders_store_created | write insert_order | 0.475 | 0.486 | | | |
 | idx_orders_store_created | write update_order_status | 0.535 | 0.583 | | | |
 | idx_orders_store_created | write update_order_total | 0.535 | 0.592 | | | |
+| idx_events_store_customer | recently_viewed #1 | 25384.7 | 0.7 | 36263.9× | 44000002 → 53 | 1792.0 |
+| idx_events_store_customer | recently_viewed #2 | 25110.1 | 0.7 | 35871.6× | 44000002 → 27 | 1792.0 |
+| idx_events_store_customer | write insert_event | 0.383 | 0.452 | | | |

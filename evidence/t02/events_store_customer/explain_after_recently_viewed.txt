@@ -1,0 +1,11 @@
+events_store_customer after — recently_viewed, argument set 1 [10,585450]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ product_id, MAX(occurred_at) AS last_seen FROM events WHERE store_id = 10 AND customer_id = 585450 AND event_type = 'product_view' GROUP BY product_id ORDER BY last_seen DESC LIMIT 10
+
+-> Limit: 10 row(s)  (actual time=0.12..0.121 rows=10 loops=1)
+    -> Sort: last_seen DESC, limit input to 10 row(s) per chunk  (actual time=0.119..0.119 rows=10 loops=1)
+        -> Table scan on <temporary>  (actual time=0.0942..0.1 rows=33 loops=1)
+            -> Aggregate using temporary table  (actual time=0.0923..0.0923 rows=33 loops=1)
+                -> Filter: (`events`.event_type = 'product_view')  (cost=5.49 rows=43) (actual time=0.0313..0.0609 rows=43 loops=1)
+                    -> Covering index lookup on events using idx_events_store_customer (store_id=10, customer_id=585450, event_type='product_view')  (cost=5.49 rows=43) (actual time=0.0289..0.0473 rows=43 loops=1)
+
