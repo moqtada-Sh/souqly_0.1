@@ -37,6 +37,27 @@ evidence/t01/
 After the T02 indexes: `npm run t01:collect -- after` writes `after_<time>/` with the same layout,
 so the before/after comparison is file to file.
 
+## T01-final — the same measurement driven by the real app (official T01 table)
+The backend now runs the statements itself, so the ranking comes from real HTTP traffic.
+`backend/scripts/load-test.ts` replays the `queries.js` mix (`perRound` × 20 rounds, `maxCalls` caps,
+4 workers, 1260 requests) against the API. The requests come from: the admin, 40 sampled merchants and the 45
+seeded customers. The mix is read-only.
+
+| Step | Command | What it does |
+|---|---|---|
+| 0 | `cd backend && npx tsx scripts/load-test.ts --dry-run` | prints the plan (requests per endpoint), touches nothing |
+| 1 | `cd backend && npx tsx scripts/load-test.ts --reset-digests` | samples ids, logs in, refuses to start while the backup user is connected, **TRUNCATEs the digests** (DBA), runs the mix → `evidence/t01/app_before_<stamp>/load/` |
+| 2 | `cd db && T01_OUT=../evidence/t01/app_before_<stamp> node t01/03_collect.js app_before` | ranking + EXPLAIN ANALYZE of the top 10 into the same folder |
+| 3 | fill in `root_causes.md` there | reuse the plan readings from `before/root_causes.md` where the statement did not change |
+
+Differences from the generator run:
+- One `GET /me/orders/:n` runs the order, items and payment statements.
+- One dashboard request runs its five blocks, so low_stock, top_products and payment_mix run 2 per round instead of 1.
+- `session_events` has no endpoint.
+- Endpoints also run app-only statements (store lookup, dashboard anchor, login with the users table). The collector names these `module.EXPORT` from `statement_names.json`.
+
+After T02: the same two commands with `--label app_after` and `app_after`.
+
 ## The backend contract
 `queries.js` is the SQL each endpoint runs. The Express backend must use the same statements
 (same shape, same `MAX_EXECUTION_TIME` hint) so the ranking reflects the real application.

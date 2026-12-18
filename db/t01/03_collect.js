@@ -3,6 +3,9 @@
 //
 //   node t01/03_collect.js            (label "before")
 //   node t01/03_collect.js after      (re-run after the T02 indexes)
+//   T01_OUT=../evidence/t01/app_before_<stamp> node t01/03_collect.js app_before
+//                                     (T01-final: after backend/scripts/load-test.ts, same folder;
+//                                      its statement_names.json names the app's own statements)
 //
 // Output: evidence/t01/<label>_<stamp>/
 //   environment.txt            server, settings, table sizes at measurement time
@@ -18,7 +21,8 @@ const { connect, writeCsv, ensureDir, stamp, EVIDENCE_DIR } = require('../lib');
 const QUERIES = require('./queries');
 
 const label = process.argv[2] || 'before';
-const OUT = ensureDir(path.join(EVIDENCE_DIR, 't01', `${label}_${stamp()}`));
+const OUT = ensureDir(process.env.T01_OUT ? path.resolve(process.env.T01_OUT)
+                                           : path.join(EVIDENCE_DIR, 't01', `${label}_${stamp()}`));
 const SCHEMA = process.env.DB_NAME || 'shopdb_full';
 
 // Only the statements sent by the Souqly workload/app carry the MAX_EXECUTION_TIME
@@ -45,9 +49,28 @@ FROM   performance_schema.events_statements_summary_by_digest
 WHERE  SCHEMA_NAME = ? AND DIGEST_TEXT LIKE '%MAX_EXECUTION_TIME%'
 ORDER  BY SUM_TIMER_WAIT DESC`;
 
+// Naming a ranked statement: its QUERY_SAMPLE_TEXT is matched against every known statement as a full pattern
+// (each ? = one literal: quoted string, number or NULL); T01 names first, so an app statement identical to a
+// T01 one keeps the T01 name, app-only statements get module.EXPORT (statement_names.json from the load test).
+// Fallback for a truncated sample: the longest prefix before the first ?.
+const LITERAL = "(?:'(?:[^'\\\\]|\\\\.)*'|-?[0-9.e+]+|NULL)";
+const NAMES = QUERIES.map(q => ({ name: q.name, sql: q.sql }));
+const namesFile = path.join(OUT, 'statement_names.json');
+if (fs.existsSync(namesFile)) NAMES.push(...JSON.parse(fs.readFileSync(namesFile, 'utf8')));
+for (const n of NAMES) {
+  n.prefix = n.sql.split('?')[0];
+  n.re = new RegExp('^' + n.sql.split('?').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(LITERAL) + '$', 's');
+}
+
 function nameOf(sample) {
-  const q = QUERIES.find(q => sample && sample.startsWith(q.sql.split('?')[0]));
-  return q ? q.name : 'unknown';
+  if (!sample) return 'unknown';
+  const exact = NAMES.find(n => n.re.test(sample));
+  if (exact) return exact.name;
+  let best = null;
+  for (const n of NAMES) {
+    if (sample.startsWith(n.prefix) && (!best || n.prefix.length > best.prefix.length)) best = n;
+  }
+  return best ? `${best.name}?` : 'unknown';
 }
 
 function md(rows, cols) {
@@ -116,7 +139,7 @@ async function main() {
   }
 
   // ---- root-cause sheet (filled in by hand from the plans) ----
-  if (label === 'before') {
+  if (label.endsWith('before')) {
     fs.writeFileSync(path.join(OUT, 'root_causes.md'),
       `# T01 root causes (${label})\n\nFor each plan answer the six questions (T01 slide 33): 1 table read in full? ` +
       `2 which index, how much of it? 3 rows examined per row returned? 4 sort / temp table and its input? ` +

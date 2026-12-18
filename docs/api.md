@@ -375,12 +375,6 @@ Your own orders in your own store only. Anything else is `404`.
 baseline). Load it lazily, after the page, with a spinner. If it takes over 120 s it answers
 `503 QUERY_TIMEOUT`.
 
----|---|---|
-| GET | `/api/me/orders/:orderNumber` (e.g. `S001-00000042`) | `{ order: { id, store_id, status, subtotal, shipping_fee, discount, total, created_at } }` |
-
-You only ever see **your own** orders in your own store. Anything else is `404`.
-Phase 4 adds the order list, order items and payment.
-
 ---
 
 ## Error codes

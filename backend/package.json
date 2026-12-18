@@ -21,6 +21,7 @@
     "proof:isolation": "tsx scripts/isolation-proof.ts",
     "measure:login": "tsx scripts/measure-login.ts",
     "measure:checkout": "tsx scripts/measure-checkout.ts",
+    "load:test": "tsx scripts/load-test.ts",
     "demo:t04": "tsx ../db/t04/demo.mts"
   },
   "dependencies": {
