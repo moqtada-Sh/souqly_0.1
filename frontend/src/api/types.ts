@@ -165,7 +165,17 @@ export interface MerchantOrdersPage extends Paged {
   orders: MerchantOrderRow[];
 }
 export interface MerchantOrderDetail {
-  order: MerchantOrderRow & { subtotal?: Money; shipping_fee?: Money; discount?: Money };
+  order: MerchantOrderRow & {
+    channel?: string;
+    currency: string;
+    subtotal: Money;
+    shipping_fee: Money;
+    discount: Money;
+    item_count: number;
+    shipping_city: string | null;
+    shipping_country: string | null;
+    updated_at: UtcDate;
+  };
   items: OrderItem[];
   payments: Payment[];
   allowed: OrderStatus[];
@@ -175,20 +185,22 @@ export interface Timed<T> {
   ms: number;
 }
 export interface Dashboard {
-  asOf: UtcDate;
-  since: UtcDate;
+  asOf: UtcDate | null;
+  since: UtcDate | null;
   totalMs: number;
+  /** null for a store without orders */
   blocks: {
     kpis: Timed<{ orders: number | string; revenue: Money | null; aov: Money | null }>;
+    activeCustomers: Timed<{ customers: number | string }>;
     dailySales: Timed<{ d: string; orders: number | string; revenue: Money }[]>;
     topProducts: Timed<{ product_id: number; title: string; units: number | string; revenue: Money }[]>;
     paymentMix: Timed<{ provider: Provider; status: string; n: number | string; amount: Money }[]>;
     lowStock: Timed<{ id: number; sku: string; title: string; stock_qty: number }[]>;
-  };
+  } | null;
 }
 export interface Funnel {
-  asOf: UtcDate;
-  since: UtcDate;
+  asOf: UtcDate | null;
+  since: UtcDate | null;
   funnel: { event_type: string; n: number | string }[];
   ms: number;
 }

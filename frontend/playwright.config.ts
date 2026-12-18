@@ -17,7 +17,11 @@ export default defineConfig({
     { name: 'browse', testMatch: /browse\.spec\.ts/ },
     // f2: shopper flow; real API GET only + mocked filled states, every non-GET aborted; demo shopper of store 201
     { name: 'f2', testMatch: /f2\.spec\.ts/ },
+    // f3: merchant pages (store 201 + store 1), GET only; screenshots + timings
+    { name: 'f3', testMatch: /f3\.spec\.ts/ },
     // checkout-201: WRITES on the demo store (real checkout, keeps one order). Only on purpose, after npm run build:demo
     { name: 'checkout-201', testMatch: /checkout-201\.spec\.ts/ },
+    // merchant-201: WRITES on the demo store (F3: merchant201 fulfils the kept demo order). Only on purpose
+    { name: 'merchant-201', testMatch: /merchant-201\.spec\.ts/ },
   ],
 });

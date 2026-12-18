@@ -258,17 +258,18 @@ export async function storeAnchor(t: TenantCtx): Promise<string | null> {
   return (rows[0]?.created_at as string | undefined) ?? null;
 }
 
-/** The five fast blocks in parallel, each with its own time (the funnel has its own endpoint). */
+/** The six fast blocks in parallel, each with its own time (the funnel has its own endpoint). */
 export async function dashboard(t: TenantCtx, since: string) {
   const s = t.storeId;
-  const [kpis, dailySales, topProducts, paymentMix, lowStock] = await Promise.all([
+  const [kpis, activeCustomers, dailySales, topProducts, paymentMix, lowStock] = await Promise.all([
     timed(async () => (await rowsOf(SQL.DASH_KPIS, [s, since]))[0]),
+    timed(async () => (await rowsOf(SQL.DASH_ACTIVE_CUSTOMERS, [s, since]))[0]),
     timed(() => rowsOf(SQL.DASH_DAILY_SALES, [s, since])),
     timed(() => rowsOf(SQL.DASH_TOP_PRODUCTS, [s, since])),
     timed(() => rowsOf(SQL.DASH_PAYMENT_MIX, [s, since])),
     timed(() => rowsOf(SQL.DASH_LOW_STOCK, [s])),
   ]);
-  return { kpis, dailySales, topProducts, paymentMix, lowStock };
+  return { kpis, activeCustomers, dailySales, topProducts, paymentMix, lowStock };
 }
 
 export const funnel = (t: TenantCtx, since: string) =>

@@ -232,14 +232,18 @@ describe.skipIf(!ready)('merchant + admin (demo store, cleaned up after)', () =>
     expect(await stockOf(p)).toBe(s + 3);
   });
 
-  it('dashboard: 5 blocks with their own time, window ends at the store newest order', async () => {
+  it('dashboard: 6 blocks with their own time, window ends at the store newest order', async () => {
     await placeOrder([['DEMO-0002', 1]]);
     const r = await request(app).get('/api/merchant/dashboard').set(as(M)).expect(200);
     expect(r.body.asOf).toMatch(/^\d{4}-\d{2}-\d{2} /);
-    for (const b of ['kpis', 'dailySales', 'topProducts', 'paymentMix', 'lowStock']) {
+    for (const b of ['kpis', 'activeCustomers', 'dailySales', 'topProducts', 'paymentMix', 'lowStock']) {
       expect(r.body.blocks[b]).toMatchObject({ ms: expect.any(Number) });
     }
     expect(Number(r.body.blocks.kpis.data.orders)).toBeGreaterThan(0);
+    // distinct buyers of the window: at least the test shopper, never more than the orders
+    const buyers = Number(r.body.blocks.activeCustomers.data.customers);
+    expect(buyers).toBeGreaterThan(0);
+    expect(buyers).toBeLessThanOrEqual(Number(r.body.blocks.kpis.data.orders));
   });
 
   it('customers list: own store, keyset cursor', async () => {

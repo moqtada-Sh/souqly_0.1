@@ -14,16 +14,8 @@ import { ProductArt } from '@/components/brand/ProductArt';
 import { Money } from '@/components/ui/money';
 import { setLanguage, useLocale, useSession } from '@/hooks/useStores';
 import { isDark, prefs } from '@/stores/prefs';
+import { useDebounced } from '@/hooks/useDebounced';
 import { palette, recentSearches, rememberSearch } from './palette-store';
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [v, setV] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setV(value), ms);
-    return () => clearTimeout(id);
-  }, [value, ms]);
-  return v;
-}
 
 const item =
   'flex cursor-default select-none items-center gap-3 rounded-control px-3 py-2.5 text-sm outline-none data-[selected=true]:bg-primary/10 data-[selected=true]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground';

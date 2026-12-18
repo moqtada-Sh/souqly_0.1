@@ -57,6 +57,11 @@ export const DASH_KPIS = `SELECT ${H} COUNT(*) AS orders, SUM(total) AS revenue,
 export const DASH_DAILY_SALES = `SELECT ${H} DATE(created_at) AS d, COUNT(*) AS orders, SUM(total) AS revenue FROM orders WHERE store_id = ? AND created_at >= ? GROUP BY d ORDER BY d`;
 export const DASH_TOP_PRODUCTS = `SELECT ${H} oi.product_id, p.title, SUM(oi.quantity) AS units, SUM(oi.line_total) AS revenue FROM orders o JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id WHERE o.store_id = ? AND o.created_at >= ? GROUP BY oi.product_id, p.title ORDER BY revenue DESC LIMIT 10`;
 export const DASH_PAYMENT_MIX = `SELECT ${H} p.provider, p.status, COUNT(*) AS n, SUM(p.amount) AS amount FROM payments p JOIN orders o ON o.id = p.order_id WHERE o.store_id = ? AND o.created_at >= ? GROUP BY p.provider, p.status`;
+/**
+ * Dashboard "Active customers" card (F3, not part of the T01 workload): distinct buyers of the window's orders,
+ * same predicates as DASH_KPIS. Range on idx_orders_store_newest (store_id, created_at, …).
+ */
+export const DASH_ACTIVE_CUSTOMERS = `SELECT ${H} COUNT(DISTINCT customer_id) AS customers FROM orders WHERE store_id = ? AND created_at >= ? AND status NOT IN ('cancelled', 'refunded')`;
 /** T01 dash_funnel: full scan of events (~21 s) until T02, so it has its own endpoint. */
 export const DASH_FUNNEL = `SELECT ${H} event_type, COUNT(*) AS n FROM events WHERE store_id = ? AND occurred_at >= ? GROUP BY event_type`;
 

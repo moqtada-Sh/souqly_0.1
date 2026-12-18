@@ -12,8 +12,8 @@ const { DEMO_STORE_ID } = await import('./lib/demo-writes.js');
 async function demoState(sinceEventId?: number) {
   const pool = getPool();
   const q = async <T>(sql: string) => (await pool.query<RowDataPacket[]>(sql, [DEMO_STORE_ID]))[0] as T[];
-  const [orders] = await q<{ n: number; numbers: string | null }>(
-    "SELECT COUNT(*) AS n, GROUP_CONCAT(order_number ORDER BY id SEPARATOR ',') AS numbers FROM orders WHERE store_id = ?",
+  const [orders] = await q<{ n: number; numbers: string | null; statuses: string | null }>(
+    "SELECT COUNT(*) AS n, GROUP_CONCAT(order_number ORDER BY id SEPARATOR ',') AS numbers, GROUP_CONCAT(status ORDER BY id SEPARATOR ',') AS statuses FROM orders WHERE store_id = ?",
   );
   const [seq] = await q<{ next_seq: number }>('SELECT next_seq FROM store_order_seq WHERE store_id = ?');
   const payments = await q<{ status: string; n: number }>(
@@ -44,6 +44,7 @@ async function demoState(sinceEventId?: number) {
   return {
     orders: Number(orders?.n ?? 0),
     orderNumbers: numbers,
+    orderStatus: Object.fromEntries(numbers.map((n, i) => [n, orders?.statuses?.split(',')[i] ?? null])),
     nextSeq: Number(seq?.next_seq),
     gapFree,
     payments: Object.fromEntries(payments.map((p) => [p.status, Number(p.n)])),

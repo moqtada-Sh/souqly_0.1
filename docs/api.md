@@ -217,7 +217,7 @@ below zero.
 
 | Method | Path | Response |
 |---|---|---|
-| GET | `/api/merchant/dashboard` | `{ asOf, since, blocks: { kpis, dailySales, topProducts, paymentMix, lowStock }, totalMs }`; each block is `{ data, ms }` |
+| GET | `/api/merchant/dashboard` | `{ asOf, since, blocks: { kpis, activeCustomers, dailySales, topProducts, paymentMix, lowStock }, totalMs }`; each block is `{ data, ms }`. `activeCustomers.data` = `{ customers }`: distinct buyers of the window's orders (not cancelled/refunded) |
 | GET | `/api/merchant/dashboard/funnel` | `{ asOf, since, funnel: [{ event_type, n }], ms }` |
 | GET | `/api/merchant/customers` | `{ customers: [{ id, email, first_name, last_name, city, created_at }], nextCursor }` |
 

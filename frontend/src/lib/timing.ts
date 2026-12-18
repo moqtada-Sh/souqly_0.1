@@ -79,3 +79,9 @@ export function toneFor(ms: number, target: number): 'good' | 'warn' | 'bad' {
   if (ms <= target * 1.5) return 'warn';
   return 'bad';
 }
+
+/** Server total of the newest request whose path starts with `prefix` (GET only), for the page's ms badge. */
+export function lastTotal(prefix: string): number | undefined {
+  const e = entries.find((x) => x.method === 'GET' && x.path.startsWith(prefix));
+  return e?.total;
+}

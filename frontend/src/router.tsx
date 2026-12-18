@@ -4,6 +4,7 @@ import { createBrowserRouter, Outlet, type RouteObject } from 'react-router-dom'
 import { ShopShell } from '@/components/layout/ShopShell';
 import { NotFound, RouteError } from '@/pages/errors/RouteError';
 import { RequireRole } from '@/routes/guards';
+import { loadArea } from '@/i18n';
 
 const customer = (el: JSX.Element) => <RequireRole roles={['customer']}>{el}</RequireRole>;
 
@@ -39,7 +40,8 @@ export const routes: RouteObject[] = [
   },
   {
     path: 'merchant',
-    lazy: () => import('@/areas/merchant'),
+    // the merchant pages' strings load with the area (not in the shopper's first load)
+    lazy: () => Promise.all([import('@/areas/merchant'), loadArea('merchant')]).then(([m]) => m),
     errorElement: <RouteError />,
     children: [
       {
