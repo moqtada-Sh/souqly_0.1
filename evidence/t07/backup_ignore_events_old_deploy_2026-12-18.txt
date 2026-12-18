@@ -1,0 +1,21 @@
+# T07 / D4 — nightly backup skips events_old (deployed 18 Dec 2026, before the T06 swap)
+
+Change: ops/backup/souqly-backup.sh (commit f129b84, pushed), git blob 0423886e1c1360d969df3f74697b0b1c8f9a2f7b
+  IGNORE_TABLES=${IGNORE_TABLES:-events_old}
+  IGNORE_ARGS=(); for t in $IGNORE_TABLES; do IGNORE_ARGS+=("--ignore-table=$DB.$t"); done
+  bmysqldump --single-transaction --source-data=2 --routines --events --triggers --hex-blob \
+    --set-gtid-purged=OFF "${IGNORE_ARGS[@]}" "$DB" | gzip -6 >"$TMP"        # line 42 of the script
+  .info gains: ignored_tables=<list>
+
+Why: after the T06 swap, events_old is the unpartitioned copy of events (4+ GB of rows that also live in the
+partitioned events), kept until after submission as the fallback (decision D4). Dumping it every night would
+double the largest table in every backup for no recovery value. A name that does not exist is ignored by
+mysqldump, so the change is safe before the swap and after events_old is dropped.
+
+Deployment (run by the operator on db102-souqly):
+  sudo install -m 755 /tmp/souqly-backup.sh /usr/local/bin/souqly-backup.sh
+  bash -n /usr/local/bin/souqly-backup.sh            -> OK (no syntax errors)
+  grep -n "ignore-table\|IGNORE_TABLES" ...          -> line 42 passes "${IGNORE_ARGS[@]}" to mysqldump (confirmed)
+
+To confirm on the next nightly run (00:30 UTC): the .info file shows ignored_tables=events_old.
+Recovery note: a restore from these dumps restores events (partitioned) but not events_old — by design.

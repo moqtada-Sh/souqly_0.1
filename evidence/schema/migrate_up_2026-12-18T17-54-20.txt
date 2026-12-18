@@ -1,0 +1,5 @@
+# up on shopdb_full as souqly_dba@localhost (MySQL 8.4.13-0ubuntu0.26.04.1) at 2026-12-18T17:54:20.259Z
+
+== 015_events_partitioned_create.sql
+   CREATE TABLE events_p (                                                  0 rows, 353 ms
+   recorded 015_events_partitioned_create

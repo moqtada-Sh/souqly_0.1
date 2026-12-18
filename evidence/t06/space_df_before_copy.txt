@@ -1,0 +1,13 @@
+# T06 — server disk space BEFORE the events → events_p copy
+# Taken by the operator on db102-souqly (2026-12-18 19:55 local / 17:55 UTC), migration 015 applied, events_p empty.
+$ df -h /var/lib/mysql /backup /tmp
+Filesystem  Size  Used  Avail  Use%  Mounted on
+/dev/sda1   150G  29G   116G   20%   /      (/var/lib/mysql)
+/dev/sda1   150G  29G   116G   20%   /      (/backup)
+tmpfs       3.8G  12K   3.8G   1%    /tmp
+
+# MySQL's view at the same time (db/t06/copy-events.js plan run, 17:54 UTC):
+events.ibd 7364 MB · events_p (33 partition files) 0 MB · binary logs 185 files 7781 MB
+
+# RISK (recorded for T07): /var/lib/mysql and /backup are on the SAME disk (/dev/sda1).
+# A disk failure loses the data AND every local backup/binlog copy. T07 needs an off-site copy.

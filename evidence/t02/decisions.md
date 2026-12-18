@@ -91,5 +91,10 @@ insert cost is the same either way: 0.428 vs 0.434 ms median, one secondary inde
 - When two indexes compete for the same access, the optimizer can switch between runs. Compare plans before attributing a
   speed-up to an index.
 
-**Decision needed:** keep the revert, or rebuild covering + drop fk_items_order: +298 MB for −110 ms on the slowest dashboard
-block. The dashboard p95 is already 486 ms, under its 2 s target.
+**Decision (18 Dec): keep the revert — a deliberate trade-off.**
+- The covering index buys about −110 ms (~30 %) on one dashboard block (top products, store 1).
+- It costs +298 MB of index on order_items (13.2M rows), on a 4 GB buffer pool that already holds the T02 indexes.
+- The dashboard is not the bottleneck: its p95 in the full load test after T02 was 486 ms, against a 2 s target.
+- So the gain does not pay for the space and buffer-pool pressure. Inserts are not a factor (same cost either way).
+- If the top-products block ever becomes the slowest part of a page that misses its target, rebuilding it is one
+  migration (009's DDL, then 013's drop); the measurements above are the before/after for it.
