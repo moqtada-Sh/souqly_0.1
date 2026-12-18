@@ -98,7 +98,11 @@ async function main() {
         for (const s of statements(m.sql)) {
           const t0 = Date.now();
           const [res] = await conn.query(s);
-          const info = res && res.affectedRows !== undefined ? `${res.affectedRows} rows` : 'ok';
+          const info = Array.isArray(res)
+            ? JSON.stringify(res) // a SELECT inside a migration (e.g. a session-variable check): show its result
+            : res && res.affectedRows !== undefined
+              ? `${res.affectedRows} rows`
+              : 'ok';
           out(`   ${s.split('\n')[0].slice(0, 70).padEnd(72)} ${info}, ${Date.now() - t0} ms`);
           if (res && res.warningStatus) {
             const [w] = await conn.query('SHOW WARNINGS');
