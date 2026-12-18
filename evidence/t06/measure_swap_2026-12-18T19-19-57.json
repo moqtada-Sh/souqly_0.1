@@ -1,0 +1,210 @@
+[
+  {
+    "statement": "dash_funnel",
+    "table": "events_old",
+    "set": 1,
+    "args": [
+      1,
+      "2026-09-05 23:58:21"
+    ],
+    "coldMs": 68.01,
+    "medianMs": 45.52,
+    "rowsExamined": 64681,
+    "rowsSent": 7,
+    "key": "idx_events_store_occurred",
+    "partitions": null,
+    "partitionCount": null,
+    "extra": "Using where; Using index; Using temporary"
+  },
+  {
+    "statement": "dash_funnel",
+    "table": "events_old",
+    "set": 2,
+    "args": [
+      12,
+      "2026-09-05 23:59:37"
+    ],
+    "coldMs": 7.02,
+    "medianMs": 12.48,
+    "rowsExamined": 10351,
+    "rowsSent": 7,
+    "key": "idx_events_store_occurred",
+    "partitions": null,
+    "partitionCount": null,
+    "extra": "Using where; Using index; Using temporary"
+  },
+  {
+    "statement": "dash_funnel",
+    "table": "events",
+    "set": 1,
+    "args": [
+      1,
+      "2026-09-05 23:58:21"
+    ],
+    "coldMs": 61.11,
+    "medianMs": 42.02,
+    "rowsExamined": 64681,
+    "rowsSent": 7,
+    "key": "idx_events_store_occurred",
+    "partitions": "p2026_09,p2026_10,p2026_11,p2026_12,p2027_01,p2027_02,p2027_03,pmax",
+    "partitionCount": 8,
+    "extra": "Using where; Using index; Using temporary"
+  },
+  {
+    "statement": "dash_funnel",
+    "table": "events",
+    "set": 2,
+    "args": [
+      12,
+      "2026-09-05 23:59:37"
+    ],
+    "coldMs": 6.8,
+    "medianMs": 17.62,
+    "rowsExamined": 10351,
+    "rowsSent": 7,
+    "key": "idx_events_store_occurred",
+    "partitions": "p2026_09,p2026_10,p2026_11,p2026_12,p2027_01,p2027_02,p2027_03,pmax",
+    "partitionCount": 8,
+    "extra": "Using where; Using index; Using temporary"
+  },
+  {
+    "statement": "recently_viewed",
+    "table": "events_old",
+    "set": 1,
+    "args": [
+      10,
+      585450
+    ],
+    "coldMs": 1,
+    "medianMs": 0.75,
+    "rowsExamined": 53,
+    "rowsSent": 10,
+    "key": "idx_events_store_customer",
+    "partitions": null,
+    "partitionCount": null,
+    "extra": "Using where; Using index; Using temporary; Using filesort"
+  },
+  {
+    "statement": "recently_viewed",
+    "table": "events_old",
+    "set": 2,
+    "args": [
+      1,
+      65343
+    ],
+    "coldMs": 0.52,
+    "medianMs": 0.7,
+    "rowsExamined": 27,
+    "rowsSent": 10,
+    "key": "idx_events_store_customer",
+    "partitions": null,
+    "partitionCount": null,
+    "extra": "Using where; Using index; Using temporary; Using filesort"
+  },
+  {
+    "statement": "recently_viewed",
+    "table": "events",
+    "set": 1,
+    "args": [
+      10,
+      585450
+    ],
+    "coldMs": 1.71,
+    "medianMs": 1.84,
+    "rowsExamined": 53,
+    "rowsSent": 10,
+    "key": "idx_events_store_customer",
+    "partitions": "p2024_08,p2024_09,p2024_10,p2024_11,p2024_12,p2025_01,p2025_02,p2025_03,p2025_04,p2025_05,p2025_06,p2025_07,p2025_08,p2025_09,p2025_10,p2025_11,p2025_12,p2026_01,p2026_02,p2026_03,p2026_04,p2026_05,p2026_06,p2026_07,p2026_08,p2026_09,p2026_10,p2026_11,p2026_12,p2027_01,p2027_02,p2027_03,pmax",
+    "partitionCount": 33,
+    "extra": "Using where; Using index; Using temporary; Using filesort"
+  },
+  {
+    "statement": "recently_viewed",
+    "table": "events",
+    "set": 2,
+    "args": [
+      1,
+      65343
+    ],
+    "coldMs": 1.69,
+    "medianMs": 1.71,
+    "rowsExamined": 27,
+    "rowsSent": 10,
+    "key": "idx_events_store_customer",
+    "partitions": "p2024_08,p2024_09,p2024_10,p2024_11,p2024_12,p2025_01,p2025_02,p2025_03,p2025_04,p2025_05,p2025_06,p2025_07,p2025_08,p2025_09,p2025_10,p2025_11,p2025_12,p2026_01,p2026_02,p2026_03,p2026_04,p2026_05,p2026_06,p2026_07,p2026_08,p2026_09,p2026_10,p2026_11,p2026_12,p2027_01,p2027_02,p2027_03,pmax",
+    "partitionCount": 33,
+    "extra": "Using where; Using index; Using temporary; Using filesort"
+  },
+  {
+    "statement": "recently_viewed_90d",
+    "table": "events_old",
+    "set": 1,
+    "args": [
+      10,
+      585450,
+      "2026-06-14 23:59:40"
+    ],
+    "coldMs": 3.73,
+    "medianMs": 0.8,
+    "rowsExamined": 12,
+    "rowsSent": 6,
+    "key": "idx_events_store_customer",
+    "partitions": null,
+    "partitionCount": null,
+    "extra": "Using where; Using index; Using temporary; Using filesort"
+  },
+  {
+    "statement": "recently_viewed_90d",
+    "table": "events_old",
+    "set": 2,
+    "args": [
+      1,
+      65343,
+      "2026-06-14 23:58:21"
+    ],
+    "coldMs": 5.28,
+    "medianMs": 0.71,
+    "rowsExamined": 8,
+    "rowsSent": 4,
+    "key": "idx_events_store_customer",
+    "partitions": null,
+    "partitionCount": null,
+    "extra": "Using where; Using index; Using temporary; Using filesort"
+  },
+  {
+    "statement": "recently_viewed_90d",
+    "table": "events",
+    "set": 1,
+    "args": [
+      10,
+      585450,
+      "2026-06-14 23:59:40"
+    ],
+    "coldMs": 3.93,
+    "medianMs": 0.93,
+    "rowsExamined": 12,
+    "rowsSent": 6,
+    "key": "idx_events_store_customer",
+    "partitions": "p2026_06,p2026_07,p2026_08,p2026_09,p2026_10,p2026_11,p2026_12,p2027_01,p2027_02,p2027_03,pmax",
+    "partitionCount": 11,
+    "extra": "Using where; Using index; Using temporary; Using filesort"
+  },
+  {
+    "statement": "recently_viewed_90d",
+    "table": "events",
+    "set": 2,
+    "args": [
+      1,
+      65343,
+      "2026-06-14 23:58:21"
+    ],
+    "coldMs": 3.52,
+    "medianMs": 0.89,
+    "rowsExamined": 8,
+    "rowsSent": 4,
+    "key": "idx_events_store_customer",
+    "partitions": "p2026_06,p2026_07,p2026_08,p2026_09,p2026_10,p2026_11,p2026_12,p2027_01,p2027_02,p2027_03,pmax",
+    "partitionCount": 11,
+    "extra": "Using where; Using index; Using temporary; Using filesort"
+  }
+]

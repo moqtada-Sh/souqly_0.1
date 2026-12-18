@@ -1,0 +1,79 @@
+## dash_funnel on events_old, set 1 [1,"2026-09-05 23:58:21"]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ event_type, COUNT(*) AS n FROM events_old WHERE store_id = 1 AND occurred_at >= '2026-09-05 23:58:21' GROUP BY event_type
+
+EXPLAIN partitions: (not partitioned)
+
+-> Table scan on <temporary>  (actual time=74.9..74.9 rows=7 loops=1)
+    -> Aggregate using temporary table  (actual time=74.9..74.9 rows=7 loops=1)
+        -> Filter: ((events_old.store_id = 1) and (events_old.occurred_at >= TIMESTAMP'2026-09-05 23:58:21'))  (cost=27180 rows=134260) (actual time=0.229..31.1 rows=64681 loops=1)
+            -> Covering index range scan on events_old using idx_events_store_occurred over (store_id = 1 AND '2026-09-05 23:58:21.000' <= occurred_at)  (cost=27180 rows=134260) (actual time=0.225..22 rows=64681 loops=1)
+
+
+## dash_funnel on events, set 1 [1,"2026-09-05 23:58:21"]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ event_type, COUNT(*) AS n FROM events WHERE store_id = 1 AND occurred_at >= '2026-09-05 23:58:21' GROUP BY event_type
+
+EXPLAIN partitions: p2026_09,p2026_10,p2026_11,p2026_12,p2027_01,p2027_02,p2027_03,pmax
+
+-> Table scan on <temporary>  (actual time=76.6..76.6 rows=7 loops=1)
+    -> Aggregate using temporary table  (actual time=76.6..76.6 rows=7 loops=1)
+        -> Filter: ((`events`.store_id = 1) and (`events`.occurred_at >= TIMESTAMP'2026-09-05 23:58:21'))  (cost=26971 rows=134260) (actual time=0.236..32 rows=64681 loops=1)
+            -> Covering index range scan on events using idx_events_store_occurred over (store_id = 1 AND '2026-09-05 23:58:21.000' <= occurred_at)  (cost=26971 rows=134260) (actual time=0.231..22.8 rows=64681 loops=1)
+
+
+## recently_viewed on events_old, set 1 [10,585450]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ product_id, MAX(occurred_at) AS last_seen FROM events_old WHERE store_id = 10 AND customer_id = 585450 AND event_type = 'product_view' GROUP BY product_id ORDER BY last_seen DESC LIMIT 10
+
+EXPLAIN partitions: (not partitioned)
+
+-> Limit: 10 row(s)  (actual time=0.135..0.137 rows=10 loops=1)
+    -> Sort: last_seen DESC, limit input to 10 row(s) per chunk  (actual time=0.134..0.135 rows=10 loops=1)
+        -> Table scan on <temporary>  (actual time=0.107..0.114 rows=33 loops=1)
+            -> Aggregate using temporary table  (actual time=0.105..0.105 rows=33 loops=1)
+                -> Filter: (events_old.event_type = 'product_view')  (cost=5.49 rows=43) (actual time=0.0348..0.0714 rows=43 loops=1)
+                    -> Covering index lookup on events_old using idx_events_store_customer (store_id=10, customer_id=585450, event_type='product_view')  (cost=5.49 rows=43) (actual time=0.0323..0.0549 rows=43 loops=1)
+
+
+## recently_viewed on events, set 1 [10,585450]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ product_id, MAX(occurred_at) AS last_seen FROM events WHERE store_id = 10 AND customer_id = 585450 AND event_type = 'product_view' GROUP BY product_id ORDER BY last_seen DESC LIMIT 10
+
+EXPLAIN partitions: p2024_08,p2024_09,p2024_10,p2024_11,p2024_12,p2025_01,p2025_02,p2025_03,p2025_04,p2025_05,p2025_06,p2025_07,p2025_08,p2025_09,p2025_10,p2025_11,p2025_12,p2026_01,p2026_02,p2026_03,p2026_04,p2026_05,p2026_06,p2026_07,p2026_08,p2026_09,p2026_10,p2026_11,p2026_12,p2027_01,p2027_02,p2027_03,pmax
+
+-> Limit: 10 row(s)  (actual time=0.39..0.392 rows=10 loops=1)
+    -> Sort: last_seen DESC, limit input to 10 row(s) per chunk  (actual time=0.389..0.39 rows=10 loops=1)
+        -> Table scan on <temporary>  (actual time=0.356..0.364 rows=33 loops=1)
+            -> Aggregate using temporary table  (actual time=0.354..0.354 rows=33 loops=1)
+                -> Filter: (`events`.event_type = 'product_view')  (cost=5.24 rows=43) (actual time=0.0581..0.306 rows=43 loops=1)
+                    -> Covering index lookup on events using idx_events_store_customer (store_id=10, customer_id=585450, event_type='product_view')  (cost=5.24 rows=43) (actual time=0.0549..0.286 rows=43 loops=1)
+
+
+## recently_viewed_90d on events_old, set 1 [10,585450,"2026-06-14 23:59:40"]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ product_id, MAX(occurred_at) AS last_seen FROM events_old WHERE store_id = 10 AND customer_id = 585450 AND event_type = 'product_view' AND occurred_at >= '2026-06-14 23:59:40' GROUP BY product_id ORDER BY last_seen DESC LIMIT 10
+
+EXPLAIN partitions: (not partitioned)
+
+-> Limit: 10 row(s)  (actual time=0.083..0.0844 rows=6 loops=1)
+    -> Sort: last_seen DESC, limit input to 10 row(s) per chunk  (actual time=0.082..0.0826 rows=6 loops=1)
+        -> Table scan on <temporary>  (actual time=0.0661..0.0677 rows=6 loops=1)
+            -> Aggregate using temporary table  (actual time=0.064..0.064 rows=6 loops=1)
+                -> Filter: ((events_old.event_type = 'product_view') and (events_old.customer_id = 585450) and (events_old.store_id = 10) and (events_old.occurred_at >= TIMESTAMP'2026-06-14 23:59:40'))  (cost=2.23 rows=6) (actual time=0.0357..0.0439 rows=6 loops=1)
+                    -> Covering index range scan on events_old using idx_events_store_customer over (store_id = 10 AND customer_id = 585450 AND event_type = 'product_view' AND '2026-06-14 23:59:40.000' <= occurred_at)  (cost=2.23 rows=6) (actual time=0.0304..0.0348 rows=6 loops=1)
+
+
+## recently_viewed_90d on events, set 1 [10,585450,"2026-06-14 23:59:40"]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ product_id, MAX(occurred_at) AS last_seen FROM events WHERE store_id = 10 AND customer_id = 585450 AND event_type = 'product_view' AND occurred_at >= '2026-06-14 23:59:40' GROUP BY product_id ORDER BY last_seen DESC LIMIT 10
+
+EXPLAIN partitions: p2026_06,p2026_07,p2026_08,p2026_09,p2026_10,p2026_11,p2026_12,p2027_01,p2027_02,p2027_03,pmax
+
+-> Limit: 10 row(s)  (actual time=0.131..0.133 rows=6 loops=1)
+    -> Sort: last_seen DESC, limit input to 10 row(s) per chunk  (actual time=0.13..0.131 rows=6 loops=1)
+        -> Table scan on <temporary>  (actual time=0.112..0.114 rows=6 loops=1)
+            -> Aggregate using temporary table  (actual time=0.11..0.11 rows=6 loops=1)
+                -> Filter: ((`events`.event_type = 'product_view') and (`events`.customer_id = 585450) and (`events`.store_id = 10) and (`events`.occurred_at >= TIMESTAMP'2026-06-14 23:59:40'))  (cost=1.47 rows=6) (actual time=0.0517..0.0878 rows=6 loops=1)
+                    -> Covering index range scan on events using idx_events_store_customer over (store_id = 10 AND customer_id = 585450 AND event_type = 'product_view' AND '2026-06-14 23:59:40.000' <= occurred_at)  (cost=1.47 rows=6) (actual time=0.0463..0.077 rows=6 loops=1)
+
