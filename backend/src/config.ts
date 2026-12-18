@@ -63,6 +63,9 @@ const EnvSchema = z.object({
   // Login endpoints: attempts per (IP, email) per window.
   LOGIN_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(300_000),
   LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
+  // POST /events/product-view: per signed-in shopper per window (the client already sends one per product).
+  PRODUCT_VIEW_RATE_WINDOW_MS: z.coerce.number().int().min(1000).default(60_000),
+  PRODUCT_VIEW_RATE_MAX: z.coerce.number().int().min(1).default(30),
 
   DEMO_PASSWORD: z.string().optional(),
 });

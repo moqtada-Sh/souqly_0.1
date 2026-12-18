@@ -140,6 +140,7 @@ describe.skipIf(!ready)('catalog (demo store + one real store, read-only)', () =
     for (const p of r.body.products) {
       expect(p.store).toMatchObject({ id: expect.any(Number), slug: expect.any(String), currency: expect.stringMatching(/^[A-Z]{3}$/) });
       expect(Object.keys(p.store).sort()).toEqual(['currency', 'id', 'name', 'slug']);
+      expect(Object.keys(p).sort()).toEqual(['category', 'id', 'price', 'store', 'title']);
       expect(p.store_id).toBeUndefined();
     }
   });

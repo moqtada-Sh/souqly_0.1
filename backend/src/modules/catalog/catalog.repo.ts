@@ -39,6 +39,8 @@ export interface SearchHitRow extends RowDataPacket {
   id: number;
   store_id?: number;
   title: string;
+  /** marketplace search only */
+  category?: string;
   price: string;
 }
 

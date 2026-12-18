@@ -170,7 +170,7 @@ The store is named by its public `slug`. Only active products are shown. Money i
 | GET    | `/api/stores/:slug/products`     | `category`, `sort` = `newest` (default) or `price_asc`, `cursor`; `page` = 1–3 (only for the default list) | `{ products: [{ id, sku, title, category, price, stock_qty }], sort, category, nextCursor }` (24 per page)    |
 | GET    | `/api/stores/:slug/products/:id` | —                                                                                                          | `{ product: { id, sku, title, category, price, stock_qty, store_name, slug } }`                               |
 | GET    | `/api/stores/:slug/search`       | `q` (2–64 chars)                                                                                           | `{ query, products: [{ id, title, price }] }` (top 24, by title)                                              |
-| GET    | `/api/search`                    | `q` (2–64 chars)                                                                                           | `{ query, products: [{ id, title, price, store: { id, name, slug, currency } }] }` (all stores, top 24, cheapest first; `price` is in `store.currency`) |
+| GET    | `/api/search`                    | `q` (2–64 chars)                                                                                           | `{ query, products: [{ id, title, category, price, store: { id, name, slug, currency } }] }` (all stores, top 24, cheapest first; `price` is in `store.currency`) |
 
 - `q` is matched as plain text inside the title: `%` and `_` have no special meaning.
 - Errors: `400 VALIDATION_FAILED` (bad slug, `q` too short, `page` > 3 or `page` with `sort`/`category`/`cursor`),
@@ -371,9 +371,21 @@ Your own orders in your own store only. Anything else is `404`.
 | GET    | `/api/me/orders/:orderNumber` (e.g. `S001-00000042`) | —        | `{ order: { id, order_number, store_id, status, subtotal, shipping_fee, discount, total, created_at }, items: [{ product_id, title, quantity, unit_price, line_total }], payments: [{ provider, status, amount, currency, created_at }] }` |
 | GET    | `/api/me/recently-viewed`                            | —        | `{ products: [{ product_id, title, price, last_seen }] }` (up to 10)                                                                                                                                                                       |
 
-**`/api/me/recently-viewed` is slow until T02**: it scans the 44M-row `events` table (≈ 27 s in the T01
-baseline). Load it lazily, after the page, with a spinner. If it takes over 120 s it answers
-`503 QUERY_TIMEOUT`.
+**`/api/me/recently-viewed`** scanned the 44M-row `events` table in the T01 baseline (≈ 27 s); with the T02
+index on the partitioned table it takes ≈ 2 ms of server time (evidence/t06). Still load it after the page. Over
+120 s it would answer `503 QUERY_TIMEOUT`.
+
+### Product views (role `customer`)
+
+| Method | Path                         | Body                     | Response |
+| ------ | ---------------------------- | ------------------------ | -------- |
+| POST   | `/api/events/product-view`   | `{ "productId": 60002 }` | `204` (no body) |
+
+- One `product_view` row in `events` (this month's partition). Store, tenant and customer come from the token;
+  the body takes only `productId` (any other field is `400 VALIDATION_FAILED`).
+- Send it once per product per browser session, only when a shopper is signed in. Guests send nothing.
+- Errors: `401` without a token, `403 FORBIDDEN_ROLE` for merchant/admin tokens, `404 NOT_FOUND` when the product
+  is not an active product of the token's store, `429 RATE_LIMITED` past 30 views a minute per shopper.
 
 ---
 

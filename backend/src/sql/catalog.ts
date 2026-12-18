@@ -50,4 +50,4 @@ export const PRODUCT_DETAIL = `SELECT ${H} p.id, p.sku, p.title, p.category, p.p
 export const SEARCH_IN_STORE = `SELECT ${H} id, title, price FROM products WHERE store_id = ? AND is_active = 1 AND title LIKE ? ORDER BY title LIMIT 24`;
 
 /** T01 search_marketplace: all stores on purpose (public catalog only); allow-listed in the tenant guard. */
-export const SEARCH_MARKETPLACE = `SELECT ${H} id, store_id, title, price FROM products WHERE is_active = 1 AND title LIKE ? ORDER BY price LIMIT 24`;
+export const SEARCH_MARKETPLACE = `SELECT ${H} id, store_id, title, category, price FROM products WHERE is_active = 1 AND title LIKE ? ORDER BY price LIMIT 24`;

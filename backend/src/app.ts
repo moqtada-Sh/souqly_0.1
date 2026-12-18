@@ -14,6 +14,7 @@ import { checkoutRouter } from './modules/checkout/checkout.routes.js';
 import { merchantRouter } from './modules/merchant/merchant.routes.js';
 import { opsRouter } from './modules/ops/ops.routes.js';
 import { ordersRouter } from './modules/orders/orders.routes.js';
+import { eventsRouter } from './modules/events/events.routes.js';
 
 export function createApp(): express.Express {
   const app = express();
@@ -69,6 +70,7 @@ export function createApp(): express.Express {
   api.use('/merchant', merchantRouter());
   api.use('/admin', adminRouter());
   api.use('/me', ordersRouter());
+  api.use('/events', eventsRouter());
   app.use('/api', api);
 
   app.use(notFoundHandler);

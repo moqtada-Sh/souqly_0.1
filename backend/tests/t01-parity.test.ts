@@ -5,11 +5,12 @@ import { describe, expect, it } from 'vitest';
 import { H } from '../src/db/hint.js';
 import * as ADMIN from '../src/sql/admin.js';
 import * as CATALOG from '../src/sql/catalog.js';
+import * as EVENTS from '../src/sql/events.js';
 import * as MERCHANT from '../src/sql/merchant.js';
 import * as ORDERS from '../src/sql/orders.js';
 
 const require = createRequire(import.meta.url);
-const t01 = require('../../db/t01/queries.js') as { name: string; sql: string }[];
+const t01 = require('../../db/t01/queries.js') as { name: string; sql: string }[] & { writes: { name: string; sql: string }[] };
 const T01_HINT = '/*+ MAX_EXECUTION_TIME(120000) */';
 
 const APP: Record<string, string> = {
@@ -43,5 +44,14 @@ describe('app SQL = db/t01/queries.js', () => {
     const ref = t01.find((q) => q.name === name);
     expect(ref, `${name} missing from queries.js`).toBeDefined();
     expect(sql.replace(H, T01_HINT)).toBe(ref?.sql);
+  });
+});
+
+describe('app writes = db/t01/queries.js writes', () => {
+  it('product_view_insert', () => {
+    expect(t01.writes.find((w) => w.name === 'product_view_insert')?.sql).toBe(EVENTS.INSERT_PRODUCT_VIEW);
+  });
+  it('writes stay out of the read workload', () => {
+    expect(t01.some((q) => /^\s*INSERT\b/i.test(q.sql))).toBe(false);
   });
 });

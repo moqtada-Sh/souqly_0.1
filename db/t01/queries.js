@@ -48,7 +48,8 @@ module.exports = [
   },
   {
     name: 'search_marketplace', endpoint: 'GET /search?q=', perRound: 3,
-    sql: `SELECT ${H} id, store_id, title, price FROM products WHERE is_active = 1 AND title LIKE ? ORDER BY price LIMIT 24`,
+    // 2026-12-18: + category (the result cards draw the product art from it); re-measured, evidence/t01/search_marketplace_category.md
+    sql: `SELECT ${H} id, store_id, title, category, price FROM products WHERE is_active = 1 AND title LIKE ? ORDER BY price LIMIT 24`,
     args: s => [`%${pick(s.words)}%`],
   },
   {
@@ -141,5 +142,15 @@ module.exports = [
     name: 'admin_tenants', endpoint: 'GET /admin/tenants', perRound: 1, maxCalls: 6,
     sql: `SELECT ${H} t.id, t.name, t.plan, COUNT(s.id) AS stores FROM tenants t LEFT JOIN stores s ON s.tenant_id = t.id GROUP BY t.id, t.name, t.plan ORDER BY t.id`,
     args: () => [],
+  },
+];
+
+// Writes the app makes on the shopper path that touch a measured table. They are NOT part of the read workload
+// (02_workload.js iterates the array above, not this property): listed so the app statement and the evidence
+// (EXPLAIN: partition pruning on events) stay in step, checked by backend/tests/t01-parity.test.ts.
+module.exports.writes = [
+  {
+    name: 'product_view_insert', endpoint: 'POST /events/product-view',
+    sql: `INSERT INTO events (tenant_id, store_id, customer_id, session_id, event_type, product_id, device, country_code, properties, occurred_at) VALUES (?, ?, ?, ?, 'product_view', ?, ?, ?, NULL, UTC_TIMESTAMP(3))`,
   },
 ];

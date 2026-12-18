@@ -1,0 +1,117 @@
+{
+  "rows": [
+    {
+      "word": "lamp",
+      "old": 49.052245,
+      "new": 52.851533,
+      "examined": 60037,
+      "sent": 24,
+      "oldExamined": 60037
+    },
+    {
+      "word": "honey",
+      "old": 47.106702,
+      "new": 50.846058,
+      "examined": 60037,
+      "sent": 24,
+      "oldExamined": 60037
+    },
+    {
+      "word": "watch",
+      "old": 45.093218,
+      "new": 47.941038,
+      "examined": 60037,
+      "sent": 24,
+      "oldExamined": 60037
+    },
+    {
+      "word": "case",
+      "old": 49.049675,
+      "new": 50.98066,
+      "examined": 60037,
+      "sent": 24,
+      "oldExamined": 60037
+    },
+    {
+      "word": "oak",
+      "old": 47.36728,
+      "new": 46.890272,
+      "examined": 60037,
+      "sent": 24,
+      "oldExamined": 60037
+    },
+    {
+      "word": "linen",
+      "old": 51.826566,
+      "new": 35.389352,
+      "examined": 60037,
+      "sent": 24,
+      "oldExamined": 60037
+    },
+    {
+      "word": "shoes",
+      "old": 50.876969,
+      "new": 52.726173,
+      "examined": 60037,
+      "sent": 24,
+      "oldExamined": 60037
+    },
+    {
+      "word": "mask",
+      "old": 49.191056,
+      "new": 52.136196,
+      "examined": 60037,
+      "sent": 24,
+      "oldExamined": 60037
+    }
+  ],
+  "planOld": [
+    {
+      "id": "1",
+      "select_type": "SIMPLE",
+      "table": "products",
+      "partitions": null,
+      "type": "ALL",
+      "possible_keys": null,
+      "key": null,
+      "key_len": null,
+      "ref": null,
+      "rows": "59879",
+      "filtered": 1.11,
+      "Extra": "Using where; Using filesort"
+    }
+  ],
+  "planNew": [
+    {
+      "id": "1",
+      "select_type": "SIMPLE",
+      "table": "products",
+      "partitions": null,
+      "type": "ALL",
+      "possible_keys": null,
+      "key": null,
+      "key_len": null,
+      "ref": null,
+      "rows": "59879",
+      "filtered": 1.11,
+      "Extra": "Using where; Using filesort"
+    }
+  ],
+  "insertExplain": [
+    {
+      "id": "1",
+      "select_type": "INSERT",
+      "table": "events",
+      "partitions": "p2026_12",
+      "type": "ALL",
+      "possible_keys": null,
+      "key": null,
+      "key_len": null,
+      "ref": null,
+      "rows": null,
+      "filtered": null,
+      "Extra": null
+    }
+  ],
+  "now": "2026-12-18 20:49:33.584"
+}
