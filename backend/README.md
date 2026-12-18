@@ -21,7 +21,7 @@ API contract: [docs/api.md](../docs/api.md) · transactions (T04): [docs/transac
 | `npm run db:ping`                                       | `SELECT 1` + server version through the tunnel, as `souqly_app`                                                     |
 | `npm run dev`                                           | API with reload on http://localhost:4000                                                                            |
 | `npm test`                                              | vitest: unit + integration tests on the real server (demo store only; skipped with a message if the tunnel is down) |
-| `npm run proof:isolation`                               | tenant isolation proof: 13 attack/control cases, table + `evidence/tenant-isolation/<time>/`                        |
+| `npm run proof:isolation`                               | tenant isolation proof: 18 attack/control cases, table + `evidence/tenant-isolation/<time>/`                        |
 | `npm run measure:login`                                 | login latency over 20 logins, DB round trip, bcrypt cost → `evidence/perf/`                                         |
 | `npm run measure:checkout`                              | checkout p50/p95 over 20 checkouts on the demo store (cleans up) → `evidence/perf/`                                 |
 | `npm run demo:t04`                                      | T04: committed checkout, forced rollback, idempotent replay with row counts → `evidence/t04/`                       |

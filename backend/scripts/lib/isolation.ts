@@ -10,6 +10,7 @@ import { config } from '../../src/config.js';
 import { getPool } from '../../src/db/pool.js';
 import { JWT_SETTINGS } from '../../src/lib/jwt.js';
 import { addLogSink } from '../../src/lib/logger.js';
+import { restoreDemo, snapshotDemo } from './demo-writes.js';
 import * as Q from './proof-sql.js';
 
 export const DEMO_SLUG = 'souqly-demo-store';
@@ -136,6 +137,29 @@ export interface CaseResult {
 type Call = { method: 'get' | 'patch' | 'post'; path: string; token?: string; query?: object; body?: object };
 
 export async function runCases(app: Express, s: Setup, logs: { lines: LogLine[] }): Promise<CaseResult[]> {
+  const snap = await snapshotDemo();
+  try {
+    return await cases(app, s, logs);
+  } finally {
+    await restoreDemo(snap); // removes the demo order of case 12 (and anything a failed case wrote)
+  }
+}
+
+/** Cart + checkout as the demo customer: returns the new order's id. */
+async function demoOrder(app: Express, token: string, productId: number): Promise<number> {
+  const auth = { Authorization: `Bearer ${token}` };
+  const add = await request(app).post('/api/cart/items').set(auth).send({ productId, qty: 1 });
+  if (add.status !== 201) throw new Error(`proof setup: cart add failed (${add.status})`);
+  const r = await request(app)
+    .post('/api/checkout')
+    .set(auth)
+    .set('Idempotency-Key', `isolation-proof-${Date.now()}`)
+    .send({ shipping: { city: 'Jenin', country: 'PS' }, payment: { provider: 'card' } });
+  if (r.status !== 201) throw new Error(`proof setup: checkout failed (${r.status})`);
+  return Number((r.body as { order: { id: number } }).order.id);
+}
+
+async function cases(app: Express, s: Setup, logs: { lines: LogLine[] }): Promise<CaseResult[]> {
   const results: CaseResult[] = [];
   const pw = config.DEMO_PASSWORD ?? '';
 
@@ -310,6 +334,72 @@ export async function runCases(app: Express, s: Setup, logs: { lines: LogLine[] 
       code: 'TOKEN_MISSING',
       violation: null,
     },
+  );
+
+  // ---- phase 6 routes ----
+  const one = async <T>(sql: string, args: unknown[]) =>
+    (await getPool().query<(RowDataPacket & T)[]>(sql, args))[0][0] as T | undefined;
+  const stockBefore = (await one<{ stock_qty: number }>(Q.PRODUCT_STOCK, [s.demo.productId]))?.stock_qty;
+  await check(
+    '11',
+    'B',
+    'PATCH stock (delta -5) of a demo-store product',
+    { method: 'patch', path: `${ownProduct}/stock`, token: B, body: { delta: -5 } },
+    { status: 404, code: 'NOT_FOUND', violation: true, reason: 'cross_store' },
+    async () => {
+      const now = (await one<{ stock_qty: number }>(Q.PRODUCT_STOCK, [s.demo.productId]))?.stock_qty;
+      return { ok: now === stockBefore, note: `stock before ${String(stockBefore)}, after ${String(now)}` };
+    },
+  );
+  // A demo-store order (created through the real checkout, removed at the end) for B to attack: every write
+  // attempt of the proof targets the demo store, never a real store's data.
+  const demoOrderId = await demoOrder(app, C, s.demo.productId);
+  const statusBefore = (await one<{ status: string }>(Q.ORDER_STATUS, [demoOrderId]))?.status;
+  await check(
+    '12',
+    'B',
+    'PATCH status of a demo-store order to refunded',
+    {
+      method: 'patch',
+      path: `/api/merchant/orders/${demoOrderId}/status`,
+      token: B,
+      body: { status: 'refunded' },
+    },
+    { status: 404, code: 'NOT_FOUND', violation: true, reason: 'cross_store' },
+    async () => {
+      const now = (await one<{ status: string }>(Q.ORDER_STATUS, [demoOrderId]))?.status;
+      return {
+        ok: now === statusBefore,
+        note: `status before ${String(statusBefore)}, after ${String(now)}`,
+      };
+    },
+  );
+  await check(
+    '13',
+    'A',
+    'GET /merchant/customers: only own store',
+    { method: 'get', path: '/api/merchant/customers', token: A },
+    { status: 200, violation: false },
+    async (r) => {
+      const ids = ((r.res.body as { customers?: { id: number }[] }).customers ?? []).map((c) => c.id);
+      if (ids.length === 0) return { ok: false, note: 'no customers returned' };
+      const n = (await one<{ n: number }>(Q.CUSTOMERS_IN_STORE, [s.demo.id, ids]))?.n;
+      return { ok: Number(n) === ids.length, note: `${ids.length} rows, ${String(n)} in store ${s.demo.id}` };
+    },
+  );
+  await check(
+    '14',
+    'C',
+    'customer GET merchant dashboard',
+    { method: 'get', path: '/api/merchant/dashboard', token: C },
+    { status: 403, code: 'FORBIDDEN_ROLE', violation: null },
+  );
+  await check(
+    '15',
+    'A',
+    'merchant GET admin endpoint',
+    { method: 'get', path: '/api/admin/tenants', token: A },
+    { status: 403, code: 'FORBIDDEN_ROLE', violation: null },
   );
   return results;
 }

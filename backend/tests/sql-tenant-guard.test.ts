@@ -21,6 +21,8 @@ const ALLOW: Record<string, string> = {
     'order_items has no store_id column; rows belong to the order inserted in the same transaction (store_id = ?)',
   'checkout.ts:INSERT_PAYMENT':
     'payments has no store_id column; the order id comes from the same transaction (store_id = ?)',
+  'admin.ts:ADMIN_DAILY_GMV': 'platform admin report, all tenants on purpose (admin role only, no store)',
+  'admin.ts:PLATFORM_ANCHOR': 'platform admin: newest order time (one PK row), admin role only',
   'catalog.ts:SEARCH_MARKETPLACE':
     'public marketplace search across all stores on purpose: active products only, public columns only',
 };

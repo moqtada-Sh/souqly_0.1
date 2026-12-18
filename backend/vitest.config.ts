@@ -14,5 +14,8 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     setupFiles: ['tests/setup.ts'],
     testTimeout: 15_000,
+    // Files run one after another: several of them write to the ONE demo store and restore it to a snapshot
+    // at the end (scripts/lib/demo-writes.ts); in parallel one file's restore would undo another's rows.
+    fileParallelism: false,
   },
 });

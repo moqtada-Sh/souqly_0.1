@@ -6,11 +6,12 @@ import { config } from './config.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { requestContext } from './middleware/requestContext.js';
 import { dbClockScope, timing } from './middleware/timing.js';
+import { adminRouter } from './modules/admin/admin.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { cartRouter } from './modules/cart/cart.routes.js';
 import { catalogRouter } from './modules/catalog/catalog.routes.js';
 import { checkoutRouter } from './modules/checkout/checkout.routes.js';
-import { merchantIsolationRouter } from './modules/merchant/merchant.isolation.routes.js';
+import { merchantRouter } from './modules/merchant/merchant.routes.js';
 import { opsRouter } from './modules/ops/ops.routes.js';
 import { ordersRouter } from './modules/orders/orders.routes.js';
 
@@ -60,12 +61,13 @@ export function createApp(): express.Express {
       },
     }),
   );
-  // Domain routers, mounted phase by phase (merchant and admin complete in phase 6).
+  // Domain routers.
   api.use('/auth', authRouter());
   api.use(catalogRouter());
   api.use('/cart', cartRouter());
   api.use('/checkout', checkoutRouter());
-  api.use('/merchant', merchantIsolationRouter());
+  api.use('/merchant', merchantRouter());
+  api.use('/admin', adminRouter());
   api.use('/me', ordersRouter());
   app.use('/api', api);
 

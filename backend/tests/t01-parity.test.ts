@@ -3,7 +3,9 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 import { H } from '../src/db/hint.js';
+import * as ADMIN from '../src/sql/admin.js';
 import * as CATALOG from '../src/sql/catalog.js';
+import * as MERCHANT from '../src/sql/merchant.js';
 import * as ORDERS from '../src/sql/orders.js';
 
 const require = createRequire(import.meta.url);
@@ -22,7 +24,19 @@ const APP: Record<string, string> = {
   order_items: ORDERS.ORDER_ITEMS,
   order_payment: ORDERS.ORDER_PAYMENT,
   recently_viewed: ORDERS.RECENTLY_VIEWED,
+  merchant_orders_by_status: MERCHANT.MERCHANT_ORDERS_BY_STATUS,
+  dash_kpis: MERCHANT.DASH_KPIS,
+  dash_daily_sales: MERCHANT.DASH_DAILY_SALES,
+  dash_top_products: MERCHANT.DASH_TOP_PRODUCTS,
+  dash_payment_mix: MERCHANT.DASH_PAYMENT_MIX,
+  dash_low_stock: MERCHANT.DASH_LOW_STOCK,
+  merchant_customers: MERCHANT.MERCHANT_CUSTOMERS,
+  dash_funnel: MERCHANT.DASH_FUNNEL,
+  admin_daily_gmv: ADMIN.ADMIN_DAILY_GMV,
+  admin_tenants: ADMIN.ADMIN_TENANTS,
 };
+// Not run by the app as in T01: customer_login (one JOIN statement with the users table, LOGIN_LOOKUP,
+// phase 3) and session_events (no endpoint; it would need a tenant predicate first).
 
 describe('app SQL = db/t01/queries.js', () => {
   it.each(Object.entries(APP))('%s', (name, sql) => {

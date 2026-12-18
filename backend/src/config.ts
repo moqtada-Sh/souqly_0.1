@@ -51,6 +51,12 @@ const EnvSchema = z.object({
   CART_MAX_LINES: z.coerce.number().int().min(1).max(200).default(50),
   // Simulated payments: allows { simulate: "decline" } in the checkout body (tests, T04 demo). Off in production.
   PAYMENT_SIMULATION: bool.optional(),
+  // End of the admin report window (YYYY-MM-DD). Unset: the platform's newest order. The dataset ends on
+  // 2026-09-12; demo checkouts are dated today, so the demo sets this to keep the 30-day window on real data.
+  REPORT_ANCHOR: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
 
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(600),

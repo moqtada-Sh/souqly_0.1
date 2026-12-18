@@ -13,7 +13,8 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // Phase 4 (18 Dec) changed some statements; the T01 baseline (14 Dec) measured the earlier text, and
 // T01-final re-measures these from the app:
-//   store_products, category_products, order_history: ", id" tie-breaker (stable pages; created_at and
+//   store_products, category_products, order_history (phase 6: + merchant_orders_by_status,
+//     merchant_customers): ", id" tie-breaker (stable pages; created_at and
 //     price have many ties within a store);
 //   product_detail: + p.is_active = 1 (a deactivated product is not public);
 //   order_items, order_payment: join the parent order and filter o.store_id = ? (tenant predicate: these
@@ -91,7 +92,7 @@ module.exports = [
   // ---------------- Merchant (own store only) ----------------
   {
     name: 'merchant_orders_by_status', endpoint: 'GET /merchant/orders?status=', perRound: 3,
-    sql: `SELECT ${H} id, order_number, customer_id, status, total, created_at FROM orders WHERE store_id = ? AND status = ? ORDER BY created_at DESC LIMIT 50`,
+    sql: `SELECT ${H} id, order_number, customer_id, status, total, created_at FROM orders WHERE store_id = ? AND status = ? ORDER BY created_at DESC, id DESC LIMIT 50`,
     args: s => [pick(s.stores).id, pick(['pending', 'paid', 'fulfilled', 'shipped', 'delivered'])],
   },
   {
@@ -121,7 +122,7 @@ module.exports = [
   },
   {
     name: 'merchant_customers', endpoint: 'GET /merchant/customers', perRound: 1,
-    sql: `SELECT ${H} id, email, first_name, last_name, city, created_at FROM customers WHERE store_id = ? ORDER BY created_at DESC LIMIT 50`,
+    sql: `SELECT ${H} id, email, first_name, last_name, city, created_at FROM customers WHERE store_id = ? ORDER BY created_at DESC, id DESC LIMIT 50`,
     args: s => [pick(s.stores).id],
   },
   {

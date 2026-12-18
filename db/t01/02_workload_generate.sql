@@ -70,7 +70,7 @@ W AS (
   UNION ALL SELECT CONCAT('SELECT ', @H, ' id, event_type, product_id, occurred_at FROM events WHERE session_id = ', QUOTE(e.session_id), ' ORDER BY occurred_at')
     FROM N JOIN E e ON e.i = 1 + ((N.i * 7) % 60) WHERE N.i <= LEAST(1 * @rounds, 4)
   UNION ALL SELECT CONCAT('SELECT ', @H, ' id, order_number, customer_id, status, total, created_at FROM orders WHERE store_id = ', s.id,
-                          ' AND status = ', QUOTE(ELT(1 + N.i % 5, 'pending', 'paid', 'fulfilled', 'shipped', 'delivered')), ' ORDER BY created_at DESC LIMIT 50')
+                          ' AND status = ', QUOTE(ELT(1 + N.i % 5, 'pending', 'paid', 'fulfilled', 'shipped', 'delivered')), ' ORDER BY created_at DESC, id DESC LIMIT 50')
     FROM N JOIN S s ON s.i = 1 + ((N.i * 7) % 200) WHERE N.i <= 3 * @rounds
   UNION ALL SELECT CONCAT('SELECT ', @H, ' COUNT(*) AS orders, SUM(total) AS revenue, AVG(total) AS aov FROM orders WHERE store_id = ', s.id,
                           ' AND created_at >= ', @since30, ' AND status NOT IN (''cancelled'', ''refunded'')')
@@ -86,7 +86,7 @@ W AS (
     FROM N JOIN S s ON s.i = 1 + ((N.i * 19) % 200) WHERE N.i <= 1 * @rounds
   UNION ALL SELECT CONCAT('SELECT ', @H, ' id, sku, title, stock_qty FROM products WHERE store_id = ', s.id, ' AND is_active = 1 AND stock_qty < 10 ORDER BY stock_qty LIMIT 50')
     FROM N JOIN S s ON s.i = 1 + ((N.i * 23) % 200) WHERE N.i <= 1 * @rounds
-  UNION ALL SELECT CONCAT('SELECT ', @H, ' id, email, first_name, last_name, city, created_at FROM customers WHERE store_id = ', s.id, ' ORDER BY created_at DESC LIMIT 50')
+  UNION ALL SELECT CONCAT('SELECT ', @H, ' id, email, first_name, last_name, city, created_at FROM customers WHERE store_id = ', s.id, ' ORDER BY created_at DESC, id DESC LIMIT 50')
     FROM N JOIN S s ON s.i = 1 + ((N.i * 29) % 200) WHERE N.i <= 1 * @rounds
   UNION ALL SELECT CONCAT('SELECT ', @H, ' event_type, COUNT(*) AS n FROM events WHERE store_id = ', s.id, ' AND occurred_at >= ', @since7, ' GROUP BY event_type')
     FROM N JOIN S s ON s.i = 1 + ((N.i * 31) % 200) WHERE N.i <= LEAST(1 * @rounds, 4)

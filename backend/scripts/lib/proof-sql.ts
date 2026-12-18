@@ -9,3 +9,6 @@ export const NEWEST_ORDER = `SELECT id FROM orders WHERE store_id = ? ORDER BY i
 export const REAL_CUSTOMER_LOGIN = `SELECT u.email, u.customer_id, u.store_id, s.slug FROM users u JOIN stores s ON s.id = u.store_id WHERE u.role = 'customer' AND u.store_id <> ? ORDER BY u.id LIMIT 1`;
 export const CUSTOMER_NEWEST_ORDER = `SELECT order_number FROM orders WHERE customer_id = ? ORDER BY id DESC LIMIT 1`;
 export const PRODUCT_PRICE = `SELECT price FROM products WHERE id = ?`;
+export const PRODUCT_STOCK = `SELECT stock_qty FROM products WHERE id = ?`;
+export const ORDER_STATUS = `SELECT status FROM orders WHERE id = ?`;
+export const CUSTOMERS_IN_STORE = `SELECT COUNT(*) AS n FROM customers WHERE store_id = ? AND id IN (?)`;

@@ -10,25 +10,44 @@ export const DEMO_STORE_ID = 201;
 export interface DemoSnapshot {
   maxOrderId: number;
   maxEventId: number;
+  maxProductId: number;
   nextSeq: number;
   stock: Map<number, number>;
+  /** price, title, category, is_active of every demo product (merchant edits are put back) */
+  products: Map<number, { price: string; title: string; category: string; is_active: number }>;
 }
 
 type Row = RowDataPacket & Record<string, number>;
 
 export async function snapshotDemo(): Promise<DemoSnapshot> {
   const pool = getPool();
-  const [[o], [e], [s], [p]] = await Promise.all([
+  const [[o], [e], [mp], [s], [p]] = await Promise.all([
     pool.query<Row[]>('SELECT COALESCE(MAX(id), 0) AS m FROM orders'),
     pool.query<Row[]>('SELECT COALESCE(MAX(id), 0) AS m FROM events'),
+    pool.query<Row[]>('SELECT COALESCE(MAX(id), 0) AS m FROM products'),
     pool.query<Row[]>('SELECT next_seq AS m FROM store_order_seq WHERE store_id = ?', [DEMO_STORE_ID]),
-    pool.query<Row[]>('SELECT id, stock_qty FROM products WHERE store_id = ?', [DEMO_STORE_ID]),
+    pool.query<RowDataPacket[]>(
+      'SELECT id, stock_qty, price, title, category, is_active FROM products WHERE store_id = ?',
+      [DEMO_STORE_ID],
+    ),
   ]);
   return {
     maxOrderId: Number(o[0]?.m),
     maxEventId: Number(e[0]?.m),
+    maxProductId: Number(mp[0]?.m),
     nextSeq: Number(s[0]?.m),
     stock: new Map(p.map((r) => [Number(r.id), Number(r.stock_qty)])),
+    products: new Map(
+      p.map((r) => [
+        Number(r.id),
+        {
+          price: String(r.price),
+          title: String(r.title),
+          category: String(r.category),
+          is_active: Number(r.is_active),
+        },
+      ]),
+    ),
   };
 }
 
@@ -79,8 +98,13 @@ export async function restoreDemo(s: DemoSnapshot): Promise<void> {
   );
   await pool.query('DELETE FROM events WHERE id > ? AND store_id = ?', [s.maxEventId, id]);
   await pool.query('DELETE FROM orders WHERE store_id = ? AND id > ?', [id, after]);
+  await pool.query('DELETE FROM products WHERE store_id = ? AND id > ?', [id, s.maxProductId]);
   for (const [pid, qty] of s.stock) {
-    await pool.query('UPDATE products SET stock_qty = ? WHERE store_id = ? AND id = ?', [qty, id, pid]);
+    const p = s.products.get(pid);
+    await pool.query(
+      'UPDATE products SET stock_qty = ?, price = ?, title = ?, category = ?, is_active = ? WHERE store_id = ? AND id = ?',
+      [qty, p?.price, p?.title, p?.category, p?.is_active, id, pid],
+    );
   }
   await pool.query('UPDATE store_order_seq SET next_seq = ? WHERE store_id = ?', [s.nextSeq, id]);
 }

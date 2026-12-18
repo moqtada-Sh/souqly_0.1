@@ -3,8 +3,8 @@
 Base URL (dev): `http://localhost:4000`. All endpoints are JSON. Business endpoints live under `/api`; ops
 endpoints (`/health`, `/health/db`, `/health/redis`, `/metrics`) are at the root.
 
-Status: **auth**, the **public catalog and search**, the **shopper's orders**, the **cart** and **checkout** are live
-(phases 3–5). The full merchant module and admin reports come in phase 6; this file grows with them.
+Status: all phases of the backend are live: auth, public catalog and search, the shopper's orders, cart, checkout,
+merchant module and admin reports (phases 3–6).
 
 ## Conventions
 
@@ -180,17 +180,66 @@ The store is named by its public `slug`. Only active products are shown. Money i
 ---
 
 ## Merchant endpoints (role `merchant`, own store only)
+The store is the token's store. A product or order from another store answers **404**, as if it did not exist.
+Lists return `nextCursor` (50 per page).
 
-The store is the token's store. A product or order from another store answers **404** (as if it did not exist).
+**Products**
 
-| Method | Path                         | Body                                           | 200 response                                                                                                                                           |
-| ------ | ---------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/merchant/products/:id` | —                                              | `{ product: { id, sku, title, category, price, stock_qty, is_active, created_at } }`                                                                   |
-| PATCH  | `/api/merchant/products/:id` | `{ "price": "19.90" }` (> 0, up to 2 decimals) | `{ product }` after the update                                                                                                                         |
-| GET    | `/api/merchant/orders/:id`   | —                                              | `{ order: { id, order_number, customer_id, status, channel, currency, subtotal, shipping_fee, discount, total, item_count, created_at, updated_at } }` |
+| Method | Path | Body / query | Response |
+|---|---|---|---|
+| GET | `/api/merchant/products` | `cursor`, or `q` (title/SKU contains, top 50), or `low=1` (active, stock < 10) | `{ products: [{ id, sku, title, category, price, stock_qty, is_active, created_at }], nextCursor }` |
+| POST | `/api/merchant/products` | `{ sku, title, category, price, stock_qty?: 0, is_active?: true }` | `201 { product }` · `409 SKU_TAKEN` |
+| GET | `/api/merchant/products/:id` | — | `{ product }` |
+| PATCH | `/api/merchant/products/:id` | any of `{ title, category, price, is_active }` | `{ product }` |
+| PATCH | `/api/merchant/products/:id/stock` | `{ "delta": -3 }` (non-zero integer) | `{ product }` · `409 STOCK_NEGATIVE { stock_qty, delta }` |
 
-Errors: `400 VALIDATION_FAILED`, `401`, `403 FORBIDDEN_ROLE` (not a merchant), `404 NOT_FOUND`.
-Phase 6 adds the product list, creation, stock, order status and the dashboard.
+Stock changes are one atomic statement. Two tabs adjusting at once never lose an update, and stock never goes
+below zero.
+
+**Orders**
+
+| Method | Path | Body / query | Response |
+|---|---|---|---|
+| GET | `/api/merchant/orders` | `status`, `cursor` | `{ orders: [{ id, order_number, customer_id, status, total, created_at }], nextCursor }` |
+| GET | `/api/merchant/orders/:id` | — | `{ order, items, payments, allowed: ["fulfilled", …] }` |
+| PATCH | `/api/merchant/orders/:id/status` | `{ "status": "shipped" }` | `{ change: { from, to, restocked }, order, allowed }` · `409 INVALID_TRANSITION { from, to, allowed }` |
+
+- Allowed moves:
+  - pending → paid → fulfilled → shipped → delivered;
+  - pending/paid → cancelled;
+  - paid/fulfilled/shipped/delivered → refunded.
+- `cancelled` and `refunded` are final. Show only the buttons in `allowed`.
+- Cancel and refund put every line back in stock and mark the payment `refunded`, in one transaction.
+  A second cancel/refund is refused, so stock comes back exactly once.
+- `GET /api/merchant/orders` without `status` is slow on big stores until T02 (seconds). With `status` it is faster.
+
+**Dashboard and customers**
+
+| Method | Path | Response |
+|---|---|---|
+| GET | `/api/merchant/dashboard` | `{ asOf, since, blocks: { kpis, dailySales, topProducts, paymentMix, lowStock }, totalMs }`; each block is `{ data, ms }` |
+| GET | `/api/merchant/dashboard/funnel` | `{ asOf, since, funnel: [{ event_type, n }], ms }` |
+| GET | `/api/merchant/customers` | `{ customers: [{ id, email, first_name, last_name, city, created_at }], nextCursor }` |
+
+- "Last 30 days" (funnel: 7 days) ends at **the store's newest order** (`asOf`). The dataset ends in Sept 2026, while the demo store is live.
+- Show each block's `ms`, which is useful in the video.
+- **Load the funnel separately, after the dashboard, with a spinner.** It scans the 44M-row `events` table (≈ 20 s until T02).
+  It answers `503 QUERY_TIMEOUT` after 120 s.
+
+## Admin endpoints (role `admin`, platform-wide)
+
+| Method | Path | Query | Response |
+|---|---|---|---|
+| GET | `/api/admin/tenants` | — | `{ tenants: [{ id, name, plan, stores }] }` |
+| GET | `/api/admin/stores` | `cursor` | `{ stores: [{ id, name, slug, currency, tenant_id, tenant_name, plan, created_at }], nextCursor }` |
+| GET | `/api/admin/reports/daily` | `until=YYYY-MM-DD` | `{ since, until, days: [{ d, orders, gmv }], ms }` (30 days) |
+| GET | `/api/admin/health` | — | `{ status, uptimeS, db: { ok, ms, pool }, redis: { ok, ms }, counters: { queryTimeouts, txRetries, tenantViolationAttempts, loginFailures }, memoryMb }` |
+
+- The daily report window ends at `until`, else the server's `REPORT_ANCHOR` (2026-09-12, the end of the dataset), else the newest order.
+- It scans all orders until T02 (≈ 4 s).
+- Merchant and shopper tokens get `403 FORBIDDEN_ROLE` here, and admin tokens get `403` on merchant and shopper endpoints.
+
+---
 
 ## Cart (role `customer`)
 

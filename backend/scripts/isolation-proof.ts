@@ -12,6 +12,7 @@ process.env.LOG_LEVEL ??= 'info';
 
 const { createApp } = await import('../src/app.js');
 const { closePool } = await import('../src/db/pool.js');
+const { closeRedis } = await import('../src/redis.js');
 const iso = await import('./lib/isolation.js');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -104,6 +105,7 @@ try {
   failed = 1;
   console.error(`proof FAILED to run: ${(err as Error).message}`);
 } finally {
+  await closeRedis();
   await closePool();
 }
 process.exitCode = failed ? 1 : 0;

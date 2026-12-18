@@ -1,0 +1,117 @@
+import { Router } from 'express';
+import type { RowDataPacket } from 'mysql2/promise';
+import { z } from 'zod';
+import { config } from '../../config.js';
+import { getPool, poolStats } from '../../db/pool.js';
+import { ah } from '../../lib/asyncHandler.js';
+import { minusDays } from '../../lib/dates.js';
+import { registry } from '../../lib/metrics.js';
+import { authenticate } from '../../middleware/auth.js';
+import { requireRole } from '../../middleware/tenant.js';
+import { readyRedis } from '../../redis.js';
+import * as SQL from '../../sql/admin.js';
+
+const startedAt = Date.now();
+const rows = async (sql: string, args: unknown[] = []) =>
+  (await getPool().query<RowDataPacket[]>(sql, args))[0];
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Probe with its latency; never throws (a down dependency is reported, not raised). */
+async function probe(fn: () => Promise<unknown>): Promise<{ ok: boolean; ms: number; error?: string }> {
+  const t0 = performance.now();
+  try {
+    await Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))]);
+    return { ok: true, ms: round1(performance.now() - t0) };
+  } catch (err) {
+    return { ok: false, ms: round1(performance.now() - t0), error: (err as Error).message };
+  }
+}
+
+/** Sum of a counter over all its labels, from the /metrics registry. */
+async function counter(name: string): Promise<number> {
+  const m = (await registry.getMetricsAsJSON()).find((x) => x.name === name);
+  return (m?.values ?? []).reduce((n, v) => n + Number(v.value), 0);
+}
+
+/** Platform admin under /api/admin: global reports on purpose (the admin role has no store). */
+export function adminRouter(): Router {
+  const r = Router();
+  const guard = [authenticate, requireRole('admin')];
+
+  r.get(
+    '/tenants',
+    ...guard,
+    ah(async (_req, res) => {
+      res.json({ tenants: await rows(SQL.ADMIN_TENANTS) });
+    }),
+  );
+
+  r.get(
+    '/stores',
+    ...guard,
+    ah(async (req, res) => {
+      const { cursor } = z
+        .object({
+          cursor: z
+            .string()
+            .regex(/^\d{1,10}$/)
+            .transform(Number)
+            .optional(),
+        })
+        .parse(req.query);
+      const stores = await rows(SQL.ADMIN_STORES, [cursor ?? 0]);
+      const last = stores[stores.length - 1];
+      res.json({ stores, nextCursor: stores.length === 50 && last ? String(last.id) : null });
+    }),
+  );
+
+  // Daily GMV of the platform, 30 days ending at ?until= (YYYY-MM-DD), else REPORT_ANCHOR, else the newest order.
+  r.get(
+    '/reports/daily',
+    ...guard,
+    ah(async (req, res) => {
+      const { until } = z
+        .object({
+          until: z
+            .string()
+            .regex(/^\d{4}-\d{2}-\d{2}$/, 'until: YYYY-MM-DD')
+            .optional(),
+        })
+        .parse(req.query);
+      const end =
+        (until ?? config.REPORT_ANCHOR)
+          ? `${until ?? config.REPORT_ANCHOR} 23:59:59`
+          : String((await rows(SQL.PLATFORM_ANCHOR))[0]?.created_at ?? new Date().toISOString().slice(0, 19));
+      const since = minusDays(end, 30);
+      const t0 = performance.now();
+      const days = await rows(SQL.ADMIN_DAILY_GMV, [since]);
+      res.json({ since, until: end, days, ms: round1(performance.now() - t0) });
+    }),
+  );
+
+  r.get(
+    '/health',
+    ...guard,
+    ah(async (_req, res) => {
+      const [db, redis] = await Promise.all([
+        probe(() => getPool().query('SELECT 1')),
+        probe(async () => (await readyRedis(3000)).ping()),
+      ]);
+      res.json({
+        status: db.ok && redis.ok ? 'ok' : 'degraded',
+        uptimeS: Math.round((Date.now() - startedAt) / 1000),
+        db: { ...db, pool: poolStats() },
+        redis,
+        counters: {
+          queryTimeouts: await counter('db_query_timeouts_total'),
+          txRetries: await counter('db_tx_retries_total'),
+          tenantViolationAttempts: await counter('souqly_tenant_violation_attempts_total'),
+          loginFailures: await counter('souqly_login_failures_total'),
+        },
+        memoryMb: Math.round(process.memoryUsage().rss / 1048576),
+      });
+    }),
+  );
+
+  return r;
+}

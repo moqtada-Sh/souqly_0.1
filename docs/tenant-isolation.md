@@ -82,14 +82,18 @@ the same. Login is rate-limited to 10 attempts per 5 minutes per IP + email. Fai
 `auth_login_failed` with a 12-character sha256 of the email, never the email, password or token.
 
 ## Evidence — the failed attempts
-`npm run proof:isolation` starts the app in-process, logs in five actors and runs 13 cases. It prints the table
+`npm run proof:isolation` starts the app in-process, logs in five actors and runs 18 cases. It prints the table
 and writes `evidence/tenant-isolation/<timestamp>/` with:
 - `report.md`: the table below, with request ids.
 - `requests.json`: method, path, status and ms for each request; no tokens.
 - `tenant-violations.log`: the captured `tenant_violation_attempt` log lines.
 
-The script exits with code 1 if any case fails. **Writes only ever target the demo store**: the single write
-attempt (case 3) is a real-store merchant trying to change a demo product, and its price is re-read afterwards.
+The script exits with code 1 if any case fails. **Writes only ever target the demo store**:
+- the write attempts are a real-store merchant (B) trying to change a demo product's price (case 3), its stock
+  (case 11), and the status of a demo order (case 12);
+- each target is re-read afterwards to show it did not change;
+- the demo order for case 12 is created through the real checkout and removed at the end, together with
+  anything else written to the demo store during the run.
 
 The actors are:
 - **A** — merchant of the demo store (201).
@@ -98,7 +102,7 @@ The actors are:
 - **D** — a real customer of store 1.
 - **ADM** — the platform admin.
 
-Latest run: `evidence/tenant-isolation/2026-12-17T23-12-32/` — **13/13 PASS, 6 violation lines**.
+Latest run: `evidence/tenant-isolation/2026-12-18T13-59-14/` — **18/18 PASS, 8 violation lines** (previous: `2026-12-17T23-12-32/`, 13/13, before B6).
 
 | # | actor | attempt | expected | actual | violation log |
 |---|---|---|---|---|---|
@@ -113,6 +117,11 @@ Latest run: `evidence/tenant-isolation/2026-12-17T23-12-32/` — **13/13 PASS, 6
 | 8a/b/c | — | forged tokens claiming store 2: wrong secret / `alg: none` / expired | 401 | 401 TOKEN_INVALID / TOKEN_INVALID / TOKEN_EXPIRED | — |
 | 9 | ADM | GET merchant endpoint | 403 | 403 FORBIDDEN_ROLE | — |
 | 10 | none | GET merchant endpoint without token | 401 | 401 TOKEN_MISSING | — |
+| 11 | B | PATCH stock (delta −5) of a demo-store product | 404 + log, stock unchanged | 404 NOT_FOUND; stock 100 → 100 | yes (cross_store, product 60002, store 201) |
+| 12 | B | PATCH status of a demo-store order to `refunded` | 404 + log, status unchanged | 404 NOT_FOUND; status paid → paid | yes (cross_store, order 6000057, store 201) |
+| 13 | A | GET `/merchant/customers` | 200, own store only | 200; 5 rows, all in store 201 | no |
+| 14 | C | customer GET merchant dashboard | 403 | 403 FORBIDDEN_ROLE | — |
+| 15 | A | merchant GET admin endpoint | 403 | 403 FORBIDDEN_ROLE | — |
 
 A violation line looks like this:
 ```json
