@@ -1,0 +1,8 @@
+orders_store_status_created after — merchant_orders_by_status, argument set 1 [1,"paid"]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, customer_id, status, total, created_at FROM orders WHERE store_id = 1 AND status = 'paid' ORDER BY created_at DESC, id DESC LIMIT 50
+
+-> Limit: 50 row(s)  (cost=48002 rows=50) (actual time=0.786..0.806 rows=50 loops=1)
+    -> Filter: (orders.`status` = 'paid')  (cost=48002 rows=142580) (actual time=0.785..0.802 rows=50 loops=1)
+        -> Index lookup on orders using idx_orders_store_status_created (store_id=1, status='paid') (reverse)  (cost=48002 rows=142580) (actual time=0.782..0.792 rows=50 loops=1)
+

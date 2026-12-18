@@ -1,0 +1,56 @@
+{
+  "key": "orders_created",
+  "phase": "after",
+  "index": "idx_orders_created",
+  "ddl": "ALTER TABLE orders ADD INDEX idx_orders_created (created_at, total), ALGORITHM=INPLACE, LOCK=NONE",
+  "measuredAt": "2026-12-18T15:14:54.597Z",
+  "argSets": [
+    [
+      "2026-08-13 00:00:00"
+    ]
+  ],
+  "storage": {
+    "table": "orders",
+    "dataBytes": 737148928,
+    "indexBytes": 887242752,
+    "perIndex": {
+      "error": "ER_TABLEACCESS_DENIED_ERROR"
+    }
+  },
+  "queries": [
+    {
+      "query": "admin_daily_gmv",
+      "set": 1,
+      "args": [
+        "2026-08-13 00:00:00"
+      ],
+      "coldMs": 273.2,
+      "medianMs": 127,
+      "minMs": 124.8,
+      "rowsExamined": 324912,
+      "rowsSent": 31,
+      "noIndexUsed": 0
+    }
+  ],
+  "writes": [
+    {
+      "op": "insert_order",
+      "n": 100,
+      "medianMs": 0.509,
+      "p95Ms": 0.62
+    },
+    {
+      "op": "update_order_status",
+      "n": 100,
+      "medianMs": 0.626,
+      "p95Ms": 0.791
+    },
+    {
+      "op": "update_order_total",
+      "n": 100,
+      "medianMs": 0.617,
+      "p95Ms": 0.767
+    }
+  ],
+  "storageNote": "storage re-read 2026-12-18T15:15:40.485Z after ANALYZE TABLE"
+}

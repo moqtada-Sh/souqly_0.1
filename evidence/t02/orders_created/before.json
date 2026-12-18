@@ -12,7 +12,7 @@
   "storage": {
     "table": "orders",
     "dataBytes": 737148928,
-    "indexBytes": 553254912,
+    "indexBytes": 716570624,
     "perIndex": {
       "error": "ER_TABLEACCESS_DENIED_ERROR"
     }
@@ -51,5 +51,14 @@
       "medianMs": 0.605,
       "p95Ms": 0.701
     }
-  ]
+  ],
+  "storageOriginal": {
+    "table": "orders",
+    "dataBytes": 737148928,
+    "indexBytes": 553254912,
+    "perIndex": {
+      "error": "ER_TABLEACCESS_DENIED_ERROR"
+    }
+  },
+  "storageNote": "storage replaced by the state right before this index (orders_store_status_created/after.json): the original before was read before index 007 was built"
 }

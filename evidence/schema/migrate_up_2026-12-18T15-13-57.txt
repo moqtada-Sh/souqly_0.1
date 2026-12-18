@@ -1,0 +1,7 @@
+# up on shopdb_full as souqly_dba@localhost (MySQL 8.4.13-0ubuntu0.26.04.1) at 2026-12-18T15:13:49.182Z
+
+== 007_idx_orders_store_status_created.sql
+   SET SESSION innodb_tmpdir = '/var/lib/mysql-files'                       0 rows, 118 ms
+   SELECT @@SESSION.innodb_tmpdir AS innodb_tmpdir                          [{"innodb_tmpdir":"/var/lib/mysql-files"}], 100 ms
+   ALTER TABLE orders ADD INDEX idx_orders_store_status_created (store_id   0 rows, 7845 ms
+   recorded 007_idx_orders_store_status_created

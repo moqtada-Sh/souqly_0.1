@@ -1,0 +1,15 @@
+order_items_covering after — dash_top_products, argument set 1 [1,"2026-08-13 23:58:21"]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ oi.product_id, p.title, SUM(oi.quantity) AS units, SUM(oi.line_total) AS revenue FROM orders o JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id WHERE o.store_id = 1 AND o.created_at >= '2026-08-13 23:58:21' GROUP BY oi.product_id, p.title ORDER BY revenue DESC LIMIT 10
+
+-> Limit: 10 row(s)  (actual time=382..382 rows=10 loops=1)
+    -> Sort: revenue DESC, limit input to 10 row(s) per chunk  (actual time=382..382 rows=10 loops=1)
+        -> Table scan on <temporary>  (actual time=381..382 rows=2543 loops=1)
+            -> Aggregate using temporary table  (actual time=381..381 rows=2543 loops=1)
+                -> Nested loop inner join  (cost=274673 rows=185053) (actual time=0.0783..312 rows=90655 loops=1)
+                    -> Nested loop inner join  (cost=80467 rows=185053) (actual time=0.0703..199 rows=90655 loops=1)
+                        -> Filter: ((o.store_id = 1) and (o.created_at >= TIMESTAMP'2026-08-13 23:58:21'))  (cost=15674 rows=77236) (actual time=0.0522..12.9 rows=37665 loops=1)
+                            -> Covering index range scan on o using idx_orders_store_created over (store_id = 1 AND '2026-08-13 23:58:21' <= created_at)  (cost=15674 rows=77236) (actual time=0.05..8.33 rows=37665 loops=1)
+                        -> Index lookup on oi using fk_items_order (order_id=o.id)  (cost=0.599 rows=2.4) (actual time=0.00414..0.0047 rows=2.41 loops=37665)
+                    -> Single-row index lookup on p using PRIMARY (id=oi.product_id)  (cost=0.949 rows=1) (actual time=0.00107..0.0011 rows=1 loops=90655)
+

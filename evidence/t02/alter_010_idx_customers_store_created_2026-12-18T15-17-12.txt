@@ -1,0 +1,13 @@
+2026-12-18T15:17:03.966Z watching ALTER for 010_idx_customers_store_created (consumers events_stages_current, events_stages_history ON for the run)
+2026-12-18T15:17:10.395Z alter table (read PK and internal sort)       23284/48897       47.6 %  statement 1.9 s
+2026-12-18T15:17:10.395Z alter table (merge sort)                      32639/52001       62.8 %  statement 0 s
+2026-12-18T15:17:10.396Z alter table (insert)                          44360/52001       85.3 %  statement 0 s
+2026-12-18T15:17:12.620Z ALTER finished: ALTER TABLE customers ADD INDEX idx_customers_store_created (store_id, created_at), ALGORI
+2026-12-18T15:17:12.621Z stage timeline from the polls (seconds from statement start, ± 2 s):
+2026-12-18T15:17:12.621Z   alter table (read PK and internal sort)     1.9 →    1.9   ≈ 2.0 s
+2026-12-18T15:17:12.621Z   alter table (merge sort)                    1.9 →    1.9   ≈ 2.0 s
+2026-12-18T15:17:12.621Z   alter table (insert)                        1.9 →    1.9   ≈ 2.0 s
+2026-12-18T15:17:12.622Z   last stage seen until 4.1 s (finish detected one poll later)
+2026-12-18T15:17:12.622Z stage durations (events_stages_history of the statement thread; worker-thread stages are not kept):
+2026-12-18T15:17:12.622Z   sum of InnoDB alter stages: 0.0 s (statement total: see evidence/schema/migrate_up_*.txt)
+2026-12-18T15:17:12.926Z consumers restored: events_stages_current=NO, events_stages_history=NO

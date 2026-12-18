@@ -1,0 +1,75 @@
+{
+  "key": "customers_store_created",
+  "phase": "after",
+  "index": "idx_customers_store_created",
+  "ddl": "ALTER TABLE customers ADD INDEX idx_customers_store_created (store_id, created_at), ALGORITHM=INPLACE, LOCK=NONE",
+  "measuredAt": "2026-12-18T15:17:13.824Z",
+  "argSets": [
+    [
+      1
+    ],
+    [
+      12
+    ],
+    [
+      197
+    ]
+  ],
+  "storage": {
+    "table": "customers",
+    "dataBytes": 179011584,
+    "indexBytes": 159989760,
+    "perIndex": {
+      "error": "ER_TABLEACCESS_DENIED_ERROR"
+    }
+  },
+  "queries": [
+    {
+      "query": "merchant_customers",
+      "set": 1,
+      "args": [
+        1
+      ],
+      "coldMs": 9,
+      "medianMs": 1,
+      "minMs": 0.9,
+      "rowsExamined": 50,
+      "rowsSent": 50,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "merchant_customers",
+      "set": 2,
+      "args": [
+        12
+      ],
+      "coldMs": 6.8,
+      "medianMs": 0.9,
+      "minMs": 0.9,
+      "rowsExamined": 50,
+      "rowsSent": 50,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "merchant_customers",
+      "set": 3,
+      "args": [
+        197
+      ],
+      "coldMs": 1.8,
+      "medianMs": 0.8,
+      "minMs": 0.7,
+      "rowsExamined": 50,
+      "rowsSent": 50,
+      "noIndexUsed": 0
+    }
+  ],
+  "writes": [
+    {
+      "op": "insert_customer",
+      "n": 100,
+      "medianMs": 0.446,
+      "p95Ms": 0.56
+    }
+  ]
+}

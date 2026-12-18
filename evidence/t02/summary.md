@@ -25,3 +25,21 @@ Server time in ms (median of warm runs). Per index details: evidence/t02/<key>/s
 | idx_events_store_occurred | dash_funnel #1 | 954.9 | 39.5 | 24.2× | 5277466 → 64681 | 1237.0 |
 | idx_events_store_occurred | dash_funnel #2 | 173.8 | 16.3 | 10.7× | 821682 → 10351 | 1237.0 |
 | idx_events_store_occurred | write insert_event | 0.438 | 0.452 | | | |
+| idx_orders_store_status_created | merchant_orders_by_status #1 | 991.8 | 1.6 | 619.9× | 719360 → 50 | 155.8 |
+| idx_orders_store_status_created | merchant_orders_by_status #2 | 202.4 | 1.8 | 112.4× | 112045 → 50 | 155.8 |
+| idx_orders_store_status_created | merchant_orders_by_status #3 | 6 | 1.1 | 5.5× | 1064 → 50 | 155.8 |
+| idx_orders_store_status_created | write insert_order | 0.511 | 0.504 | | | |
+| idx_orders_store_status_created | write update_order_status | 0.606 | 0.633 | | | |
+| idx_orders_store_status_created | write update_order_total | 0.592 | 0.62 | | | |
+| idx_orders_created | admin_daily_gmv #1 | 924.5 | 127 | 7.3× | 6000031 → 324912 | 162.8 |
+| idx_orders_created | write insert_order | 0.51 | 0.509 | | | |
+| idx_orders_created | write update_order_status | 0.624 | 0.626 | | | |
+| idx_orders_created | write update_order_total | 0.605 | 0.617 | | | |
+| idx_items_order_product | dash_top_products #1 | 363.8 | 347.4 | 1.0× | 218985 → 218985 | 597.0 |
+| idx_items_order_product | dash_top_products #2 | 82.3 | 59.4 | 1.4× | 34209 → 34209 | 597.0 |
+| idx_items_order_product | dash_top_products #3 | 2 | 2.1 | 1.0× | 293 → 293 | 597.0 |
+| idx_items_order_product | write insert_order_item | 0.409 | 0.44 | | | |
+| idx_customers_store_created | merchant_customers #1 | 345.1 | 1 | 345.1× | 180050 → 50 | 37.6 |
+| idx_customers_store_created | merchant_customers #2 | 65.2 | 0.9 | 72.4× | 27908 → 50 | 37.6 |
+| idx_customers_store_created | merchant_customers #3 | 1.5 | 0.8 | 1.9× | 297 → 50 | 37.6 |
+| idx_customers_store_created | write insert_customer | 0.463 | 0.446 | | | |

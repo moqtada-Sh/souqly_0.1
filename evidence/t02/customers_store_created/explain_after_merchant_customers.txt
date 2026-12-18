@@ -1,0 +1,7 @@
+customers_store_created after — merchant_customers, argument set 1 [1]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, email, first_name, last_name, city, created_at FROM customers WHERE store_id = 1 ORDER BY created_at DESC, id DESC LIMIT 50
+
+-> Limit: 50 row(s)  (cost=45912 rows=50) (actual time=0.477..0.498 rows=50 loops=1)
+    -> Index lookup on customers using idx_customers_store_created (store_id=1) (reverse)  (cost=45912 rows=369072) (actual time=0.476..0.49 rows=50 loops=1)
+
