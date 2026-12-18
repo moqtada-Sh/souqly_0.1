@@ -47,8 +47,12 @@ export const RESTOCK = `UPDATE products p JOIN JSON_TABLE(?, '$[*]' COLUMNS (p B
 export const REFUND_PAYMENTS = `UPDATE payments p JOIN orders o ON o.id = p.order_id SET p.status = 'refunded' WHERE p.order_id = ? AND o.store_id = ? AND p.status <> 'failed'`;
 
 // ---------------- dashboard (T01 statements) ----------------
-/** "Now" of a store's data: its newest order (reverse scan of fk_orders_store, one index entry). */
-export const STORE_ANCHOR = `SELECT ${H} created_at FROM orders WHERE store_id = ? ORDER BY id DESC LIMIT 1`;
+/**
+ * "Now" of a store's data: its newest order time (NULL without orders). Answered from the end of
+ * idx_orders_store_created (store_id, created_at, …) without reading a row (T02); it no longer needs
+ * fk_orders_store, and newest-by-time is what the dashboard window means.
+ */
+export const STORE_ANCHOR = `SELECT ${H} MAX(created_at) AS created_at FROM orders WHERE store_id = ?`;
 export const DASH_KPIS = `SELECT ${H} COUNT(*) AS orders, SUM(total) AS revenue, AVG(total) AS aov FROM orders WHERE store_id = ? AND created_at >= ? AND status NOT IN ('cancelled', 'refunded')`;
 export const DASH_DAILY_SALES = `SELECT ${H} DATE(created_at) AS d, COUNT(*) AS orders, SUM(total) AS revenue FROM orders WHERE store_id = ? AND created_at >= ? GROUP BY d ORDER BY d`;
 export const DASH_TOP_PRODUCTS = `SELECT ${H} oi.product_id, p.title, SUM(oi.quantity) AS units, SUM(oi.line_total) AS revenue FROM orders o JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id WHERE o.store_id = ? AND o.created_at >= ? GROUP BY oi.product_id, p.title ORDER BY revenue DESC LIMIT 10`;

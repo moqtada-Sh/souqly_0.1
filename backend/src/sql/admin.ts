@@ -10,5 +10,5 @@ export const ADMIN_STORES = `SELECT ${H} s.id, s.name, s.slug, s.currency, s.ten
 /** T01 admin_daily_gmv (full scan of orders until T02: no index on created_at) */
 export const ADMIN_DAILY_GMV = `SELECT ${H} DATE(created_at) AS d, COUNT(*) AS orders, SUM(total) AS gmv FROM orders WHERE created_at >= ? GROUP BY d ORDER BY d`;
 
-/** Newest order of the platform (PK, one row): default end of the report window. */
-export const PLATFORM_ANCHOR = `SELECT ${H} created_at FROM orders ORDER BY id DESC LIMIT 1`;
+/** Newest order time of the platform (end of idx_orders_created, T02): default end of the report window. */
+export const PLATFORM_ANCHOR = `SELECT ${H} MAX(created_at) AS created_at FROM orders`;

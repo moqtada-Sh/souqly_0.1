@@ -1,0 +1,7 @@
+orders_store_number before — order_by_number, argument set 1 [22,858606,"S022-00005491"]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, store_id, status, subtotal, shipping_fee, discount, total, created_at FROM orders WHERE store_id = 22 AND customer_id = 858606 AND order_number = 'S022-00005491'
+
+-> Filter: ((orders.order_number = 'S022-00005491') and (orders.store_id = 22))  (cost=0.755 rows=0.05) (actual time=0.055..0.0605 rows=1 loops=1)
+    -> Index lookup on orders using fk_orders_customer (customer_id=858606)  (cost=0.755 rows=3) (actual time=0.0507..0.0549 rows=3 loops=1)
+

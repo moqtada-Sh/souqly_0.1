@@ -46,9 +46,11 @@ async function main() {
     const [bk] = await q("SELECT COUNT(*) AS n FROM information_schema.processlist WHERE user = 'souqly_backup'");
     if (Number(bk.n) > 0) throw new Error('the backup user is connected (nightly dump running): try again later');
 
+    // drop: true = the migration REMOVES c.index (before: present, after: gone)
     const exists = await indexExists(q, c);
-    if (phase === 'before' && exists) throw new Error(`${c.index} already exists: "before" must run without it`);
-    if (phase === 'after' && !exists) throw new Error(`${c.index} does not exist yet: apply its migration first`);
+    const wantBefore = !!c.drop;
+    if (phase === 'before' && exists !== wantBefore) throw new Error(`${c.index} ${exists ? 'already exists' : 'is missing'}: wrong state for "before"`);
+    if (phase === 'after' && exists === wantBefore) throw new Error(`${c.index}: apply its migration first`);
 
     const dir = ensureDir(path.join(EVIDENCE_DIR, 't02', c.key));
     const beforeFile = path.join(dir, 'before.json');
@@ -69,9 +71,11 @@ async function main() {
 
     // ---- queries ----
     const runs = c.runs || 5;
-    for (const name of c.queries) {
-      const t01 = QUERIES.find((x) => x.name === name);
-      if (!t01) throw new Error(`${name} not in db/t01/queries.js`);
+    for (const qd of c.queries) {
+      // a T01 name (db/t01/queries.js), or { name, sql } for an app statement outside the T01 mix
+      const t01 = typeof qd === 'string' ? QUERIES.find((x) => x.name === qd) : qd;
+      if (!t01) throw new Error(`${qd} not in db/t01/queries.js`);
+      const name = t01.name;
       for (const [i, args] of argSets.entries()) {
         const sql = conn.format(t01.sql, args);
         const timed = [];
@@ -218,7 +222,7 @@ const stat = (op, ms) => ({ op, n: ms.length, medianMs: r3(median(ms)), p95Ms: r
 // ---------------------------------------------------------------- reports
 const mb = (b) => (b / 1048576).toFixed(1);
 function summaryMd(c, b, a) {
-  const lines = [`# T02 — ${c.index} on ${c.table}`, '', `\`${c.ddl}\``, '', `Why: ${c.why}.`, '',
+  const lines = [`# T02 — ${c.drop ? 'DROP ' : ''}${c.index} on ${c.table}`, '', `\`${c.ddl}\``, '', `Why: ${c.why}.`, '',
     `Before: ${b.measuredAt} · after: ${a.measuredAt} · build time: see evidence/schema/migrate_up_*.txt`, '',
     '## Query time (server time, median of warm runs; cold = first run)', '',
     '| query | set (args) | before ms | after ms | speed-up | rows examined before → after | cold before → after |',
@@ -237,7 +241,7 @@ function summaryMd(c, b, a) {
   const newBytes = a.storage.perIndex?.[c.index];
   lines.push('', '## Storage', '', `| | before | after |`, '|---|---|---|',
     `| ${c.table} index_length (MB) | ${mb(b.storage.indexBytes)} | ${mb(a.storage.indexBytes)} |`,
-    `| ${c.index} (MB) | — | ${newBytes ? mb(newBytes) + ' (innodb_index_stats)' : mb(a.storage.indexBytes - b.storage.indexBytes) + ' (index_length after − before)'} |`,
+    `| ${c.drop ? 'change' : c.index} (MB) | — | ${newBytes ? mb(newBytes) + ' (innodb_index_stats)' : mb(a.storage.indexBytes - b.storage.indexBytes) + ' (index_length after − before)'} |`,
     `| ${c.table} data_length (MB) | ${mb(b.storage.dataBytes)} | ${mb(a.storage.dataBytes)} |`, '',
     `Plans: explain_before_*.txt / explain_after_*.txt`, '');
   return lines.join('\n');

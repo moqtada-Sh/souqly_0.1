@@ -19,9 +19,9 @@ async function threeStores(q) {
     'SELECT store_id FROM store_order_seq WHERE store_id <> 201 AND next_seq > 1000 ORDER BY next_seq LIMIT 1');
   return [1, 12, Number(small.store_id)];
 }
-// The dashboards' "now": the store's newest order (same as the app's merchant.STORE_ANCHOR).
+// The dashboards' "now": the store's newest order time (same as the app's merchant.STORE_ANCHOR).
 async function anchor(q, storeId) {
-  const [r] = await q('SELECT created_at FROM orders WHERE store_id = ? ORDER BY id DESC LIMIT 1', [storeId]);
+  const [r] = await q('SELECT MAX(created_at) AS created_at FROM orders WHERE store_id = ?', [storeId]);
   return String(r.created_at);
 }
 async function dashArgs(q, days) {
@@ -119,6 +119,52 @@ module.exports = [
     queries: ['merchant_customers'],
     args: async (q) => (await threeStores(q)).map((s) => [s]),
     write: { table: 'customers', ops: ['insert_customer'] },
+  },
+  // ---- after the seven: integrity key and redundant indexes (18 Dec) ----
+  {
+    key: 'orders_store_number',
+    table: 'orders',
+    index: 'uq_orders_store_number',
+    ddl: 'ALTER TABLE orders ADD UNIQUE INDEX uq_orders_store_number (store_id, order_number), ALGORITHM=INPLACE, LOCK=NONE',
+    why: 'integrity: an order number is unique inside its store (T03 rule 2); duplicate check 18 Dec = 0',
+    queries: ['order_by_number'],
+    // three real orders found by primary-key probes (store, customer, number)
+    args: async (q) => {
+      const [r] = await q('SELECT MIN(id) AS lo, MAX(id) AS hi FROM orders');
+      const out = [];
+      for (const f of [0.1, 0.5, 0.9]) {
+        const id = Math.floor(Number(r.lo) + f * (Number(r.hi) - Number(r.lo)));
+        const [o] = await q('SELECT store_id, customer_id, order_number FROM orders WHERE id >= ? ORDER BY id LIMIT 1', [id]);
+        out.push([Number(o.store_id), Number(o.customer_id), String(o.order_number)]);
+      }
+      return out;
+    },
+    write: ORDERS_WRITE,
+  },
+  {
+    key: 'orders_store_newest',
+    table: 'orders',
+    index: 'idx_orders_store_newest',
+    ddl: 'ALTER TABLE orders DROP INDEX fk_orders_store, ADD INDEX idx_orders_store_newest (store_id, created_at), ALGORITHM=INPLACE, LOCK=NONE',
+    why: 'replace fk_orders_store (store_id): the FK stays covered, and GET /merchant/orders without status gets (store_id, created_at, id) order for ORDER BY created_at DESC, id DESC',
+    queries: [{
+      name: 'merchant.MERCHANT_ORDERS',
+      sql: 'SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, customer_id, status, total, created_at FROM orders WHERE store_id = ? ORDER BY created_at DESC, id DESC LIMIT 50',
+    }],
+    runs: 3,
+    args: async (q) => (await threeStores(q)).map((s) => [s]),
+    write: ORDERS_WRITE,
+  },
+  {
+    key: 'drop_fk_items_order',
+    table: 'order_items',
+    index: 'fk_items_order',
+    drop: true,
+    ddl: 'ALTER TABLE order_items DROP INDEX fk_items_order, ALGORITHM=INPLACE, LOCK=NONE',
+    why: 'redundant: idx_items_order_product starts with order_id, so it keeps serving the FK and becomes the only order_id index (covering for top products)',
+    queries: ['dash_top_products'],
+    args: (q) => dashArgs(q, 30),
+    write: { table: 'order_items', ops: ['insert_order_item'] },
   },
   // products FULLTEXT (rank 9) needs the statement rewritten to MATCH … AGAINST (D3): added when that rewrite
   // is ready. UNIQUE orders (store_id, order_number) is an integrity key: added after a duplicate check.
