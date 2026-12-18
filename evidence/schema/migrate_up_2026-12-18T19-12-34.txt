@@ -1,0 +1,7 @@
+# up on shopdb_full as souqly_dba@localhost (MySQL 8.4.13-0ubuntu0.26.04.1) at 2026-12-18T19:10:30.402Z
+
+== 016_events_p_indexes.sql
+   SET SESSION innodb_tmpdir = '/var/lib/mysql-files'                       0 rows, 98 ms
+   SELECT @@SESSION.innodb_tmpdir AS innodb_tmpdir                          [{"innodb_tmpdir":"/var/lib/mysql-files"}], 101 ms
+   ALTER TABLE events_p                                                     0 rows, 123183 ms
+   recorded 016_events_p_indexes

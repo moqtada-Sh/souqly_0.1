@@ -1,0 +1,11 @@
+# T06 — server disk space AFTER the events → events_p copy (before the 016 index build)
+# Taken by the operator on db102-souqly (2026-12-18 21:07 local / 19:07 UTC).
+$ df -h /var/lib/mysql /backup /tmp
+Filesystem  Size  Used  Avail  Use%  Mounted on
+/dev/sda1   150G  39G   105G   28%   /      (/var/lib/mysql)
+/dev/sda1   150G  39G   105G   28%   /      (/backup)
+tmpfs       3.8G  12K   3.8G   1%    /tmp
+
+# Before: 29G used / 116G avail → after: 39G used / 105G avail = −11G, as estimated:
+#   events_p tablespaces +4.4 GB, binary logs +3.2 GB (11008 − 7781 MB), the same binlogs copied to /backup/binlog +3.2 GB
+# MySQL's view (copy log): events.ibd 7364 MB · events_p 4516 MB · binary logs 217 files 11008 MB

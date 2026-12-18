@@ -1,0 +1,172 @@
+2026-12-18T19:10:26.506Z watching ALTER for 016_events_p_indexes (consumers events_stages_current, events_stages_history ON for the run)
+2026-12-18T19:10:31.070Z alter table (read PK and internal sort)         120/30073        0.4 %  statement 0.2 s
+2026-12-18T19:10:33.183Z alter table (read PK and internal sort)       34382/34382      100.0 %  statement 2.3 s
+2026-12-18T19:10:33.183Z alter table (merge sort)                      48966/48966      100.0 %  statement 0 s
+2026-12-18T19:10:33.183Z alter table (insert)                          54300/54300      100.0 %  statement 0 s
+2026-12-18T19:10:33.183Z alter table (insert)                          57622/57622      100.0 %  statement 0 s
+2026-12-18T19:10:35.285Z alter table (read PK and internal sort)       29214/32818       89.0 %  statement 4.4 s
+2026-12-18T19:10:35.285Z alter table (merge sort)                      36321/36321      100.0 %  statement 0 s
+2026-12-18T19:10:37.395Z alter table (read PK and internal sort)       29214/32818       89.0 %  statement 6.5 s
+2026-12-18T19:10:37.395Z alter table (insert)                          49101/49101      100.0 %  statement 0 s
+2026-12-18T19:10:37.395Z alter table (insert)                          51338/51338      100.0 %  statement 0 s
+2026-12-18T19:10:39.504Z alter table (insert)                          47653/47653      100.0 %  statement 8.6 s
+2026-12-18T19:10:39.504Z alter table (merge sort)                      46072/46072      100.0 %  statement 0 s
+2026-12-18T19:10:39.504Z alter table (insert)                          46352/46352      100.0 %  statement 0 s
+2026-12-18T19:10:41.609Z alter table (insert)                          55935/55935      100.0 %  statement 10.7 s
+2026-12-18T19:10:41.610Z alter table (merge sort)                      46072/46072      100.0 %  statement 0 s
+2026-12-18T19:10:41.610Z alter table (insert)                          55622/55622      100.0 %  statement 0 s
+2026-12-18T19:10:43.719Z alter table (read PK and internal sort)       39548/44424       89.0 %  statement 12.8 s
+2026-12-18T19:10:43.719Z alter table (merge sort)                      51247/51247      100.0 %  statement 0 s
+2026-12-18T19:10:45.829Z alter table (insert)                          66589/66589      100.0 %  statement 14.9 s
+2026-12-18T19:10:45.829Z alter table (merge sort)                      56663/56663      100.0 %  statement 0 s
+2026-12-18T19:10:45.829Z alter table (insert)                          64589/64589      100.0 %  statement 0 s
+2026-12-18T19:10:47.937Z alter table (merge sort)                      38125/41277       92.4 %  statement 17 s
+2026-12-18T19:10:47.937Z alter table (merge sort)                      39187/41277       94.9 %  statement 0 s
+2026-12-18T19:10:50.052Z alter table (merge sort)                      44762/44762      100.0 %  statement 19.1 s
+2026-12-18T19:10:50.053Z alter table (insert)                          54092/54092      100.0 %  statement 0 s
+2026-12-18T19:10:50.053Z alter table (insert)                          54943/54943      100.0 %  statement 0 s
+2026-12-18T19:10:52.169Z alter table (read PK and internal sort)       33248/33732       98.6 %  statement 21.3 s
+2026-12-18T19:10:52.169Z alter table (merge sort)                      39410/39410      100.0 %  statement 0 s
+2026-12-18T19:10:54.277Z alter table (insert)                          55616/55616      100.0 %  statement 23.4 s
+2026-12-18T19:10:54.277Z alter table (merge sort)                      47686/47686      100.0 %  statement 0 s
+2026-12-18T19:10:54.277Z alter table (insert)                          56012/56012      100.0 %  statement 0 s
+2026-12-18T19:10:56.401Z alter table (merge sort)                      49994/49994      100.0 %  statement 25.5 s
+2026-12-18T19:10:56.402Z alter table (merge sort)                      43220/45891       94.2 %  statement 0 s
+2026-12-18T19:10:58.516Z alter table (insert)                          60271/60271      100.0 %  statement 27.6 s
+2026-12-18T19:10:58.516Z alter table (insert)                          59710/59710      100.0 %  statement 0 s
+2026-12-18T19:11:00.625Z alter table (merge sort)                      50669/50669      100.0 %  statement 29.7 s
+2026-12-18T19:11:00.625Z alter table (merge sort)                      42436/46402       91.5 %  statement 0 s
+2026-12-18T19:11:02.732Z alter table (insert)                          61356/61356      100.0 %  statement 31.8 s
+2026-12-18T19:11:02.732Z alter table (insert)                          62046/62046      100.0 %  statement 0 s
+2026-12-18T19:11:04.847Z alter table (read PK and internal sort)       38244/42957       89.0 %  statement 33.9 s
+2026-12-18T19:11:04.848Z alter table (merge sort)                      38244/42957       89.0 %  statement 0 s
+2026-12-18T19:11:04.848Z alter table (merge sort)                      39098/43017       90.9 %  statement 0 s
+2026-12-18T19:11:06.959Z alter table (insert)                          56168/56168      100.0 %  statement 36 s
+2026-12-18T19:11:06.959Z alter table (merge sort)                      46253/46253      100.0 %  statement 0 s
+2026-12-18T19:11:06.959Z alter table (insert)                          55850/55850      100.0 %  statement 0 s
+2026-12-18T19:11:09.074Z alter table (read PK and internal sort)       38184/42889       89.0 %  statement 38.2 s
+2026-12-18T19:11:09.074Z alter table (merge sort)                      38378/42949       89.4 %  statement 0 s
+2026-12-18T19:11:09.074Z alter table (merge sort)                      39076/42949       91.0 %  statement 0 s
+2026-12-18T19:11:11.189Z alter table (insert)                          64183/64183      100.0 %  statement 40.3 s
+2026-12-18T19:11:11.189Z alter table (insert)                          59981/59981      100.0 %  statement 0 s
+2026-12-18T19:11:11.189Z alter table (merge sort)                      46496/46496      100.0 %  statement 0 s
+2026-12-18T19:11:13.300Z alter table (read PK and internal sort)       30644/45558       67.3 %  statement 42.4 s
+2026-12-18T19:11:15.411Z alter table (merge sort)                      50834/50834      100.0 %  statement 44.5 s
+2026-12-18T19:11:15.411Z alter table (insert)                          61297/61297      100.0 %  statement 0 s
+2026-12-18T19:11:15.411Z alter table (insert)                          61361/61361      100.0 %  statement 0 s
+2026-12-18T19:11:17.531Z alter table (merge sort)                      50834/50834      100.0 %  statement 46.6 s
+2026-12-18T19:11:17.532Z alter table (insert)                          61297/61297      100.0 %  statement 0 s
+2026-12-18T19:11:17.532Z alter table (insert)                          61361/61361      100.0 %  statement 0 s
+2026-12-18T19:11:19.756Z alter table (insert)                          60535/60535      100.0 %  statement 48.7 s
+2026-12-18T19:11:19.756Z alter table (merge sort)                      55134/55134      100.0 %  statement 0 s
+2026-12-18T19:11:19.757Z alter table (insert)                          65768/65768      100.0 %  statement 0 s
+2026-12-18T19:11:21.870Z alter table (insert)                          66601/66601      100.0 %  statement 51 s
+2026-12-18T19:11:21.871Z alter table (merge sort)                      55134/55134      100.0 %  statement 0 s
+2026-12-18T19:11:21.871Z alter table (insert)                          67470/67470      100.0 %  statement 0 s
+2026-12-18T19:11:23.976Z alter table (read PK and internal sort)       44208/47047       94.0 %  statement 53.1 s
+2026-12-18T19:11:23.976Z alter table (merge sort)                      53465/53465      100.0 %  statement 0 s
+2026-12-18T19:11:23.976Z alter table (insert)                          59086/59086      100.0 %  statement 0 s
+2026-12-18T19:11:23.976Z alter table (insert)                          60135/60135      100.0 %  statement 0 s
+2026-12-18T19:11:26.092Z alter table (read PK and internal sort)       44208/47047       94.0 %  statement 55.2 s
+2026-12-18T19:11:26.092Z alter table (merge sort)                      53465/53465      100.0 %  statement 0 s
+2026-12-18T19:11:26.092Z alter table (insert)                          66163/66163      100.0 %  statement 0 s
+2026-12-18T19:11:26.093Z alter table (insert)                          67576/67576      100.0 %  statement 0 s
+2026-12-18T19:11:28.209Z alter table (read PK and internal sort)       49918/50260       99.3 %  statement 57.3 s
+2026-12-18T19:11:28.210Z alter table (merge sort)                      50904/55504       91.7 %  statement 0 s
+2026-12-18T19:11:28.210Z alter table (merge sort)                      61299/61299      100.0 %  statement 0 s
+2026-12-18T19:11:30.318Z alter table (read PK and internal sort)       49918/50260       99.3 %  statement 59.4 s
+2026-12-18T19:11:30.318Z alter table (merge sort)                      60356/60356      100.0 %  statement 0 s
+2026-12-18T19:11:30.318Z alter table (insert)                          73853/73853      100.0 %  statement 0 s
+2026-12-18T19:11:30.318Z alter table (insert)                          72910/72910      100.0 %  statement 0 s
+2026-12-18T19:11:32.441Z alter table (read PK and internal sort)       49918/50260       99.3 %  statement 61.5 s
+2026-12-18T19:11:32.441Z alter table (merge sort)                      60356/60356      100.0 %  statement 0 s
+2026-12-18T19:11:32.441Z alter table (insert)                          73853/73853      100.0 %  statement 0 s
+2026-12-18T19:11:32.441Z alter table (insert)                          72910/72910      100.0 %  statement 0 s
+2026-12-18T19:11:34.602Z alter table (read PK and internal sort)       59232/66532       89.0 %  statement 63.6 s
+2026-12-18T19:11:34.602Z alter table (merge sort)                      79089/79089      100.0 %  statement 0 s
+2026-12-18T19:11:36.762Z alter table (read PK and internal sort)       59232/66532       89.0 %  statement 65.8 s
+2026-12-18T19:11:36.763Z alter table (insert)                         100090/100090     100.0 %  statement 0 s
+2026-12-18T19:11:36.763Z alter table (insert)                         101491/101491     100.0 %  statement 0 s
+2026-12-18T19:11:38.903Z alter table (read PK and internal sort)        8950/67261       13.3 %  statement 68 s
+2026-12-18T19:11:41.016Z alter table (merge sort)                      72401/72401      100.0 %  statement 70.1 s
+2026-12-18T19:11:41.016Z alter table (merge sort)                      73574/73574      100.0 %  statement 0 s
+2026-12-18T19:11:41.017Z alter table (insert)                          73606/73606      100.0 %  statement 0 s
+2026-12-18T19:11:43.125Z alter table (merge sort)                      72401/72401      100.0 %  statement 72.2 s
+2026-12-18T19:11:43.125Z alter table (insert)                          88686/88686      100.0 %  statement 0 s
+2026-12-18T19:11:43.125Z alter table (insert)                          87435/87435      100.0 %  statement 0 s
+2026-12-18T19:11:45.245Z alter table (merge sort)                      72401/72401      100.0 %  statement 74.3 s
+2026-12-18T19:11:45.245Z alter table (insert)                          88686/88686      100.0 %  statement 0 s
+2026-12-18T19:11:45.245Z alter table (insert)                          87435/87435      100.0 %  statement 0 s
+2026-12-18T19:11:47.364Z alter table (read PK and internal sort)       49336/55417       89.0 %  statement 76.4 s
+2026-12-18T19:11:47.364Z alter table (merge sort)                      56588/56588      100.0 %  statement 0 s
+2026-12-18T19:11:47.364Z alter table (merge sort)                      60521/60521      100.0 %  statement 0 s
+2026-12-18T19:11:49.552Z alter table (read PK and internal sort)       49336/55417       89.0 %  statement 78.6 s
+2026-12-18T19:11:49.553Z alter table (merge sort)                      59657/59657      100.0 %  statement 0 s
+2026-12-18T19:11:49.553Z alter table (insert)                          72037/72037      100.0 %  statement 0 s
+2026-12-18T19:11:49.553Z alter table (insert)                          72971/72971      100.0 %  statement 0 s
+2026-12-18T19:11:51.661Z alter table (read PK and internal sort)       49706/51111       97.3 %  statement 80.7 s
+2026-12-18T19:11:53.770Z alter table (read PK and internal sort)       51430/51430      100.0 %  statement 82.9 s
+2026-12-18T19:11:53.770Z alter table (merge sort)                      73928/73928      100.0 %  statement 0 s
+2026-12-18T19:11:53.770Z alter table (insert)                          86877/86877      100.0 %  statement 0 s
+2026-12-18T19:11:53.770Z alter table (insert)                          85691/85691      100.0 %  statement 0 s
+2026-12-18T19:11:55.904Z alter table (read PK and internal sort)       19422/65205       29.8 %  statement 85 s
+2026-12-18T19:11:58.011Z alter table (insert)                          87106/87106      100.0 %  statement 87.1 s
+2026-12-18T19:11:58.011Z alter table (merge sort)                      83255/83255      100.0 %  statement 0 s
+2026-12-18T19:11:58.011Z alter table (insert)                          90194/90194      100.0 %  statement 0 s
+2026-12-18T19:12:00.128Z alter table (insert)                          94127/94127      100.0 %  statement 89.2 s
+2026-12-18T19:12:00.128Z alter table (merge sort)                      83255/83255      100.0 %  statement 0 s
+2026-12-18T19:12:00.128Z alter table (insert)                          97818/97818      100.0 %  statement 0 s
+2026-12-18T19:12:02.235Z alter table (read PK and internal sort)       53024/57730       91.8 %  statement 91.3 s
+2026-12-18T19:12:02.235Z alter table (merge sort)                      53152/59438       89.4 %  statement 0 s
+2026-12-18T19:12:02.235Z alter table (merge sort)                      53024/57730       91.8 %  statement 0 s
+2026-12-18T19:12:04.347Z alter table (read PK and internal sort)       53024/57730       91.8 %  statement 93.4 s
+2026-12-18T19:12:04.347Z alter table (insert)                          82001/82001      100.0 %  statement 0 s
+2026-12-18T19:12:04.347Z alter table (insert)                          79868/79868      100.0 %  statement 0 s
+2026-12-18T19:12:06.460Z alter table (read PK and internal sort)       53024/57730       91.8 %  statement 95.5 s
+2026-12-18T19:12:06.460Z alter table (insert)                          82001/82001      100.0 %  statement 0 s
+2026-12-18T19:12:06.460Z alter table (insert)                          80457/80457      100.0 %  statement 0 s
+2026-12-18T19:12:08.573Z alter table (insert)                          87011/87011      100.0 %  statement 97.7 s
+2026-12-18T19:12:08.574Z alter table (merge sort)                      84526/84526      100.0 %  statement 0 s
+2026-12-18T19:12:08.574Z alter table (insert)                          86056/86056      100.0 %  statement 0 s
+2026-12-18T19:12:10.692Z alter table (insert)                          99389/99389      100.0 %  statement 99.8 s
+2026-12-18T19:12:10.692Z alter table (merge sort)                      84526/84526      100.0 %  statement 0 s
+2026-12-18T19:12:10.692Z alter table (insert)                          97475/97475      100.0 %  statement 0 s
+2026-12-18T19:12:12.801Z alter table (read PK and internal sort)       16572/59868       27.7 %  statement 101.9 s
+2026-12-18T19:12:14.904Z alter table (insert)                          76316/76316      100.0 %  statement 104 s
+2026-12-18T19:12:14.904Z alter table (merge sort)                      68716/68716      100.0 %  statement 0 s
+2026-12-18T19:12:14.904Z alter table (merge sort)                      69641/69641      100.0 %  statement 0 s
+2026-12-18T19:12:14.904Z alter table (insert)                          77746/77746      100.0 %  statement 0 s
+2026-12-18T19:12:17.007Z alter table (insert)                          82978/82978      100.0 %  statement 106.1 s
+2026-12-18T19:12:17.007Z alter table (merge sort)                      68716/68716      100.0 %  statement 0 s
+2026-12-18T19:12:17.007Z alter table (merge sort)                      69641/69641      100.0 %  statement 0 s
+2026-12-18T19:12:17.007Z alter table (insert)                          83903/83903      100.0 %  statement 0 s
+2026-12-18T19:12:19.112Z alter table (read PK and internal sort)       63416/63576       99.7 %  statement 108.2 s
+2026-12-18T19:12:19.112Z alter table (merge sort)                      76084/76084      100.0 %  statement 0 s
+2026-12-18T19:12:19.112Z alter table (merge sort)                      64122/70480       91.0 %  statement 0 s
+2026-12-18T19:12:21.222Z alter table (read PK and internal sort)       63416/63576       99.7 %  statement 110.3 s
+2026-12-18T19:12:21.222Z alter table (insert)                          98741/98741      100.0 %  statement 0 s
+2026-12-18T19:12:21.222Z alter table (insert)                          96933/96933      100.0 %  statement 0 s
+2026-12-18T19:12:23.336Z alter table (read PK and internal sort)       63416/63576       99.7 %  statement 112.4 s
+2026-12-18T19:12:23.336Z alter table (insert)                          98741/98741      100.0 %  statement 0 s
+2026-12-18T19:12:23.336Z alter table (insert)                          96933/96933      100.0 %  statement 0 s
+2026-12-18T19:12:25.451Z alter table (read PK and internal sort)       58208/65385       89.0 %  statement 114.5 s
+2026-12-18T19:12:25.452Z alter table (insert)                          83712/83712      100.0 %  statement 0 s
+2026-12-18T19:12:27.564Z alter table (insert)                         100997/100997     100.0 %  statement 116.6 s
+2026-12-18T19:12:27.565Z alter table (insert)                          98107/98107      100.0 %  statement 0 s
+2026-12-18T19:12:29.694Z alter table (read PK and internal sort)        1620/25812        6.3 %  statement 118.8 s
+2026-12-18T19:12:31.813Z alter table (insert)                          39487/39487      100.0 %  statement 0 s
+2026-12-18T19:12:31.813Z alter table (merge sort)                      32759/32759      100.0 %  statement 0 s
+2026-12-18T19:12:31.814Z alter table (insert)                          39231/39231      100.0 %  statement 0 s
+2026-12-18T19:12:31.814Z alter table (read PK and internal sort)       26804/26804      100.0 %  statement 120.9 s
+2026-12-18T19:12:33.925Z alter table (end)                               384/384        100.0 %  statement 123 s
+2026-12-18T19:12:36.133Z ALTER finished: ALTER TABLE events_p
+  ADD INDEX idx_events_store_customer (store_id, customer_id, event_t
+2026-12-18T19:12:36.133Z stage timeline from the polls (seconds from statement start, ± 2 s):
+2026-12-18T19:12:36.133Z   alter table (read PK and internal sort)     0.2 →  120.9   ≈ 122.7 s
+2026-12-18T19:12:36.133Z   alter table (merge sort)                    2.3 →  120.9   ≈ 120.6 s
+2026-12-18T19:12:36.133Z   alter table (insert)                        2.3 →  120.9   ≈ 120.6 s
+2026-12-18T19:12:36.133Z   alter table (end)                         123.1 →  123.1   ≈ 2.0 s
+2026-12-18T19:12:36.133Z   last stage seen until 125.3 s (finish detected one poll later)
+2026-12-18T19:12:36.133Z stage durations (events_stages_history of the statement thread; worker-thread stages are not kept):
+2026-12-18T19:12:36.133Z   sum of InnoDB alter stages: 0.0 s (statement total: see evidence/schema/migrate_up_*.txt)
+2026-12-18T19:12:36.446Z consumers restored: events_stages_current=NO, events_stages_history=NO

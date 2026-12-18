@@ -1,0 +1,16 @@
+# privileges/003 — TIME-BOXED FILE grant for the T06 index build (migration 016), decision D4
+# Files: repo db/schema/privileges/003_dba_file_for_ddl_tmpdir{,.rollback}.sql
+#        server copy (what the operator runs as root): ~/souqly-ops/privileges/
+
+Why: migration 016 builds two secondary indexes on events_p (44M rows, ~3 GB of index). The sort files do not
+fit the /tmp tmpfs (3.8 GB RAM), so the DDL session sets innodb_tmpdir=/var/lib/mysql-files (on /dev/sda1,
+= @@secure_file_priv), which requires FILE. FILE is granted only for the duration of the build.
+
+Timeline (UTC):
+  19:09        GRANT  (operator, root):  sudo mysql < ~/souqly-ops/privileges/003_dba_file_for_ddl_tmpdir.sql
+               SHOW GRANTS -> GRANT RELOAD, PROCESS, FILE, REPLICATION CLIENT ON *.* TO `souqly_dba`@`localhost`
+  19:10:30     016 started: SET SESSION innodb_tmpdir = '/var/lib/mysql-files'; SELECT -> /var/lib/mysql-files
+  19:12:34     016 done: ALTER TABLE events_p ADD INDEX ×2, INPLACE / LOCK=NONE, 123.2 s
+               (evidence/schema/migrate_up_2026-12-18T19-12-34.txt, evidence/t02/alter_016_events_p_indexes_*.txt)
+  REVOKE (operator, root): sudo mysql < ~/souqly-ops/privileges/003_dba_file_for_ddl_tmpdir.rollback.sql
+               -> time and check appended below

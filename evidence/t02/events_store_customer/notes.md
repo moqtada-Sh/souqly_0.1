@@ -4,8 +4,8 @@
 - **Sort files:** `/tmp` on the server is a 3.8 GB tmpfs (RAM), so the migration ran
   `SET SESSION innodb_tmpdir = '/var/lib/mysql-files'` first. That path is on /dev/sda1 (120 GB free) and equals @@secure_file_priv. The value
   was checked in the same session (`SELECT @@SESSION.innodb_tmpdir` → `/var/lib/mysql-files`, in the migration log);
-  the global value stayed NULL. Setting it needs FILE: `db/schema/privileges/003` is a temporary grant, **to revoke after the last
-  T02 build**.
+  the global value stayed NULL. Setting it needs FILE: `db/schema/privileges/003` (run by the operator as root from the server copy
+  `~/souqly-ops/privileges/`) is a temporary grant, **to revoke after the last T02 build** (revoked 18 Dec ~15:45 UTC).
 - **Build: 64.8 s** on 44M rows / 4.1 GB (`evidence/schema/migrate_up_2026-12-18T15-05-59.txt`). The estimate was 3–8 min.
 - **Progress (`stage/innodb/alter%`, `alter_005_*.txt`, polls every 5 s).**
   - InnoDB keeps one WORK_ESTIMATED of about 1.23M pages for the whole build. The stages ran on the 4 DDL worker threads.
