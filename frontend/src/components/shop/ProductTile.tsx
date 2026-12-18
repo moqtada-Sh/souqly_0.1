@@ -92,7 +92,7 @@ export function ProductTile({ product, store, showStore = true, ratio = 'square'
             {product.title}
           </Link>
         </h3>
-        {showStore && <p className="truncate text-sm text-muted-foreground"><bdi>{store.name}</bdi></p>}
+        {showStore && <p className="text-sm text-muted-foreground"><bdi dir="auto" className="bidi-trunc">{store.name}</bdi></p>}
         <p className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <Money amount={product.price} currency={store.currency} className="text-xl" amountClassName="price-mark" />
           {left === undefined ? null : left <= 0 ? (

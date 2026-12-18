@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import type { CheckoutResult } from '@/api/checkout';
 import { meKeys, myOrder } from '@/api/me';
+import { AttemptLog, type Attempt } from '@/components/shop/AttemptLog';
 import { Items, Payments, StatusBadge, Totals } from '@/components/orders/OrderBits';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -28,7 +29,7 @@ export function Component() {
   const { orderNumber = '' } = useParams();
   useTitle(t('pages.success'));
   const hud = useHud();
-  const state = useLocation().state as { result?: CheckoutResult; key?: string } | null;
+  const state = useLocation().state as { result?: CheckoutResult; key?: string; attempts?: Attempt[] } | null;
   const fromState = state?.result?.order.order_number === orderNumber ? state.result : undefined;
   const q = useQuery({ queryKey: meKeys.order(orderNumber), queryFn: ({ signal }) => myOrder(orderNumber, signal), enabled: !fromState, staleTime: 0 });
   const meQ = useMe();
@@ -59,9 +60,12 @@ export function Component() {
         )}
       </section>
       {hud && fromState && (
-        <p className="mt-4 rounded-control border border-dashed px-4 py-3 text-sm text-muted-foreground">
-          {t('success.replayed', { value: fromState.replayed ? 'true' : 'false' })} · <code className="font-mono text-xs" dir="ltr">{state?.key}</code>
-        </p>
+        <div className="mt-4 flex flex-col gap-3 rounded-control border border-dashed px-4 py-3 text-sm" data-demo="success">
+          <p className="text-muted-foreground">
+            {t('success.replayed', { value: fromState.replayed ? 'true' : 'false' })} · <code className="font-mono text-xs" dir="ltr">{state?.key}</code>
+          </p>
+          <AttemptLog attempts={state?.attempts ?? []} />
+        </div>
       )}
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Button asChild><Link to={`/account/orders/${encodeURIComponent(orderNumber)}`}>{t('success.track')}</Link></Button>

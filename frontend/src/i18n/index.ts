@@ -16,9 +16,10 @@ void i18n.use(initReactI18next).init({
   partialBundledLanguages: true,
 });
 
-type Area = 'merchant';
+type Area = 'merchant' | 'admin';
 const AREAS: Record<Area, Record<Locale, () => Promise<{ default: object }>>> = {
   merchant: { en: () => import('./areas/merchant.en.json'), ar: () => import('./areas/merchant.ar.json') },
+  admin: { en: () => import('./areas/admin.en.json'), ar: () => import('./areas/admin.ar.json') },
 };
 const areasLoaded = new Set<Area>();
 const areaBundles = new Map<string, Promise<void>>();

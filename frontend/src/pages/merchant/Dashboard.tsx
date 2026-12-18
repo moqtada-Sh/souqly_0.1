@@ -13,11 +13,12 @@ import { toast } from 'sonner';
 import { adjustStock, dashboard, funnel, merchantKeys } from '@/api/merchant';
 import type { Dashboard, Provider } from '@/api/types';
 import { MerchantPage } from '@/components/merchant/MerchantPage';
+import { Kpi } from '@/components/merchant/Kpi';
+import { TableView } from '@/components/merchant/TableView';
 import { MsBadge } from '@/components/merchant/Pager';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMe } from '@/hooks/useCart';
-import { useCountUp } from '@/hooks/useCountUp';
 import { useLocale } from '@/hooks/useStores';
 import { useTitle } from '@/hooks/useTitle';
 import { errorMessage } from '@/lib/errors';
@@ -27,16 +28,21 @@ import { ErrorView, kindOf } from '@/pages/errors/ErrorView';
 
 const DailySalesChart = lazy(() => import('@/components/merchant/DailySalesChart'));
 const PROVIDERS: Provider[] = ['card', 'paypal', 'wallet', 'cod', 'bank_transfer'];
-const FUNNEL = ['page_view', 'product_view', 'add_to_cart', 'checkout_started', 'order_placed'] as const;
+// The funnel starts at product views: page views are not a step (a visit can open many products), so they are shown
+// as a number above the funnel, not as its first bar (product views were 265% of page views).
+const FUNNEL = ['product_view', 'add_to_cart', 'checkout_started', 'order_placed'] as const;
 
 const num = (v: number | string | null | undefined) => (v === null || v === undefined ? 0 : Number(v));
 const compact = (n: number, l: Locale) => formatNumber(n, l, { notation: 'compact', maximumFractionDigits: 1 });
 
-function Card({ title, ms, children, className, action, block }: { title: string; ms?: number; children: ReactNode; className?: string; action?: ReactNode; block?: string }) {
+function Card({ title, note, ms, children, className, action, block }: { title: string; note?: string; ms?: number; children: ReactNode; className?: string; action?: ReactNode; block?: string }) {
   return (
     <section className={cn('flex min-w-0 flex-col rounded-store border bg-card p-5', className)} aria-label={title} data-block={block}>
       <header className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">{title}</h2>
+        <h2 className="text-base font-semibold">
+          {title}
+          {note && <span className="ms-2 rounded-full bg-muted px-2 py-0.5 align-middle text-xs font-medium text-muted-foreground">{note}</span>}
+        </h2>
         <div className="flex items-center gap-2">
           {action}
           <MsBadge ms={ms} />
@@ -48,35 +54,6 @@ function Card({ title, ms, children, className, action, block }: { title: string
 }
 
 /** "Show as table": the accessible twin of a chart (values without hovering). */
-function TableView({ label, head, rows }: { label: string; head: string[]; rows: (string | number)[][] }) {
-  const { t } = useTranslation();
-  return (
-    <details className="mt-3 text-sm">
-      <summary className="cursor-pointer text-muted-foreground hover:text-foreground">{t('merchant.dash.table')}</summary>
-      <div className="mt-2 max-h-64 overflow-auto rounded-control border">
-        <table className="w-full text-xs">
-          <caption className="sr-only">{label}</caption>
-          <thead className="bg-muted/50"><tr>{head.map((h) => <th key={h} className="px-3 py-2 text-start font-medium">{h}</th>)}</tr></thead>
-          <tbody className="num divide-y">{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={cn('px-3 py-1.5', j > 0 && 'text-end')}>{c}</td>)}</tr>)}</tbody>
-        </table>
-      </div>
-    </details>
-  );
-}
-
-function Kpi({ label, value, format, ms }: { label: string; value: number | null; format: (n: number) => string; ms?: number }) {
-  const v = useCountUp(value);
-  return (
-    <div className="flex flex-col gap-3 rounded-store border bg-card p-5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-muted-foreground">{label}</span>
-        <MsBadge ms={ms} />
-      </div>
-      {v === null ? <Skeleton className="h-9 w-32" /> : <span className="font-display text-[2rem] leading-none font-semibold tracking-tight" dir="ltr">{format(v)}</span>}
-    </div>
-  );
-}
-
 function Kpis({ d, currency }: { d: Dashboard['blocks']; currency: string }) {
   const { t } = useTranslation();
   const lang = useLocale();
@@ -155,7 +132,7 @@ function BarList({ rows, label }: { rows: { key: string | number; name: ReactNod
     <ol className="flex flex-col gap-3" aria-label={label}>
       {rows.map((r) => (
         <li key={r.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-          <span className="truncate text-sm">{r.name}</span>
+          <span className="min-w-0 text-sm">{typeof r.name === 'string' ? <span className="bidi-trunc">{r.name}</span> : r.name}</span>
           <span className="num text-end text-sm font-medium" dir="ltr">{r.text}</span>
           <div className="col-span-2 h-2.5 rounded-e-[4px] bg-muted">
             <div className="h-full rounded-e-[4px] bg-[var(--viz-1)]" style={{ width: `${(r.value / max) * 100}%` }} />
@@ -184,8 +161,16 @@ function Funnel() {
     };
   });
   return (
-    <Card title={t('merchant.dash.funnel')} ms={q.data?.ms} block={q.data ? 'funnel-loaded' : 'funnel'} action={q.isFetching && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label={t('merchant.dash.loading')} />}>
-      <p className="-mt-2 mb-4 text-xs text-muted-foreground">{t('merchant.dash.funnelWindow')}</p>
+    <Card title={t('merchant.dash.funnel')} note={t('merchant.dash.funnelPeriod')} ms={q.data?.ms} block={q.data ? 'funnel-loaded' : 'funnel'} action={q.isFetching && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label={t('merchant.dash.loading')} />}>
+      <p className="-mt-2 mb-4 text-xs text-muted-foreground">
+        {t('merchant.dash.funnelWindow')}
+        {q.data && (
+          <>
+            {' · '}
+            {t('merchant.dash.pageViews', { n: formatNumber(counts.get('page_view') ?? 0, lang) })}
+          </>
+        )}
+      </p>
       {q.isError ? (
         <div className="text-sm">
           <p className="text-muted-foreground">{errorMessage(q.error, t)}</p>
@@ -235,7 +220,7 @@ function LowStock({ rows, ms }: { rows: NonNullable<Dashboard['blocks']>['lowSto
           {rows.slice(0, 8).map((r) => (
             <li key={r.id} className="flex items-center gap-3 py-2.5">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium"><bdi>{r.title}</bdi></p>
+                <p className="text-sm font-medium"><bdi dir="auto" className="bidi-trunc">{r.title}</bdi></p>
                 <p className="num text-xs text-muted-foreground" dir="ltr">{r.sku}</p>
               </div>
               <span className={cn('num text-sm font-semibold', r.stock_qty === 0 ? 'text-tatreez' : 'text-foreground')}>
@@ -274,7 +259,7 @@ export function Component() {
   const days = (b?.dailySales.data ?? []).map((r) => ({ d: String(r.d).slice(0, 10), revenue: cents(r.revenue) / 100, orders: num(r.orders) }));
   const top = (b?.topProducts.data ?? []).map((p) => ({
     key: p.product_id,
-    name: <bdi>{p.title}</bdi>,
+    name: <bdi dir="auto" className="bidi-trunc">{p.title}</bdi>,
     value: cents(p.revenue) / 100,
     text: `${currency} ${compact(cents(p.revenue) / 100, lang)}`,
     note: t('merchant.dash.units', { n: formatNumber(num(p.units), lang) }),

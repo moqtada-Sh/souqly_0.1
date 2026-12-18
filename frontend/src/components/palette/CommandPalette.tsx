@@ -121,7 +121,7 @@ export default function CommandPalette({ open }: { open: boolean }) {
                       }}
                     >
                       <ProductArt id={p.id} category="" title={p.title} size="xs" className="size-8 shrink-0" />
-                      <span className="min-w-0 flex-1 truncate"><bdi>{p.title}</bdi></span>
+                      <span className="min-w-0 flex-1"><bdi dir="auto" className="bidi-trunc">{p.title}</bdi></span>
                       <Money amount={p.price} currency={p.store.currency} className="font-display font-bold" />
                     </Command.Item>
                   ))}

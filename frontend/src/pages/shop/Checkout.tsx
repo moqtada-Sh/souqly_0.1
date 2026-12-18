@@ -3,7 +3,8 @@
 // QUERY_TIMEOUT retry by themselves (≤ 2, same key) with a calm "confirming" state; 402 keeps the key and sends the
 // shopper back to Payment; 409 OUT_OF_STOCK / PRODUCT_UNAVAILABLE go back to the cart with that line marked;
 // 422 IDEMPOTENCY_KEY_REUSED makes a new key. Demo mode (HUD on) shows the key, a "simulate decline" switch and,
-// after success, whether the answer was replayed.
+// after success, whether the answer was replayed; and each attempt with the key: status, what the transaction did
+// (committed, rolled back, replayed) and its server time from Server-Timing.
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronDown, Loader2, Lock } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -28,6 +29,7 @@ import { useHud, useLocale } from '@/hooks/useStores';
 import { useTitle } from '@/hooks/useTitle';
 import { ApiError } from '@/lib/api';
 import { createLock, newIdempotencyKey, sendWithRetry } from '@/lib/checkoutFlow';
+import { AttemptLog, lastAttempt, type Attempt } from '@/components/shop/AttemptLog';
 import { errorMessage } from '@/lib/errors';
 import { cents, formatNumber } from '@/lib/format';
 import { centsToFreeShipping, SHIPPING_FEE } from '@/lib/shipping';
@@ -136,6 +138,7 @@ export function Component() {
   const [decline, setDecline] = useState(false);
   const [phase, setPhase] = useState<'idle' | 'placing' | 'confirming'>('idle');
   const [details, setDetails] = useState(false);
+  const [attempts, setAttempts] = useState<Attempt[]>([]); // demo box: what each try with this key did
   const lock = useRef(createLock());
 
   // one key per attempt: made when Review opens, kept for every retry (and after a 402)
@@ -177,13 +180,15 @@ export function Component() {
       const body: CheckoutBody = { shipping: { city: city.trim(), country }, payment: { provider, ...(hud && DEMO_TOOLS && decline ? { simulate: 'decline' as const } : {}) } };
       try {
         const r = await sendWithRetry(key, (k) => placeOrder(k, body), () => setPhase('confirming'));
+        const tries = [...attempts, lastAttempt(r.replayed ? 200 : 201)];
         qc.setQueryData(cartKeys.cart, { cart: { lines: [], itemCount: 0, subtotal: '0.00', canCheckout: false } });
         void qc.invalidateQueries({ queryKey: cartKeys.cart });
         void qc.invalidateQueries({ queryKey: meKeys.orders });
-        navigate(`/orders/success/${encodeURIComponent(r.order.order_number)}`, { replace: true, state: { result: r, key } });
+        navigate(`/orders/success/${encodeURIComponent(r.order.order_number)}`, { replace: true, state: { result: r, key, attempts: tries } });
       } catch (e) {
         setPhase('idle');
         if (!(e instanceof ApiError)) return toast.error(errorMessage(e, t));
+        setAttempts((l) => [...l, lastAttempt(e.status, e.code)]);
         if (e.status === 402) {
           // nothing was charged and no order exists; the same key may be used again with another provider
           setPayError(t('checkout.errors.declined'));
@@ -195,6 +200,7 @@ export function Component() {
           navigate('/cart', { state: { highlight: productId } });
         } else if (e.code === 'IDEMPOTENCY_KEY_REUSED') {
           setKey(newIdempotencyKey());
+          setAttempts([]); // a new key starts a new log
           toast.error(t('checkout.errors.newKey'));
         } else if (e.code === 'CART_EMPTY') {
           void qc.invalidateQueries({ queryKey: cartKeys.cart });
@@ -287,6 +293,7 @@ export function Component() {
                         <span>{t('checkout.demo.decline')}</span>
                       </label>
                     )}
+                    <AttemptLog attempts={attempts} />
                     <p className="text-xs text-muted-foreground">{t('checkout.demo.note')}</p>
                   </div>
                 )}

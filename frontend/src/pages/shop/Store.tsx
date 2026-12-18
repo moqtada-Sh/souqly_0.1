@@ -35,7 +35,7 @@ function Header({ store, total }: { store?: StoreSummary; total?: number }) {
         {store ? <StoreMark name={store.name} slug={store.slug} size="lg" /> : <Skeleton className="size-16 rounded-[16px]" />}
         <div className="min-w-0">
           {store ? (
-            <h1 className="text-h2 truncate"><bdi>{store.name}</bdi></h1>
+            <h1 className="text-h2"><bdi dir="auto" className="bidi-trunc">{store.name}</bdi></h1>
           ) : (
             <Skeleton className="h-9 w-64" />
           )}

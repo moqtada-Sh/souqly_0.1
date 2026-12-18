@@ -218,6 +218,9 @@ export interface AdminStoresPage extends Paged {
 export interface DailyReport {
   since: string;
   until: string;
+  /** GMV is per currency, never summed across currencies */
+  currency: string;
+  currencies: { currency: string; stores: number | string }[];
   days: { d: string; orders: number | string; gmv: Money }[];
   ms: number;
 }

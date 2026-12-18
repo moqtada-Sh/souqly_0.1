@@ -28,7 +28,7 @@ export function StoreFront({ store, onIntent }: { store: StoreCard; onIntent?: (
       <div className="flex items-center gap-3 px-4 pt-4">
         <StoreMark name={store.name} slug={store.slug} />
         <div className="min-w-0">
-          <h3 className="truncate font-display text-lg font-semibold leading-tight"><bdi>{store.name}</bdi></h3>
+          <h3 className="font-display text-lg font-semibold leading-tight"><bdi dir="auto" className="bidi-trunc">{store.name}</bdi></h3>
           <p className="text-sm text-muted-foreground">
             {t('home.storeMeta', { count: store.products, n: formatNumber(store.products, lang) })} ·{' '}
             <span className="num" dir="ltr">{store.currency}</span>

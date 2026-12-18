@@ -58,7 +58,7 @@ export const routes: RouteObject[] = [
   },
   {
     path: 'admin',
-    lazy: () => import('@/areas/admin'),
+    lazy: () => Promise.all([import('@/areas/admin'), loadArea('admin')]).then(([m]) => m),
     errorElement: <RouteError />,
     children: [
       {

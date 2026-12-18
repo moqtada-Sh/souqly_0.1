@@ -128,9 +128,12 @@ export function AppShell({ area }: { area: Area }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-50 focus:rounded-control focus:bg-card focus:px-3 focus:py-2">
         {t('nav.skipToContent')}
       </a>
+      {/* The column stretches to the page height in the sidebar colour; the sidebar inside stays pinned at the
+          viewport height (sticky, h-dvh), so a long page never shows the page background under it. */}
+      <div className="hidden shrink-0 bg-sidebar md:block">
       <aside
         className={cn(
-          'sticky top-0 hidden h-dvh shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-out md:flex',
+          'sticky top-0 flex h-dvh flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-out',
           rail ? 'w-[72px]' : 'w-64',
         )}
       >
@@ -157,6 +160,7 @@ export function AppShell({ area }: { area: Area }) {
           </Button>
         </div>
       </aside>
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className={cn('sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur-md sm:px-6', area === 'admin' && 'border-t-[3px] border-t-admin')}>

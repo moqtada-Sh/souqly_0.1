@@ -44,7 +44,7 @@
       "fromPrev": "{{pct}} of the step before",
       "funnel": "Conversion funnel",
       "loading": "Loading",
-      "funnelWindow": "Last 7 days, from store events",
+      "funnelWindow": "From store events, starting at product views",
       "stageLabel": "Step",
       "events": "Events",
       "stage": {
@@ -66,7 +66,9 @@
       "dailySales": "Daily revenue ({{currency}})",
       "day": "Day",
       "topProducts": "Top products by revenue",
-      "note": "Cancelled and refunded orders are left out of revenue, orders, average order and active customers. Each card shows the server time of its own query."
+      "note": "Cancelled and refunded orders are left out of revenue, orders, average order and active customers. Each card shows the server time of its own query.",
+      "funnelPeriod": "7 days",
+      "pageViews": "page views (not a step): {{n}}"
     },
     "prod": {
       "stockNegative": "Not enough stock: {{n}} left",

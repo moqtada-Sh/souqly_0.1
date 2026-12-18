@@ -74,11 +74,11 @@ export function Component() {
                       style={{ top: 0, height: ROW, transform: `translateY(${it.start - v.options.scrollMargin}px)` }}
                     >
                       <span role="cell" className="min-w-0">
-                        <span className="block truncate font-medium"><bdi>{c.first_name} {c.last_name}</bdi></span>
+                        <span className="block font-medium"><bdi dir="auto" className="bidi-trunc">{c.first_name} {c.last_name}</bdi></span>
                         <span className="block truncate text-xs text-muted-foreground sm:hidden" dir="ltr">{c.email}</span>
                       </span>
                       <span role="cell" className="truncate text-muted-foreground max-sm:hidden" dir="ltr">{c.email}</span>
-                      <span role="cell" className="truncate">{c.city ? <bdi>{c.city}</bdi> : <span className="text-muted-foreground">–</span>}</span>
+                      <span role="cell" className="min-w-0">{c.city ? <bdi dir="auto" className="bidi-trunc">{c.city}</bdi> : <span className="text-muted-foreground">–</span>}</span>
                       <span role="cell" className="text-end text-xs text-muted-foreground">{formatDate(c.created_at, lang, { dateStyle: 'medium' })}</span>
                     </div>
                   );

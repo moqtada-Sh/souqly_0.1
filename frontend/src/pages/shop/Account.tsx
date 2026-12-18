@@ -68,7 +68,7 @@ export function Component() {
           <dt className="text-muted-foreground">{t('account.roleLabel')}</dt>
           <dd className="font-medium">{d ? t(`account.role.${d.user.role}`) : <Skeleton className="h-4 w-20" />}</dd>
           <dt className="text-muted-foreground">{t('auth.store')}</dt>
-          <dd className="truncate font-medium">{d?.store ? <Link to={`/s/${d.store.slug}`} className="hover:underline"><bdi>{d.store.name}</bdi></Link> : <Skeleton className="h-4 w-40" />}</dd>
+          <dd className="min-w-0 font-medium">{d?.store ? <Link to={`/s/${d.store.slug}`} dir="auto" className="bidi-trunc hover:underline">{d.store.name}</Link> : <Skeleton className="h-4 w-40" />}</dd>
         </dl>
         <Button asChild variant="outline" className="self-start sm:self-center"><Link to="/account/orders">{t('nav.orders')}</Link></Button>
       </section>

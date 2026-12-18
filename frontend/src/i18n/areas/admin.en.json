@@ -1,0 +1,77 @@
+{
+  "admin": {
+    "rep": {
+      "window": "{{since}} – {{until}} · 30 whole UTC days",
+      "until": "Until",
+      "currency": "Currency",
+      "gmv": "GMV ({{currency}})",
+      "orders": "Orders",
+      "aov": "Average order",
+      "stores": "Stores in this currency",
+      "chart": "Daily GMV ({{currency}})",
+      "ordersChart": "Daily orders",
+      "empty": "No orders in this window.",
+      "day": "Day",
+      "note": "All orders of the window, any status, in their store's currency. Currencies are never added together: pick one above."
+    },
+    "ten": {
+      "lede": "{{n}} tenants · {{stores}} stores",
+      "search": "Search a tenant name or #",
+      "plan": "Plan",
+      "all": "All",
+      "name": "Tenant",
+      "stores": "Stores",
+      "none": "No tenant matches."
+    },
+    "plan": {
+      "enterprise": "Enterprise",
+      "pro": "Pro",
+      "basic": "Basic"
+    },
+    "sto": {
+      "loaded": "{{n}}{{more}} stores loaded",
+      "store": "Store",
+      "tenant": "Tenant",
+      "currency": "Currency",
+      "created": "Created",
+      "loading": "Loading more stores"
+    },
+    "hl": {
+      "lede": "Polled every {{s}} s; the last {{n}} samples are kept in this tab only.",
+      "live": "Live · samples: {{n}}",
+      "paused": "Paused while the tab is hidden",
+      "uptime": "API up {{v}}",
+      "upDays": "{{d}} d {{h}} h",
+      "upHours": "{{h}} h {{m}} min",
+      "upMinutes": "{{m}} min {{s}} s",
+      "upSeconds": "{{s}} s",
+      "status": {
+        "ok": "All systems OK",
+        "degraded": "Degraded"
+      },
+      "counters": "Counters (since the API started)",
+      "counter": {
+        "tenantViolationAttempts": "Tenant violation attempts",
+        "queryTimeouts": "Query timeouts",
+        "txRetries": "Transaction retries",
+        "loginFailures": "Login failures"
+      },
+      "since": "+{{n}} while this page was open",
+      "flat": "No change while this page was open",
+      "deps": "Dependencies",
+      "db": "MySQL (SELECT 1)",
+      "redis": "Redis (PING)",
+      "pool": "DB pool: busy / size",
+      "poolDetail": "{{open}} open · {{free}} free · {{queued}} queued",
+      "memory": "API memory (RSS)",
+      "memoryNote": "Resident memory of the Node process",
+      "level": {
+        "good": "Fast",
+        "slow": "Slow",
+        "high": "High",
+        "down": "Down"
+      },
+      "note": "Latencies are measured by the API itself: a round trip to MySQL and Redis. MySQL is reached through the SSH tunnel, which is most of its number."
+    }
+  }
+}

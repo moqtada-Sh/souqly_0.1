@@ -202,6 +202,19 @@
   }
 }
 
+/* One-line name in either script: put on <bdi dir="auto">. The ellipsis goes at the end of the name's own direction
+   (an English name in Arabic UI is cut at its end, not its start), and match-parent keeps it aligned like the UI. */
+@utility bidi-trunc {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* Chromium knows only the prefixed keyword; the standard one wins where it is supported */
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+
 @utility tracking-heading {
   letter-spacing: -0.015em;
   html[lang='ar'] & {

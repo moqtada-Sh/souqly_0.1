@@ -83,7 +83,8 @@
     "requestId": "Request ID",
     "signInAgain": "Sign in again",
     "details": "Technical details",
-    "clear": "Clear"
+    "clear": "Clear",
+    "tableView": "Show as table"
   },
   "errors": {
     "401": {
@@ -407,7 +408,15 @@
     "demo": {
       "title": "Demo mode",
       "decline": "Simulate a declined payment",
-      "note": "The idempotency key is sent with the order. Retrying with the same key returns the same order."
+      "note": "The idempotency key is sent with the order. Retrying with the same key returns the same order.",
+      "attempts": "Attempts with this key",
+      "outcome": {
+        "created": "order created, payment captured, one commit",
+        "replayed": "replayed: the same order, nothing charged again",
+        "declined": "declined: the transaction rolled back, nothing charged, stock and numbering unchanged",
+        "conflict": "conflict: rolled back before an order number was taken",
+        "other": "failed: nothing was written"
+      }
     }
   },
   "countries": {

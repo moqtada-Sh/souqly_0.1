@@ -72,8 +72,8 @@ const DASH_READY = '[data-block="funnel-loaded"]';
 const pages = () => [
   { name: 'dashboard', who: 'demo' as const, path: '/merchant', ready: DASH_READY },
   { name: 'dashboard-store1', who: 'big' as const, path: '/merchant', ready: DASH_READY },
-  { name: 'products', who: 'demo' as const, path: '/merchant/products', ready: 'main tr[data-product]' },
-  { name: 'products-store1-low', who: 'big' as const, path: '/merchant/products?low=1', ready: 'main tr[data-product]' },
+  { name: 'products', who: 'demo' as const, path: '/merchant/products', ready: 'main [data-product]' },
+  { name: 'products-store1-low', who: 'big' as const, path: '/merchant/products?low=1', ready: 'main [data-product]' },
   { name: 'orders', who: 'demo' as const, path: '/merchant/orders', ready: 'main tr[data-order]' },
   { name: 'order-sheet', who: 'demo' as const, path: `/merchant/orders?order=${demoOrderId}`, ready: '[role=dialog] [data-transition]' },
   { name: 'orders-store1', who: 'big' as const, path: '/merchant/orders?status=paid', ready: 'main tr[data-order]' },

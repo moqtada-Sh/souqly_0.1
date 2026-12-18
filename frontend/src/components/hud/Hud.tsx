@@ -27,7 +27,7 @@ function Row({ e }: { e: TimingEntry }) {
   const target = targetFor(e.path);
   const tone = toneFor(total, target);
   return (
-    <tr className="border-b border-sidebar-border last:border-b-0">
+    <tr className="border-b border-sidebar-border last:border-b-0" data-request-id={e.requestId}>
       <td className="py-1.5 ps-3 pe-2">
         <span className={cn('inline-block size-2 rounded-full', DOT[tone])} title={`${t(`hud.tone.${tone}`)} (${target} ms)`} />
         <span className="sr-only">{t(`hud.tone.${tone}`)}</span>

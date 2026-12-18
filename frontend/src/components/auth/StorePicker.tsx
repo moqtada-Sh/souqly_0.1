@@ -97,7 +97,7 @@ export function StorePicker({ value, onChange }: { value: StoreSummary | null; o
                   className={cn('flex cursor-pointer items-center gap-3 rounded-control px-2.5 py-2', i === active && 'bg-muted', picked && 'bg-primary/10')}
                 >
                   <StoreMark name={s.name} slug={s.slug} size="sm" />
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-medium"><bdi>{s.name}</bdi></span>
+                  <span className="min-w-0 flex-1 text-[15px] font-medium"><bdi dir="auto" className="bidi-trunc">{s.name}</bdi></span>
                   <span className="num text-xs text-muted-foreground" dir="ltr">{s.currency}</span>
                   {picked && <Check className="size-4 text-primary" aria-hidden="true" />}
                 </li>
@@ -117,7 +117,7 @@ export function PickedStore({ store, onChange }: { store: StoreSummary; onChange
       <StoreMark name={store.name} slug={store.slug} size="sm" />
       <span className="min-w-0 flex-1">
         <span className="block text-xs text-muted-foreground">{t('auth.store')}</span>
-        <span className="block truncate font-semibold"><bdi>{store.name}</bdi></span>
+        <span className="block font-semibold"><bdi dir="auto" className="bidi-trunc">{store.name}</bdi></span>
       </span>
       <button type="button" onClick={onChange} className="rounded-[8px] px-2.5 py-1.5 text-sm font-medium text-primary hover:bg-muted">
         {t('auth.change')}

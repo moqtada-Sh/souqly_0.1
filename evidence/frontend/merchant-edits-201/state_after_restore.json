@@ -1,0 +1,80 @@
+{
+  "orders": 1,
+  "orderNumbers": [
+    "S201-00000001"
+  ],
+  "orderStatus": {
+    "S201-00000001": "fulfilled"
+  },
+  "nextSeq": 2,
+  "gapFree": true,
+  "payments": {
+    "captured": 1
+  },
+  "stock": {
+    "DEMO-0001": 100,
+    "DEMO-0002": 100,
+    "DEMO-0003": 100,
+    "DEMO-0004": 100,
+    "DEMO-0005": 100,
+    "DEMO-0006": 100,
+    "DEMO-0007": 99,
+    "DEMO-0008": 100,
+    "DEMO-0009": 98,
+    "DEMO-0010": 5,
+    "DEMO-0011": 50,
+    "DEMO-0012": 0
+  },
+  "products": 12,
+  "catalog": {
+    "DEMO-0001": {
+      "price": "18.50",
+      "active": true
+    },
+    "DEMO-0002": {
+      "price": "12.90",
+      "active": true
+    },
+    "DEMO-0003": {
+      "price": "24.99",
+      "active": true
+    },
+    "DEMO-0004": {
+      "price": "7.49",
+      "active": true
+    },
+    "DEMO-0005": {
+      "price": "15.00",
+      "active": true
+    },
+    "DEMO-0006": {
+      "price": "79.00",
+      "active": true
+    },
+    "DEMO-0007": {
+      "price": "32.00",
+      "active": true
+    },
+    "DEMO-0008": {
+      "price": "6.75",
+      "active": true
+    },
+    "DEMO-0009": {
+      "price": "4.20",
+      "active": true
+    },
+    "DEMO-0010": {
+      "price": "10.00",
+      "active": true
+    },
+    "DEMO-0011": {
+      "price": "9.99",
+      "active": false
+    },
+    "DEMO-0012": {
+      "price": "9.99",
+      "active": true
+    }
+  },
+  "maxEventId": 44000096
+}

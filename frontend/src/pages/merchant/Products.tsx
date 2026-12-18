@@ -27,6 +27,7 @@ import { useMe } from '@/hooks/useCart';
 import { useCursorPages } from '@/hooks/useCursorPages';
 import { useDebounced } from '@/hooks/useDebounced';
 import { useLastTiming } from '@/hooks/useLastTiming';
+import { useMedia } from '@/hooks/useMedia';
 import { useLocale } from '@/hooks/useStores';
 import { useTitle } from '@/hooks/useTitle';
 import { ApiError } from '@/lib/api';
@@ -225,6 +226,7 @@ export function Component() {
   const ms = useLastTiming('/merchant/products');
   const { update, stock, stockNote } = useRowEdits(pages.key);
   const rows = pages.q.data?.products ?? [];
+  const wide = useMedia('(min-width: 640px)'); // phones get cards: the edits stay on screen, no sideways scroll
   const paged = !q && !low; // search and low stock answer the top 50, without pages
   const categories = Object.keys(t('categories', { returnObjects: true }) as Record<string, string>);
   const setLow = (on: boolean) =>
@@ -254,13 +256,36 @@ export function Component() {
           <ErrorView kind={kindOf(pages.q.error)} onRetry={() => void pages.q.refetch()} />
         ) : pages.q.isSuccess && rows.length === 0 ? (
           <p className="rounded-store border bg-card px-5 py-10 text-center text-muted-foreground">{t('merchant.prod.none')}</p>
+        ) : !wide ? (
+          <ul className={cn('divide-y rounded-store border bg-card', pages.q.isPlaceholderData && 'opacity-60')} aria-label={t('merchant.products')}>
+            {pages.q.isPending
+              ? Array.from({ length: 6 }, (_, i) => <li key={i} className="p-4"><Skeleton className="h-24 w-full" /></li>)
+              : rows.map((p) => (
+                  <li key={p.id} className={cn('p-4', !active(p) && 'text-muted-foreground')} data-product={p.id}>
+                    <div className="flex items-start gap-3">
+                      <ProductArt id={p.id} category={p.category} title={p.title} size="xs" className="size-12 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium text-foreground"><bdi dir="auto" className="bidi-trunc">{p.title}</bdi></p>
+                        <p className="text-xs text-muted-foreground">
+                          <span className="num" dir="ltr">{p.sku}</span> · {t(`categories.${p.category}`, { defaultValue: p.category })}
+                        </p>
+                      </div>
+                      <Switch checked={active(p)} onCheckedChange={(v) => update.mutate({ id: p.id, is_active: v })} aria-label={t('merchant.prod.activeOf', { title: p.title })} />
+                    </div>
+                    <div className="mt-3 flex items-start justify-between gap-3">
+                      <PriceCell p={p} currency={currency} onSave={(price) => update.mutate({ id: p.id, price })} />
+                      <StockCell p={p} note={stockNote[p.id]} busy={stock.isPending && stock.variables?.id === p.id} onDelta={(delta) => stock.mutate({ id: p.id, delta })} />
+                    </div>
+                  </li>
+                ))}
+          </ul>
         ) : (
           <div className={cn('overflow-x-auto rounded-store border bg-card', pages.q.isPlaceholderData && 'opacity-60')}>
-            <table className="w-full min-w-[560px] sm:min-w-[720px] text-sm">
+            <table className="w-full min-w-[720px] text-sm">
               <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 text-start font-medium">{t('merchant.prod.product')}</th>
-                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t('merchant.prod.category')}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t('merchant.prod.category')}</th>
                   <th className="px-4 py-3 text-end font-medium">{t('merchant.prod.price')}</th>
                   <th className="px-4 py-3 text-center font-medium">{t('merchant.prod.stock')}</th>
                   <th className="px-4 py-3 text-center font-medium">{t('merchant.prod.active')}</th>
@@ -275,12 +300,12 @@ export function Component() {
                           <span className="flex items-center gap-3">
                             <ProductArt id={p.id} category={p.category} title={p.title} size="xs" className="size-10 shrink-0" />
                             <span className="min-w-0">
-                              <span className="block max-w-40 truncate sm:max-w-72 font-medium text-foreground"><bdi>{p.title}</bdi></span>
+                              <span className="block max-w-72 font-medium text-foreground"><bdi dir="auto" className="bidi-trunc">{p.title}</bdi></span>
                               <span className="num block text-xs text-muted-foreground" dir="ltr">{p.sku}</span>
                             </span>
                           </span>
                         </td>
-                        <td className="hidden px-4 py-2.5 sm:table-cell">{t(`categories.${p.category}`, { defaultValue: p.category })}</td>
+                        <td className="px-4 py-2.5">{t(`categories.${p.category}`, { defaultValue: p.category })}</td>
                         <td className="px-4 py-2.5 text-end"><PriceCell p={p} currency={currency} onSave={(price) => update.mutate({ id: p.id, price })} /></td>
                         <td className="px-4 py-2.5 text-center">
                           <StockCell p={p} note={stockNote[p.id]} busy={stock.isPending && stock.variables?.id === p.id} onDelta={(delta) => stock.mutate({ id: p.id, delta })} />
