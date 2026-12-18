@@ -1,0 +1,219 @@
+{
+  "key": "orders_store_created",
+  "phase": "before",
+  "index": "idx_orders_store_created",
+  "ddl": "ALTER TABLE orders ADD INDEX idx_orders_store_created (store_id, created_at, total), ALGORITHM=INPLACE, LOCK=NONE",
+  "measuredAt": "2026-12-18T14:30:36.224Z",
+  "argSets": [
+    [
+      1,
+      "2026-08-13 23:58:21"
+    ],
+    [
+      12,
+      "2026-08-13 23:59:37"
+    ],
+    [
+      197,
+      "2026-08-12 18:45:12"
+    ]
+  ],
+  "storage": {
+    "table": "orders",
+    "dataBytes": 724566016,
+    "indexBytes": 338427904,
+    "perIndex": {
+      "error": "ER_TABLEACCESS_DENIED_ERROR"
+    }
+  },
+  "queries": [
+    {
+      "query": "dash_kpis",
+      "set": 1,
+      "args": [
+        1,
+        "2026-08-13 23:58:21"
+      ],
+      "coldMs": 929.7,
+      "medianMs": 931.1,
+      "minMs": 897.3,
+      "rowsExamined": 719310,
+      "rowsSent": 1,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_kpis",
+      "set": 2,
+      "args": [
+        12,
+        "2026-08-13 23:59:37"
+      ],
+      "coldMs": 213.4,
+      "medianMs": 216.8,
+      "minMs": 208.2,
+      "rowsExamined": 111995,
+      "rowsSent": 1,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_kpis",
+      "set": 3,
+      "args": [
+        197,
+        "2026-08-12 18:45:12"
+      ],
+      "coldMs": 5.2,
+      "medianMs": 5.4,
+      "minMs": 5.3,
+      "rowsExamined": 1014,
+      "rowsSent": 1,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_daily_sales",
+      "set": 1,
+      "args": [
+        1,
+        "2026-08-13 23:58:21"
+      ],
+      "coldMs": 967.3,
+      "medianMs": 910.1,
+      "minMs": 903.9,
+      "rowsExamined": 719341,
+      "rowsSent": 31,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_daily_sales",
+      "set": 2,
+      "args": [
+        12,
+        "2026-08-13 23:59:37"
+      ],
+      "coldMs": 190,
+      "medianMs": 200,
+      "minMs": 197.7,
+      "rowsExamined": 112025,
+      "rowsSent": 30,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_daily_sales",
+      "set": 3,
+      "args": [
+        197,
+        "2026-08-12 18:45:12"
+      ],
+      "coldMs": 4,
+      "medianMs": 6,
+      "minMs": 5.5,
+      "rowsExamined": 1038,
+      "rowsSent": 24,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_payment_mix",
+      "set": 1,
+      "args": [
+        1,
+        "2026-08-13 23:58:21"
+      ],
+      "coldMs": 1048,
+      "medianMs": 1039.6,
+      "minMs": 1009.8,
+      "rowsExamined": 756185,
+      "rowsSent": 20,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_payment_mix",
+      "set": 2,
+      "args": [
+        12,
+        "2026-08-13 23:59:37"
+      ],
+      "coldMs": 215,
+      "medianMs": 213.1,
+      "minMs": 209.8,
+      "rowsExamined": 117779,
+      "rowsSent": 20,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_payment_mix",
+      "set": 3,
+      "args": [
+        197,
+        "2026-08-12 18:45:12"
+      ],
+      "coldMs": 4.4,
+      "medianMs": 5.9,
+      "minMs": 5.8,
+      "rowsExamined": 1063,
+      "rowsSent": 11,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_top_products",
+      "set": 1,
+      "args": [
+        1,
+        "2026-08-13 23:58:21"
+      ],
+      "coldMs": 1274.2,
+      "medianMs": 1232.5,
+      "minMs": 1212.7,
+      "rowsExamined": 900630,
+      "rowsSent": 10,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_top_products",
+      "set": 2,
+      "args": [
+        12,
+        "2026-08-13 23:59:37"
+      ],
+      "coldMs": 243.8,
+      "medianMs": 245.3,
+      "minMs": 243.6,
+      "rowsExamined": 140301,
+      "rowsSent": 10,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_top_products",
+      "set": 3,
+      "args": [
+        197,
+        "2026-08-12 18:45:12"
+      ],
+      "coldMs": 3.9,
+      "medianMs": 6.3,
+      "minMs": 3.8,
+      "rowsExamined": 1260,
+      "rowsSent": 10,
+      "noIndexUsed": 0
+    }
+  ],
+  "writes": [
+    {
+      "op": "insert_order",
+      "n": 100,
+      "medianMs": 0.475,
+      "p95Ms": 0.558
+    },
+    {
+      "op": "update_order_status",
+      "n": 100,
+      "medianMs": 0.535,
+      "p95Ms": 0.641
+    },
+    {
+      "op": "update_order_total",
+      "n": 100,
+      "medianMs": 0.535,
+      "p95Ms": 0.638
+    }
+  ]
+}
