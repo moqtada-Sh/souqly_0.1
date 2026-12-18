@@ -7,7 +7,9 @@ import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { requestContext } from './middleware/requestContext.js';
 import { dbClockScope, timing } from './middleware/timing.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { cartRouter } from './modules/cart/cart.routes.js';
 import { catalogRouter } from './modules/catalog/catalog.routes.js';
+import { checkoutRouter } from './modules/checkout/checkout.routes.js';
 import { merchantIsolationRouter } from './modules/merchant/merchant.isolation.routes.js';
 import { opsRouter } from './modules/ops/ops.routes.js';
 import { ordersRouter } from './modules/orders/orders.routes.js';
@@ -24,7 +26,13 @@ export function createApp(): express.Express {
     cors({
       origin: config.CORS_ORIGIN,
       allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Request-Id'],
-      exposedHeaders: ['X-Request-Id', 'Retry-After', 'Server-Timing', 'X-Response-Time'],
+      exposedHeaders: [
+        'X-Request-Id',
+        'Retry-After',
+        'Server-Timing',
+        'X-Response-Time',
+        'Idempotent-Replayed',
+      ],
     }),
   );
   // Lets the frontend's origin read Server-Timing through the Resource Timing API too.
@@ -52,9 +60,11 @@ export function createApp(): express.Express {
       },
     }),
   );
-  // Domain routers, mounted phase by phase (cart, checkout, admin come next).
+  // Domain routers, mounted phase by phase (merchant and admin complete in phase 6).
   api.use('/auth', authRouter());
   api.use(catalogRouter());
+  api.use('/cart', cartRouter());
+  api.use('/checkout', checkoutRouter());
   api.use('/merchant', merchantIsolationRouter());
   api.use('/me', ordersRouter());
   app.use('/api', api);

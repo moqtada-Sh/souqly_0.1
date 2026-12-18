@@ -19,7 +19,9 @@
     "test:watch": "vitest",
     "db:ping": "tsx scripts/db-ping.ts",
     "proof:isolation": "tsx scripts/isolation-proof.ts",
-    "measure:login": "tsx scripts/measure-login.ts"
+    "measure:login": "tsx scripts/measure-login.ts",
+    "measure:checkout": "tsx scripts/measure-checkout.ts",
+    "demo:t04": "tsx ../db/t04/demo.mts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

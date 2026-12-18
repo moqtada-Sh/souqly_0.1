@@ -3,7 +3,7 @@ import { config } from '../../config.js';
 import { getPool, poolStats } from '../../db/pool.js';
 import { ah } from '../../lib/asyncHandler.js';
 import { registry } from '../../lib/metrics.js';
-import { getRedis } from '../../redis.js';
+import { readyRedis } from '../../redis.js';
 import { DB_PING, type DbPingRow } from '../../sql/ops.js';
 
 const startedAt = Date.now();
@@ -63,7 +63,7 @@ opsRouter.get(
     const t0 = performance.now();
     try {
       const pong = await Promise.race([
-        getRedis().ping(),
+        readyRedis(PROBE_TIMEOUT_MS).then((r) => r.ping()),
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), PROBE_TIMEOUT_MS)),
       ]);
       res.json({ status: 'ok', reply: pong, latencyMs: Math.round((performance.now() - t0) * 10) / 10 });

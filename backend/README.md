@@ -1,9 +1,9 @@
 # Souqly backend
 
 Express + TypeScript API on `shopdb_full` (raw SQL with mysql2, no ORM). Full docs come with later phases;
-this is the setup that works today (phases 1–4: skeleton, ops endpoints, auth and tenant isolation, catalog,
-search and the shopper's orders).
-API contract: [docs/api.md](../docs/api.md) · isolation design and evidence: [docs/tenant-isolation.md](../docs/tenant-isolation.md).
+this is the setup that works today (phases 1–5: skeleton, ops endpoints, auth and tenant isolation, catalog,
+search, the shopper's orders, cart and checkout).
+API contract: [docs/api.md](../docs/api.md) · transactions (T04): [docs/transactions.md](../docs/transactions.md) · isolation design and evidence: [docs/tenant-isolation.md](../docs/tenant-isolation.md).
 
 ## Setup (Windows)
 
@@ -23,6 +23,8 @@ API contract: [docs/api.md](../docs/api.md) · isolation design and evidence: [d
 | `npm test`                                              | vitest: unit + integration tests on the real server (demo store only; skipped with a message if the tunnel is down) |
 | `npm run proof:isolation`                               | tenant isolation proof: 13 attack/control cases, table + `evidence/tenant-isolation/<time>/`                        |
 | `npm run measure:login`                                 | login latency over 20 logins, DB round trip, bcrypt cost → `evidence/perf/`                                         |
+| `npm run measure:checkout`                              | checkout p50/p95 over 20 checkouts on the demo store (cleans up) → `evidence/perf/`                                 |
+| `npm run demo:t04`                                      | T04: committed checkout, forced rollback, idempotent replay with row counts → `evidence/t04/`                       |
 | `npm run typecheck` / `npm run lint` / `npm run format` | strict TS / ESLint / Prettier                                                                                       |
 
 ## Ops endpoints

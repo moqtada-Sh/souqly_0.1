@@ -17,6 +17,10 @@ const ALLOW: Record<string, string> = {
   'auth.ts:ADMIN_BY_EMAIL': 'platform admin has no store (role = admin AND store_id IS NULL)',
   'security.ts:PRODUCT_OWNER': 'violation log only, after the 404 was decided; never returned to the client',
   'security.ts:ORDER_OWNER': 'violation log only, after the 404 was decided; never returned to the client',
+  'checkout.ts:INSERT_ORDER_ITEMS':
+    'order_items has no store_id column; rows belong to the order inserted in the same transaction (store_id = ?)',
+  'checkout.ts:INSERT_PAYMENT':
+    'payments has no store_id column; the order id comes from the same transaction (store_id = ?)',
   'catalog.ts:SEARCH_MARKETPLACE':
     'public marketplace search across all stores on purpose: active products only, public columns only',
 };

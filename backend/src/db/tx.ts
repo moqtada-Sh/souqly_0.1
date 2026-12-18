@@ -4,7 +4,7 @@ import { config } from '../config.js';
 import { MYSQL, isMysqlError } from '../lib/errors.js';
 import { logger as rootLogger, type Logger } from '../lib/logger.js';
 import { registry } from '../lib/metrics.js';
-import { getPool } from './pool.js';
+import { getBatchPool, getPool } from './pool.js';
 
 export type Isolation = 'READ UNCOMMITTED' | 'READ COMMITTED' | 'REPEATABLE READ' | 'SERIALIZABLE';
 const ISOLATIONS: ReadonlySet<string> = new Set([
@@ -22,6 +22,11 @@ export interface TxOptions {
   /** Defaults to TX_MAX_ATTEMPTS. 1 = no retry. */
   maxAttempts?: number;
   log?: Logger;
+  /**
+   * Use the checkout pool (db/pool.ts getBatchPool): `conn` accepts several `;`-separated statements in
+   * one round trip, and BEGIN costs no extra round trip. For transactions on the latency-critical path.
+   */
+  batch?: boolean;
 }
 
 const txRetries = new client.Counter({
@@ -62,13 +67,17 @@ export async function withTransaction<T>(
   const log = opts.log ?? rootLogger;
 
   for (let attempt = 1; ; attempt++) {
-    const conn = await getPool().getConnection();
+    const conn = await (opts.batch ? getBatchPool() : getPool()).getConnection();
     let broken = false;
     let committing = false;
     try {
-      // Applies to the next transaction on this connection only.
-      await conn.query(`SET TRANSACTION ISOLATION LEVEL ${isolation}`);
-      await conn.beginTransaction();
+      // SET TRANSACTION applies to the next transaction on this connection only.
+      if (opts.batch) {
+        await conn.query(`SET TRANSACTION ISOLATION LEVEL ${isolation}; START TRANSACTION`);
+      } else {
+        await conn.query(`SET TRANSACTION ISOLATION LEVEL ${isolation}`);
+        await conn.beginTransaction();
+      }
       const result = await fn(conn, attempt);
       committing = true;
       await conn.commit();

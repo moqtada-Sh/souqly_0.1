@@ -42,6 +42,15 @@ const EnvSchema = z.object({
 
   TX_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(4),
   TX_BACKOFF_BASE_MS: z.coerce.number().int().min(1).max(2000).default(25),
+  // Checkout pool (multi-statement batches, see db/pool.ts) and its lock wait (seconds; server default is 50).
+  DB_BATCH_POOL_SIZE: z.coerce.number().int().min(1).max(50).default(8),
+  DB_TX_LOCK_WAIT_S: z.coerce.number().int().min(1).max(60).default(5),
+
+  // Cart (Redis) and checkout.
+  CART_TTL_DAYS: z.coerce.number().int().min(1).max(60).default(7),
+  CART_MAX_LINES: z.coerce.number().int().min(1).max(200).default(50),
+  // Simulated payments: allows { simulate: "decline" } in the checkout body (tests, T04 demo). Off in production.
+  PAYMENT_SIMULATION: bool.optional(),
 
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(600),
