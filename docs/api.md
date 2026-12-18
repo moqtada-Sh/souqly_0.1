@@ -3,8 +3,8 @@
 Base URL (dev): `http://localhost:4000`. All endpoints are JSON. Business endpoints live under `/api`; ops
 endpoints (`/health`, `/health/db`, `/health/redis`, `/metrics`) are at the root.
 
-Status: **auth**, the **public catalog and search**, and the **shopper's orders** are live (phases 3–4).
-Cart, checkout, the full merchant module and admin reports come in the next phases; this file grows with them.
+Status: **auth**, the **public catalog and search**, the **shopper's orders**, the **cart** and **checkout** are live
+(phases 3–5). The full merchant module and admin reports come in phase 6; this file grows with them.
 
 ## Conventions
 
@@ -191,6 +191,126 @@ The store is the token's store. A product or order from another store answers **
 
 Errors: `400 VALIDATION_FAILED`, `401`, `403 FORBIDDEN_ROLE` (not a merchant), `404 NOT_FOUND`.
 Phase 6 adds the product list, creation, stock, order status and the dashboard.
+
+## Cart (role `customer`)
+
+One cart per shopper and store, kept for 7 days after the last change. The cart does **not** check price or
+stock: it shows each line's current facts and a `problem`. Checkout re-checks everything under lock.
+
+| Method | Path                         | Body                                                                            | 200/201 response |
+| ------ | ---------------------------- | ------------------------------------------------------------------------------- | ---------------- |
+| GET    | `/api/cart`                  | —                                                                               | `{ cart }`       |
+| POST   | `/api/cart/items`            | `{ "productId": 60002, "qty": 2 }` (qty 1–99, default 1, **added** to the line) | `201 { cart }`   |
+| PATCH  | `/api/cart/items/:productId` | `{ "qty": 3 }` (sets the line; 0 removes it)                                    | `{ cart }`       |
+| DELETE | `/api/cart/items/:productId` | —                                                                               | `{ cart }`       |
+
+```json
+{
+  "cart": {
+    "lines": [
+      {
+        "productId": 60002,
+        "qty": 2,
+        "sku": "DEMO-0001",
+        "title": "…",
+        "price": "18.50",
+        "stockQty": 100,
+        "lineTotal": "37.00",
+        "problem": null
+      }
+    ],
+    "itemCount": 2,
+    "subtotal": "37.00",
+    "canCheckout": true
+  }
+}
+```
+
+- `problem`: `null`, `"inactive"`, `"out_of_stock"`, `"insufficient_stock"` or `"unavailable"`.
+- `subtotal` counts only lines without a problem.
+- Show the problem on the line and disable the checkout button while `canCheckout` is false.
+- Errors:
+  - `404 NOT_FOUND`: the product is not in your store.
+  - `409 PRODUCT_UNAVAILABLE`: adding an inactive product.
+  - `409 QTY_LIMIT`: more than 99 of one product.
+  - `409 CART_FULL`: more than 50 different products.
+  - `503 CART_UNAVAILABLE`: Redis is down.
+
+## Checkout (role `customer`)
+
+`POST /api/checkout`. The cart becomes an order in **one transaction** (see `docs/transactions.md`).
+
+Headers: `Authorization`, and **`Idempotency-Key`** (required: 8–64 characters `A-Z a-z 0-9 _ -`).
+
+- Create one key (e.g. `crypto.randomUUID()`) when the shopper opens the review step.
+- Send the **same** key on every retry of that checkout, and on a double click.
+- Make a new key only for a new checkout.
+
+```json
+{
+  "shipping": { "city": "Jenin", "country": "PS" },
+  "payment": { "provider": "card" }
+}
+```
+
+- `provider`:
+  - `card`, `paypal`, `wallet`: the order is `paid` and the payment `captured`.
+  - `cod`, `bank_transfer`: the order is `pending` and the payment `authorized`.
+- Shipping is `5.00`, or free from a subtotal of `50.00`. Discount is `0.00`.
+- Dev/test only: `"payment": { "provider": "card", "simulate": "decline" }` forces a declined payment.
+
+Response `201` (new order), or `200` with the header `Idempotent-Replayed: true` (same key again: the first order,
+nothing charged twice). In both cases the body is the same shape:
+
+```json
+{
+  "order": {
+    "id": 6000015,
+    "order_number": "S201-00000001",
+    "store_id": 201,
+    "status": "paid",
+    "currency": "USD",
+    "subtotal": "49.90",
+    "shipping_fee": "5.00",
+    "discount": "0.00",
+    "total": "54.90",
+    "item_count": 3,
+    "created_at": "2026-12-18 00:14:59"
+  },
+  "items": [
+    {
+      "product_id": 60002,
+      "title": "…",
+      "quantity": 2,
+      "unit_price": "18.50",
+      "line_total": "37.00"
+    }
+  ],
+  "payments": [
+    {
+      "provider": "card",
+      "status": "captured",
+      "amount": "54.90",
+      "currency": "USD",
+      "created_at": "…"
+    }
+  ]
+}
+```
+
+After a `201` the cart is empty.
+
+| Error                               | Meaning                                                     | What the UI does                                                 |
+| ----------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------- |
+| `400 VALIDATION_FAILED`             | missing/bad `Idempotency-Key` or body                       | fix the form                                                     |
+| `400 CART_EMPTY`                    | nothing to buy                                              | back to the store                                                |
+| `402 PAYMENT_FAILED`                | payment declined; **no order was created, nothing charged** | let the shopper pick another payment; the same key may be reused |
+| `409 OUT_OF_STOCK`                  | `details: { productId, requested, available }`              | show it on that line; the cart is unchanged                      |
+| `409 PRODUCT_UNAVAILABLE`           | `details: { productId }` (deactivated meanwhile)            | ask to remove the line                                           |
+| `422 IDEMPOTENCY_KEY_REUSED`        | this key was used for a different checkout                  | make a new key                                                   |
+| `503 TX_CONFLICT` / `QUERY_TIMEOUT` | contention; safe to retry **with the same key**             | retry                                                            |
+
+---
 
 ## Shopper endpoints (role `customer`)
 

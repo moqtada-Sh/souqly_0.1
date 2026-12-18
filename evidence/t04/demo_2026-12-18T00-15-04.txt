@@ -1,0 +1,23 @@
+# T04 checkout transaction demo — 2026-12-18T00:14:58.082Z — demo store 201
+Isolation READ COMMITTED; products locked FOR UPDATE in ascending id; rows counted since the start of this run.
+
+  start                      orders 0  order_items 0  payments 0  events 0  idempotency_keys 0  | stock DEMO-0001=100 DEMO-0002=100 DEMO-0003=100
+
+## 1. committed checkout: 2 × DEMO-0001 (18.50) + 1 × DEMO-0002 (12.90), card
+  → S201-00000001 status=paid subtotal=49.90 shipping=5.00 total=54.90
+  log: checkout_committed {"level":30,"time":1797552899881,"service":"souqly-api","script":"t04-demo","event":"checkout_committed","orderId":6000015,"orderNumber":"S201-00000001","msg":"checkout committed"}
+  after COMMIT               orders 1  order_items 2  payments 1  events 1  idempotency_keys 1  | stock DEMO-0001=98 DEMO-0002=99 DEMO-0003=100
+
+## 2. forced failure: 1 × DEMO-0003, card declined (simulated) after the order was written
+  → 402 PAYMENT_FAILED: The payment was declined. Nothing was charged and no order was created.
+  log: payment_declined {"level":30,"time":1797552900423,"service":"souqly-api","script":"t04-demo","event":"payment_declined","attempt":1,"orderNumber":"S201-00000002","msg":"payment declined, rolling back"}
+  after ROLLBACK             orders 1  order_items 2  payments 1  events 1  idempotency_keys 1  | stock DEMO-0001=98 DEMO-0002=99 DEMO-0003=100
+  (the payment_declined line names the order number that existed inside the transaction; it is gone)
+
+## 3. same Idempotency-Key as step 1 again
+  → replayed=true S201-00000001 (same order id: true)
+  log: checkout_replayed {"level":30,"time":1797552901490,"service":"souqly-api","script":"t04-demo","event":"checkout_replayed","orderId":6000015,"msg":"idempotent replay"}
+  after replay               orders 1  order_items 2  payments 1  events 1  idempotency_keys 1  | stock DEMO-0001=98 DEMO-0002=99 DEMO-0003=100
+
+cleanup: rows of this run removed, stock and order sequence restored (run with --keep to keep the order)
+  end                        orders 0  order_items 0  payments 0  events 0  idempotency_keys 0  | stock DEMO-0001=100 DEMO-0002=100 DEMO-0003=100
