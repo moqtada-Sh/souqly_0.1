@@ -1,0 +1,123 @@
+{
+  "measuredAt": "2026-12-18T22:06:39.333Z",
+  "cases": [
+    {
+      "file": "catalog.ts",
+      "name": "STORE_PRODUCT_COUNTS",
+      "endpoint": "GET /api/stores (store cards: product counts)",
+      "added": "F0, 18 Dec",
+      "argsText": "store ids of page 1 (24 stores)",
+      "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ store_id, COUNT(*) AS products FROM products WHERE store_id IN (?) AND is_active = 1 GROUP BY store_id",
+      "plan": "-> Group aggregate: count(0)  (cost=6314 rows=212)\n    -> Filter: ((products.is_active = 1) and (products.store_id in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24)))  (cost=6092 rows=2217)\n        -> Index scan on products using uq_products_store_sku  (cost=6092 rows=59879)\n",
+      "medianMs": 77.39,
+      "maxMs": 85.15,
+      "examined": 60013,
+      "sent": 24
+    },
+    {
+      "file": "catalog.ts",
+      "name": "STORE_PREVIEWS",
+      "endpoint": "GET /api/stores (store cards: 4 newest products)",
+      "added": "F0, 18 Dec",
+      "argsText": "store ids of page 1 (24 stores)",
+      "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ store_id, id, category, title FROM (SELECT store_id, id, category, title, ROW_NUMBER() OVER (PARTITION BY store_id ORDER BY created_at DESC, id DESC) AS rn FROM products WHERE store_id IN (?) AND is_active = 1) AS t WHERE rn <= 4 ORDER BY store_id, rn",
+      "plan": "-> Sort: t.store_id, t.rn  (cost=113741..113741 rows=59879)\n    -> Filter: (t.rn <= 4)  (cost=5988..12727 rows=59879)\n        -> Table scan on t  (cost=5988..6739 rows=59879)\n            -> Materialize  (cost=5988..5988 rows=59879)\n                -> Window aggregate: row_number() OVER (PARTITION BY products.store_id ORDER BY products.created_at desc,products.id desc )   (cost=0 rows=59879)\n                    -> Sort: products.store_id, products.created_at DESC, products.id DESC  (cost=6092 rows=59879)\n                        -> Filter: ((products.is_active = 1) and (products.store_id in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24)))  (cost=6092 rows=59879)\n                            -> Table scan on products  (cost=6092 rows=59879)\n",
+      "medianMs": 61.11,
+      "maxMs": 63.53,
+      "examined": 21180,
+      "sent": 96
+    },
+    {
+      "file": "merchant.ts",
+      "name": "DASH_ACTIVE_CUSTOMERS",
+      "endpoint": "GET /api/merchant/dashboard (active customers KPI)",
+      "added": "F3, 18 Dec",
+      "argsText": "store 1 (most buyers), since 2026-08-14 00:00:00",
+      "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ COUNT(DISTINCT customer_id) AS customers FROM orders WHERE store_id = ? AND created_at >= ? AND status NOT IN ('cancelled', 'refunded')",
+      "plan": "-> Aggregate: count(distinct orders.customer_id)  (cost=39032 rows=1)\n    -> Filter: (orders.`status` not in ('cancelled','refunded'))  (cost=33685 rows=53469)\n        -> Index range scan on orders using idx_orders_store_newest over (store_id = 1 AND '2026-08-14 00:00:00' <= created_at), with index condition: ((orders.store_id = 1) and (orders.created_at >= TIMESTAMP'2026-08-14 00:00:00'))  (cost=33685 rows=74856)\n",
+      "medianMs": 95.31,
+      "maxMs": 101.17,
+      "examined": 37664,
+      "sent": 1
+    },
+    {
+      "file": "merchant.ts",
+      "name": "DASH_ACTIVE_CUSTOMERS",
+      "endpoint": "same, demo store",
+      "argsText": "store 201, since 2026-11-19 00:00:00",
+      "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ COUNT(DISTINCT customer_id) AS customers FROM orders WHERE store_id = ? AND created_at >= ? AND status NOT IN ('cancelled', 'refunded')",
+      "plan": "-> Aggregate: count(distinct orders.customer_id)  (cost=0.26 rows=1)\n    -> Filter: ((orders.created_at >= TIMESTAMP'2026-11-19 00:00:00') and (orders.`status` not in ('cancelled','refunded')))  (cost=0.255 rows=0.05)\n        -> Index lookup on orders using uq_orders_store_number (store_id=201)  (cost=0.255 rows=1)\n",
+      "medianMs": 0.73,
+      "maxMs": 0.75,
+      "examined": 1,
+      "sent": 1
+    },
+    {
+      "file": "admin.ts",
+      "name": "ADMIN_CURRENCIES",
+      "endpoint": "GET /api/admin/reports/daily (currency selector)",
+      "added": "F4, 19 Dec",
+      "argsText": "—",
+      "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ currency, COUNT(*) AS stores FROM stores GROUP BY currency ORDER BY stores DESC, currency",
+      "plan": "-> Sort: stores DESC, stores.currency\n    -> Table scan on <temporary>\n        -> Aggregate using temporary table\n            -> Table scan on stores  (cost=20.8 rows=200)\n",
+      "medianMs": 0.63,
+      "maxMs": 0.72,
+      "examined": 211,
+      "sent": 10
+    },
+    {
+      "file": "admin.ts",
+      "name": "ADMIN_DAILY_GMV_CURRENCY",
+      "endpoint": "GET /api/admin/reports/daily (GMV of one currency)",
+      "added": "F4, 19 Dec",
+      "argsText": "since 2026-08-14 00:00:00, ILS (44 stores, the largest)",
+      "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ DATE(o.created_at) AS d, COUNT(*) AS orders, SUM(o.total) AS gmv FROM stores s JOIN orders o ON o.store_id = s.id AND o.created_at >= ? WHERE s.currency = ? GROUP BY d ORDER BY d",
+      "plan": "-> Sort: d\n    -> Table scan on <temporary>\n        -> Aggregate using temporary table\n            -> Nested loop inner join  (cost=1278 rows=1314)\n                -> Filter: (s.currency = 'ILS')  (cost=20.8 rows=20)\n                    -> Table scan on s  (cost=20.8 rows=200)\n                -> Filter: (o.created_at >= TIMESTAMP'2026-08-14 00:00:00')  (cost=3.08 rows=65.7)\n                    -> Covering index lookup on o using idx_orders_store_created (store_id=s.id)  (cost=3.08 rows=601)\n",
+      "medianMs": 428.49,
+      "maxMs": 452.8,
+      "examined": 2041881,
+      "sent": 30
+    },
+    {
+      "file": "admin.ts",
+      "name": "ADMIN_DAILY_GMV_CURRENCY",
+      "endpoint": "same, smallest currency",
+      "argsText": "since 2026-08-14 00:00:00, INR (2 stores)",
+      "sql": "SELECT /*+ MAX_EXECUTION_TIME(120000) */ DATE(o.created_at) AS d, COUNT(*) AS orders, SUM(o.total) AS gmv FROM stores s JOIN orders o ON o.store_id = s.id AND o.created_at >= ? WHERE s.currency = ? GROUP BY d ORDER BY d",
+      "plan": "-> Sort: d\n    -> Table scan on <temporary>\n        -> Aggregate using temporary table\n            -> Nested loop inner join  (cost=1278 rows=1314)\n                -> Filter: (s.currency = 'INR')  (cost=20.8 rows=20)\n                    -> Table scan on s  (cost=20.8 rows=200)\n                -> Filter: (o.created_at >= TIMESTAMP'2026-08-14 00:00:00')  (cost=3.08 rows=65.7)\n                    -> Covering index lookup on o using idx_orders_store_created (store_id=s.id)  (cost=3.08 rows=601)\n",
+      "medianMs": 15.79,
+      "maxMs": 30.73,
+      "examined": 59137,
+      "sent": 30
+    }
+  ],
+  "insert": {
+    "sql": "INSERT INTO events (tenant_id, store_id, customer_id, session_id, event_type, product_id, device, country_code, properties, occurred_at) VALUES (?, ?, ?, ?, 'product_view', ?, ?, ?, NULL, UTC_TIMESTAMP(3))",
+    "plan": [
+      {
+        "id": "1",
+        "select_type": "INSERT",
+        "table": "events",
+        "partitions": "p2026_12",
+        "type": "ALL",
+        "possible_keys": null,
+        "key": null,
+        "key_len": null,
+        "ref": null,
+        "rows": null,
+        "filtered": null,
+        "Extra": null
+      }
+    ],
+    "digest": [
+      {
+        "n": "224",
+        "avg_ms": 3.029434,
+        "p95_ms": 3.801893963,
+        "max_ms": 9.401078,
+        "FIRST_SEEN": "2026-12-18 19:17:06.479379",
+        "LAST_SEEN": "2026-12-18 21:58:46.995242"
+      }
+    ]
+  }
+}

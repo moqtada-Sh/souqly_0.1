@@ -221,7 +221,7 @@ below zero.
 | GET | `/api/merchant/dashboard/funnel` | `{ asOf, since, funnel: [{ event_type, n }], ms }` |
 | GET | `/api/merchant/customers` | `{ customers: [{ id, email, first_name, last_name, city, created_at }], nextCursor }` |
 
-- "Last 30 days" (funnel: 7 days) ends at **the store's newest order** (`asOf`). The dataset ends in Sept 2026, while the demo store is live.
+- "Last 30 days" (funnel: 7 days) = whole UTC days ending with the day of **the store's newest order** (`asOf`); `since` is midnight UTC of the first day, the same for every block. The dataset ends in Sept 2026, while the demo store is live.
 - Show each block's `ms`, which is useful in the video.
 - **Load the funnel separately, after the dashboard, with a spinner.** It scans the 44M-row `events` table (≈ 20 s until T02).
   It answers `503 QUERY_TIMEOUT` after 120 s.
@@ -232,11 +232,11 @@ below zero.
 |---|---|---|---|
 | GET | `/api/admin/tenants` | — | `{ tenants: [{ id, name, plan, stores }] }` |
 | GET | `/api/admin/stores` | `cursor` | `{ stores: [{ id, name, slug, currency, tenant_id, tenant_name, plan, created_at }], nextCursor }` |
-| GET | `/api/admin/reports/daily` | `until=YYYY-MM-DD` | `{ since, until, days: [{ d, orders, gmv }], ms }` (30 days) |
+| GET | `/api/admin/reports/daily` | `until=YYYY-MM-DD`, `currency=ISO` | `{ since, until, currency, currencies: [{ currency, stores }], days: [{ d, orders, gmv }], ms }` (30 whole UTC days, one currency) |
 | GET | `/api/admin/health` | — | `{ status, uptimeS, db: { ok, ms, pool }, redis: { ok, ms }, counters: { queryTimeouts, txRetries, tenantViolationAttempts, loginFailures }, memoryMb }` |
 
-- The daily report window ends at `until`, else the server's `REPORT_ANCHOR` (2026-09-12, the end of the dataset), else the newest order.
-- It scans all orders until T02 (≈ 4 s).
+- The daily report window is 30 whole UTC days ending with `until`, else the server's `REPORT_ANCHOR` (2026-09-12, the end of the dataset), else the newest order's day.
+- GMV is per currency, never summed across currencies: `currency` defaults to the one with the most stores; `currencies` feeds the selector. `400` for a code that is not three capitals. ≈ 0.5 s (covering index per store of that currency).
 - Merchant and shopper tokens get `403 FORBIDDEN_ROLE` here, and admin tokens get `403` on merchant and shopper endpoints.
 
 ---

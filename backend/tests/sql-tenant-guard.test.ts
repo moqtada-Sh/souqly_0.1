@@ -22,6 +22,7 @@ const ALLOW: Record<string, string> = {
   'checkout.ts:INSERT_PAYMENT':
     'payments has no store_id column; the order id comes from the same transaction (store_id = ?)',
   'admin.ts:ADMIN_DAILY_GMV': 'platform admin report, all tenants on purpose (admin role only, no store)',
+  'admin.ts:ADMIN_DAILY_GMV_CURRENCY': 'platform admin report, all stores of one currency on purpose (admin role only)',
   'admin.ts:PLATFORM_ANCHOR': 'platform admin: newest order time (one PK row), admin role only',
   'catalog.ts:STORE_PRODUCT_COUNTS':
     'public store cards: store_id IN (the ids of the stores page just read), active products, a count only',

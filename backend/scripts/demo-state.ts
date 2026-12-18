@@ -19,8 +19,8 @@ async function demoState(sinceEventId?: number) {
   const payments = await q<{ status: string; n: number }>(
     'SELECT p.status, COUNT(*) AS n FROM payments p JOIN orders o ON o.id = p.order_id WHERE o.store_id = ? GROUP BY p.status ORDER BY p.status',
   );
-  const stock = await q<{ id: number; sku: string; stock_qty: number }>(
-    'SELECT id, sku, stock_qty FROM products WHERE store_id = ? ORDER BY id',
+  const stock = await q<{ id: number; sku: string; stock_qty: number; price: string; is_active: number }>(
+    'SELECT id, sku, stock_qty, price, is_active FROM products WHERE store_id = ? ORDER BY id',
   );
   const [maxEvent] = (await pool.query<RowDataPacket[]>('SELECT COALESCE(MAX(id), 0) AS m FROM events'))[0] as { m: number }[];
   // events of the store written after a given id (PK range, then store_id): what a run added
@@ -49,6 +49,8 @@ async function demoState(sinceEventId?: number) {
     gapFree,
     payments: Object.fromEntries(payments.map((p) => [p.status, Number(p.n)])),
     stock: Object.fromEntries(stock.map((s) => [s.sku, Number(s.stock_qty)])),
+    products: stock.length,
+    catalog: Object.fromEntries(stock.map((s) => [s.sku, { price: String(s.price), active: Number(s.is_active) === 1 }])),
     maxEventId: Number(maxEvent?.m),
     ...(eventsSince ? { eventsSince } : {}),
   };

@@ -12,7 +12,7 @@ import {
 } from '../scripts/lib/demo-writes.js';
 import { createApp } from '../src/app.js';
 import { closePool, getPool } from '../src/db/pool.js';
-import { minusDays } from '../src/lib/dates.js';
+import { minusDays, windowStart } from '../src/lib/dates.js';
 import { closeRedis, readyRedis } from '../src/redis.js';
 import { DEMO_SLUG, demoPassword, integrationReady } from './helpers.js';
 
@@ -20,6 +20,12 @@ describe('dates (offline)', () => {
   it('minusDays keeps the DATETIME format, in UTC', () => {
     expect(minusDays('2026-09-12 23:58:21', 30)).toBe('2026-08-13 23:58:21');
     expect(minusDays('2026-03-01 00:00:00', 1)).toBe('2026-02-28 00:00:00');
+  });
+
+  it('windowStart covers whole UTC days ending with the anchor day', () => {
+    expect(windowStart('2026-09-12 23:58:21', 30)).toBe('2026-08-14 00:00:00');
+    expect(windowStart('2026-09-12 00:00:01', 7)).toBe('2026-09-06 00:00:00');
+    expect(windowStart('2026-12-18 21:17:00', 1)).toBe('2026-12-18 00:00:00');
   });
 });
 
@@ -279,10 +285,18 @@ describe.skipIf(!ready)('merchant + admin (demo store, cleaned up after)', () =>
   });
 
   it.runIf(process.env.RUN_SLOW === '1')(
-    'admin daily GMV (orders full scan, ~4 s until T02)',
+    'admin daily GMV per currency (30 whole UTC days)',
     async () => {
       const r = await request(app).get('/api/admin/reports/daily?until=2026-09-12').set(as(ADM)).expect(200);
       expect(r.body.days.length).toBeGreaterThan(25);
+      expect(r.body.days.length).toBeLessThanOrEqual(30);
+      expect(r.body.since).toBe('2026-08-14 00:00:00'); // 30 whole UTC days
+      expect(r.body.currencies.length).toBeGreaterThan(1);
+      expect(r.body.currency).toBe(r.body.currencies[0].currency); // default: the currency with the most stores
+      const jod = await request(app).get('/api/admin/reports/daily?until=2026-09-12&currency=JOD').set(as(ADM)).expect(200);
+      expect(jod.body.currency).toBe('JOD');
+      expect(Number(jod.body.days[0].gmv)).not.toBe(Number(r.body.days[0].gmv));
+      await request(app).get('/api/admin/reports/daily?currency=usd').set(as(ADM)).expect(400);
     },
     180_000,
   );

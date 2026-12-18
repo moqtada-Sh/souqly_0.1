@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { config } from '../../config.js';
 import { getPool, poolStats } from '../../db/pool.js';
 import { ah } from '../../lib/asyncHandler.js';
-import { minusDays } from '../../lib/dates.js';
+import { windowStart } from '../../lib/dates.js';
 import { registry } from '../../lib/metrics.js';
 import { authenticate } from '../../middleware/auth.js';
 import { requireRole } from '../../middleware/tenant.js';
@@ -65,16 +65,22 @@ export function adminRouter(): Router {
     }),
   );
 
-  // Daily GMV of the platform, 30 days ending at ?until= (YYYY-MM-DD), else REPORT_ANCHOR, else the newest order.
+  // Daily GMV of one currency, 30 whole UTC days ending with ?until= (YYYY-MM-DD), else REPORT_ANCHOR, else the
+  // newest order. ?currency= picks the currency (ISO code); default: the one with the most stores. GMV is never
+  // summed across currencies (10 on the platform).
   r.get(
     '/reports/daily',
     ...guard,
     ah(async (req, res) => {
-      const { until } = z
+      const { until, currency } = z
         .object({
           until: z
             .string()
             .regex(/^\d{4}-\d{2}-\d{2}$/, 'until: YYYY-MM-DD')
+            .optional(),
+          currency: z
+            .string()
+            .regex(/^[A-Z]{3}$/, 'currency: ISO 4217 code')
             .optional(),
         })
         .parse(req.query);
@@ -82,10 +88,12 @@ export function adminRouter(): Router {
         (until ?? config.REPORT_ANCHOR)
           ? `${until ?? config.REPORT_ANCHOR} 23:59:59`
           : String((await rows(SQL.PLATFORM_ANCHOR))[0]?.created_at ?? new Date().toISOString().slice(0, 19));
-      const since = minusDays(end, 30);
+      const since = windowStart(end, 30);
+      const currencies = (await rows(SQL.ADMIN_CURRENCIES)) as { currency: string; stores: number }[];
+      const cur = currency ?? currencies[0]?.currency ?? 'USD';
       const t0 = performance.now();
-      const days = await rows(SQL.ADMIN_DAILY_GMV, [since]);
-      res.json({ since, until: end, days, ms: round1(performance.now() - t0) });
+      const days = await rows(SQL.ADMIN_DAILY_GMV_CURRENCY, [since, cur]);
+      res.json({ since, until: end, currency: cur, currencies, days, ms: round1(performance.now() - t0) });
     }),
   );
 

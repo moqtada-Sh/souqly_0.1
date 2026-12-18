@@ -1,7 +1,7 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { ah } from '../../lib/asyncHandler.js';
-import { minusDays } from '../../lib/dates.js';
+import { windowStart } from '../../lib/dates.js';
 import { AppError, MYSQL, isMysqlError, notFound } from '../../lib/errors.js';
 import { tenantOf } from '../../lib/tenant.js';
 import { reportOrderMiss, reportProductMiss } from '../../lib/violations.js';
@@ -213,7 +213,8 @@ export function merchantRouter(): Router {
   );
 
   // ---------------- dashboard ----------------
-  // "Last 30 days" ends at the store's newest order (the dataset ends in Sept 2026; the demo store is live).
+  // "Last 30 days" = 30 whole UTC days ending with the day of the store's newest order (the dataset ends in
+  // Sept 2026; the demo store is live). Every block uses the same `since`, so the KPIs and the chart agree.
   r.get(
     '/dashboard',
     ...guard,
@@ -225,7 +226,7 @@ export function merchantRouter(): Router {
         res.json({ asOf: null, since: null, blocks: null, totalMs: 0 });
         return;
       }
-      const since = minusDays(asOf, 30);
+      const since = windowStart(asOf, 30);
       const blocks = await repo.dashboard(t, since);
       res.json({ asOf, since, blocks, totalMs: Math.round((performance.now() - t0) * 10) / 10 });
     }),
@@ -242,7 +243,7 @@ export function merchantRouter(): Router {
         res.json({ asOf: null, since: null, funnel: [], ms: 0 });
         return;
       }
-      const since = minusDays(asOf, 7);
+      const since = windowStart(asOf, 7);
       const { data, ms } = await repo.funnel(t, since);
       res.json({ asOf, since, funnel: data, ms });
     }),
