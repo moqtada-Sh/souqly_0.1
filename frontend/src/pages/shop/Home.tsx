@@ -4,18 +4,20 @@ import { useInfiniteQuery, useQueries, useQueryClient } from '@tanstack/react-qu
 import { Search } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { catalogKeys, listStores, storeProducts } from '@/api/catalog';
+import { catalogKeys, listStores, prefetchStore, STALE, storeProducts } from '@/api/catalog';
 import type { ProductCard, StoreCard } from '@/api/types';
 import { palette } from '@/components/palette/palette-store';
 import { ProductTile, ProductTileSkeleton } from '@/components/shop/ProductTile';
 import { StoreDoor, StoreDoorSkeleton } from '@/components/shop/StoreDoor';
 import { StoreFront, StoreFrontSkeleton } from '@/components/shop/StoreFront';
 import { Button } from '@/components/ui/button';
+import { useMedia } from '@/hooks/useMedia';
+import { usePagedReveal } from '@/hooks/usePagedReveal';
 import { useLocale } from '@/hooks/useStores';
 import { formatNumber } from '@/lib/format';
 import { ErrorView, kindOf } from '@/pages/errors/ErrorView';
 
-const STALE = 5 * 60_000;
+const MOBILE_STORES = 8;
 
 function Hero() {
   const { t } = useTranslation();
@@ -95,11 +97,12 @@ function NewProducts({ stores }: { stores: StoreCard[] }) {
     })),
   });
   const loading = picks.length === 0 || qs.some((q) => q.isPending);
-  // interleave 4 + 4 so both stores show in the first row
+  // in-stock only (no "sold out" on the front page), then interleave 4 + 4 so both stores show in the first row
+  const avail = picks.map((_, k) => (qs[k]?.data?.products ?? []).filter((p) => p.stock_qty > 0));
   const items: { p: ProductCard; s: StoreCard }[] = [];
   for (let i = 0; i < 4; i++) {
     picks.forEach((s, k) => {
-      const p = qs[k]?.data?.products[i];
+      const p = avail[k]?.[i];
       if (p) items.push({ p, s });
     });
   }
@@ -119,9 +122,13 @@ function NewProducts({ stores }: { stores: StoreCard[] }) {
 function AllStores({ q }: { q: ReturnType<typeof useStoresPages> }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const stores = q.data?.pages.flatMap((p) => p.stores) ?? [];
-  const prefetch = (slug: string) =>
-    void qc.prefetchQuery({ queryKey: catalogKeys.storeProducts(slug, 1), queryFn: ({ signal }) => storeProducts(slug, 1, signal), staleTime: STALE });
+  const reveal = usePagedReveal(q);
+  const all = reveal.pages.flatMap((p) => p.stores);
+  // phones start with 8 stores; "show more" first reveals the rest of the loaded page, then fetches the next one
+  const narrow = useMedia('(max-width: 639px)');
+  const [expanded, setExpanded] = useState(false);
+  const clipped = narrow && !expanded && all.length > MOBILE_STORES;
+  const stores = clipped ? all.slice(0, MOBILE_STORES) : all;
   return (
     <section className="mx-auto mt-24 max-w-7xl px-4 sm:px-6" aria-labelledby="stores-title" id="stores">
       <h2 id="stores-title" className="text-h2">{t('home.storesTitle')}</h2>
@@ -131,16 +138,17 @@ function AllStores({ q }: { q: ReturnType<typeof useStoresPages> }) {
       ) : (
         <>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {stores.map((s) => <StoreFront key={s.id} store={s} onIntent={() => prefetch(s.slug)} />)}
-            {(q.isPending || q.isFetchingNextPage) && Array.from({ length: 8 }, (_, i) => <StoreFrontSkeleton key={`sk${i}`} />)}
+            {stores.map((s) => <StoreFront key={s.id} store={s} onIntent={() => prefetchStore(qc, s)} />)}
+            {(q.isPending || reveal.loadingMore) && Array.from({ length: 8 }, (_, i) => <StoreFrontSkeleton key={`sk${i}`} />)}
           </div>
-          {q.hasNextPage && (
+          <div ref={reveal.sentinel} aria-hidden="true" />
+          {(clipped || reveal.canMore) && (
             <div className="mt-10 flex justify-center">
               <Button
                 variant="outline"
                 size="lg"
-                disabled={q.isFetchingNextPage}
-                onClick={() => void q.fetchNextPage()}
+                disabled={reveal.loadingMore}
+                onClick={() => (clipped ? setExpanded(true) : reveal.more())}
               >
                 {t('home.moreStores')}
               </Button>

@@ -1,7 +1,9 @@
 // One door of the souq arcade: a tall arch (rounded top, 84px), a striped awning in the store colour clipped by
 // the arch, the store mark, three of its newest products, then the store's name and currency on the threshold.
+import { useQueryClient } from '@tanstack/react-query';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
+import { prefetchStore } from '@/api/catalog';
 import type { StoreCard } from '@/api/types';
 import { awningStyle } from '@/components/brand/Awning';
 import { ProductArt } from '@/components/brand/ProductArt';
@@ -15,10 +17,13 @@ export function valanceStyle(color: string): CSSProperties {
 
 export function StoreDoor({ store, inert = false }: { store: StoreCard; inert?: boolean }) {
   const color = storeColor(store.slug);
+  const qc = useQueryClient();
   return (
     <Link
       to={`/s/${store.slug}`}
       tabIndex={inert ? -1 : undefined}
+      onPointerEnter={() => prefetchStore(qc, store)}
+      onFocus={() => prefetchStore(qc, store)}
       className="group flex w-[184px] shrink-0 flex-col items-center rounded-t-door outline-none sm:w-[200px]"
       style={{ '--store': color } as CSSProperties}
     >

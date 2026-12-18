@@ -1,4 +1,4 @@
-// Deterministic product visual (the catalogue has no images): a category-hue gradient, one of six patterns drawn
+// Deterministic product visual (the catalogue has no images): a muted, dark category-hue gradient (40–42 % saturation), one of six patterns drawn
 // from tatreez embroidery and Hebron glass (chosen by hash(id)), and the category icon. Pure: same props → same SVG.
 import { memo } from 'react';
 import { hash } from '@/lib/hash';
@@ -60,8 +60,8 @@ export const ProductArt = memo(function ProductArt({ id, category, title, size =
       <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden="true">
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0.6" y2="1">
-            <stop offset="0" stopColor={`hsl(${h1} 52% 50%)`} />
-            <stop offset="1" stopColor={`hsl(${h2} 56% 30%)`} />
+            <stop offset="0" stopColor={`hsl(${h1} 40% 42%)`} />
+            <stop offset="1" stopColor={`hsl(${h2} 42% 25%)`} />
           </linearGradient>
           <pattern id={pid} width={t.size} height={t.size} patternUnits="userSpaceOnUse">
             {t.body}

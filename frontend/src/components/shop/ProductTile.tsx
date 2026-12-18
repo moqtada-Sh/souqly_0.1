@@ -6,17 +6,24 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { addToCart, cartKeys } from '@/api/cart';
+import { prefetchProduct } from '@/api/catalog';
 import type { ProductCard, StoreSummary } from '@/api/types';
 import { ProductArt } from '@/components/brand/ProductArt';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLocale, useSession } from '@/hooks/useStores';
 import { errorMessage } from '@/lib/errors';
-import { formatMoney, formatNumber } from '@/lib/format';
+import { Money } from '@/components/ui/money';
+import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export const LOW_STOCK = 10; // same line as the merchant's "low stock" filter (stock < 10)
 
-function AddButton({ product, store }: { product: ProductCard; store: StoreSummary }) {
+/** What a tile needs. Search hits have no category or stock: the art falls back to a hashed hue, no stock line. */
+export type TileProduct = Pick<ProductCard, 'id' | 'title' | 'price'> & Partial<Pick<ProductCard, 'category' | 'stock_qty'>>;
+
+/** Add to cart for a shopper of this store; a guest goes to sign in to that store and comes back; a signed-in user
+ *  of another store (or a merchant/admin) is told why. */
+export function useAddToCart(product: TileProduct, store: StoreSummary) {
   const { t } = useTranslation();
   const session = useSession();
   const navigate = useNavigate();
@@ -24,45 +31,53 @@ function AddButton({ product, store }: { product: ProductCard; store: StoreSumma
   const here = `/s/${store.slug}/p/${product.id}`;
   const mine = session?.user.role === 'customer' && session.user.storeId === store.id;
   const add = useMutation({
-    mutationFn: () => addToCart(product.id, 1),
+    mutationFn: (qty: number) => addToCart(product.id, qty),
     onSuccess: (r) => {
       qc.setQueryData(cartKeys.cart, r);
       toast.success(t('product.added'), { description: product.title });
     },
     onError: (e) => toast.error(errorMessage(e, t)),
   });
-  const soldOut = product.stock_qty <= 0;
+  const run = (qty = 1) => {
+    if (mine) add.mutate(qty);
+    else if (session) toast.info(t('product.otherStore', { store: store.name }));
+    else navigate(`/login?store=${encodeURIComponent(store.slug)}&next=${encodeURIComponent(here)}`);
+  };
+  return { run, pending: add.isPending, soldOut: product.stock_qty !== undefined && product.stock_qty <= 0 };
+}
+
+function AddButton({ product, store }: { product: TileProduct; store: StoreSummary }) {
+  const { t } = useTranslation();
+  const { run, pending, soldOut } = useAddToCart(product, store);
   return (
     <button
       type="button"
-      disabled={soldOut || add.isPending}
+      disabled={soldOut || pending}
       aria-label={t('product.addNamed', { title: product.title })}
-      onClick={() => {
-        if (mine) add.mutate();
-        else if (session) toast.info(t('product.otherStore', { store: store.name }));
-        else navigate(`/login?store=${encodeURIComponent(store.slug)}&next=${encodeURIComponent(here)}`);
-      }}
+      onClick={() => run(1)}
       className={cn(
         'absolute end-3 bottom-3 grid size-10 place-items-center rounded-control bg-card text-foreground transition-[opacity,background-color,color] duration-150',
         'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100',
         'hover:bg-primary hover:text-primary-foreground disabled:hidden',
-        add.isPending && 'opacity-100',
+        pending && 'opacity-100',
       )}
     >
-      {add.isPending ? <Loader2 className="size-5 animate-spin" /> : <Plus className="size-5" strokeWidth={2.2} />}
+      {pending ? <Loader2 className="size-5 animate-spin" /> : <Plus className="size-5" strokeWidth={2.2} />}
     </button>
   );
 }
 
-export function ProductTile({ product, store, showStore = true }: { product: ProductCard; store: StoreSummary; showStore?: boolean }) {
+export function ProductTile({ product, store, showStore = true }: { product: TileProduct; store: StoreSummary; showStore?: boolean }) {
   const { t } = useTranslation();
   const lang = useLocale();
   const left = product.stock_qty;
+  const qc = useQueryClient();
+  const intent = () => prefetchProduct(qc, store.slug, product.id);
   return (
-    <article className="group relative flex flex-col">
+    <article className="group relative flex flex-col" onPointerEnter={intent} onFocus={intent}>
       <div className="relative">
         <Link to={`/s/${store.slug}/p/${product.id}`} className="block rounded-card" tabIndex={-1} aria-hidden="true">
-          <ProductArt id={product.id} category={product.category} title={product.title} className="aspect-[4/5] w-full" />
+          <ProductArt id={product.id} category={product.category ?? ''} title={product.title} className="aspect-[4/5] w-full" />
         </Link>
         <AddButton product={product} store={store} />
       </div>
@@ -72,10 +87,10 @@ export function ProductTile({ product, store, showStore = true }: { product: Pro
             {product.title}
           </Link>
         </h3>
-        {showStore && <p className="truncate text-sm text-muted-foreground" dir="auto">{store.name}</p>}
+        {showStore && <p className="truncate text-sm text-muted-foreground"><bdi>{store.name}</bdi></p>}
         <p className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="price-mark num text-xl">{formatMoney(product.price, store.currency, lang)}</span>
-          {left <= 0 ? (
+          <Money amount={product.price} currency={store.currency} className="text-xl" amountClassName="price-mark" />
+          {left === undefined ? null : left <= 0 ? (
             <span className="text-sm font-medium text-tatreez">{t('product.soldOut')}</span>
           ) : left < LOW_STOCK ? (
             <span className="text-sm font-medium text-tatreez">{t('product.onlyLeft', { count: left, n: formatNumber(left, lang) })}</span>

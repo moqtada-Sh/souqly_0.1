@@ -14,13 +14,16 @@ function nf(l: Locale, opts: Intl.NumberFormatOptions) {
   return f;
 }
 
-/** "18.50" + "USD" → "$18.50" (en) / "18.50 US$" (ar). The string is parsed exactly by Intl (no float math). */
-export function formatMoney(amount: string, currency: string, l: Locale): string {
+/** The amount alone, 2 decimals, Latin digits, grouped: "1234567.05" → "1,234,567.05". Parsed exactly by Intl. */
+export function formatAmount(amount: string, l: Locale): string {
   if (!/^-?\d+(\.\d+)?$/.test(amount)) return amount;
-  // Intl.NumberFormat.format accepts a decimal string and keeps its exact value.
-  return nf(l, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
-    amount as unknown as number,
-  );
+  // Intl.NumberFormat.format accepts a decimal string and keeps its exact value (no float math).
+  return nf(l, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount as unknown as number);
+}
+
+/** One money style in both languages: the ISO code, then the amount ("ILS 3.86", "JOD 42.01"); no symbols. */
+export function formatMoney(amount: string, currency: string, l: Locale): string {
+  return `${currency} ${formatAmount(amount, l)}`;
 }
 
 export function formatNumber(n: number | string, l: Locale, opts: Intl.NumberFormatOptions = {}): string {

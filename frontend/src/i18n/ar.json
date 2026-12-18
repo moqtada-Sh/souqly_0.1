@@ -74,7 +74,8 @@
     "copied": "تم النسخ",
     "requestId": "رقم الطلب التقني",
     "signInAgain": "سجّل الدخول مجددًا",
-    "details": "تفاصيل تقنية"
+    "details": "تفاصيل تقنية",
+    "clear": "مسح"
   },
   "errors": {
     "401": {
@@ -212,7 +213,17 @@
     "onlyLeft_two": "بقيت قطعتان",
     "onlyLeft_few": "بقيت {{n}} قطع",
     "onlyLeft_many": "بقيت {{n}} قطعة",
-    "onlyLeft_other": "بقيت {{n}} قطعة"
+    "onlyLeft_other": "بقيت {{n}} قطعة",
+    "breadcrumb": "مسار التصفح",
+    "inStock": "متوفر",
+    "quantity": "الكمية",
+    "less": "أنقص واحدًا",
+    "more": "زد واحدًا",
+    "addToCart": "أضف إلى السلة",
+    "soldBy": "يبيعه",
+    "visitStore": "زيارة المتجر",
+    "moreFrom": "المزيد من {{category}}",
+    "seeAll": "عرض الكل"
   },
   "palette": {
     "title": "البحث في سوقلي",
@@ -228,5 +239,72 @@
     "lightTheme": "التبديل إلى الوضع الفاتح",
     "darkTheme": "التبديل إلى الوضع الداكن",
     "switchLanguage": "التبديل إلى الإنجليزية (English)"
+  },
+  "store": {
+    "categories": "الأقسام",
+    "all": "الكل",
+    "sort": "الترتيب",
+    "newest": "الأحدث",
+    "cheapest": "الأقل سعرًا",
+    "more": "عرض منتجات أخرى",
+    "emptyTitle": "لا شيء على هذه الرفوف بعد",
+    "emptyBody": "لا توجد منتجات في هذا القسم من المتجر.",
+    "searchLabel": "ابحث في {{store}}",
+    "searchPlaceholder": "ابحث في هذا المتجر…",
+    "results_zero": "لا منتجات تطابق «{{q}}»",
+    "results_one": "منتج واحد يطابق «{{q}}»",
+    "results_two": "منتجان يطابقان «{{q}}»",
+    "results_few": "{{n}} منتجات تطابق «{{q}}»",
+    "results_many": "{{n}} منتجًا يطابق «{{q}}»",
+    "results_other": "{{n}} منتج يطابق «{{q}}»",
+    "noResultsBody": "جرّب كلمة أقصر، أو تصفّح الأقسام.",
+    "showAll": "عرض كل المنتجات"
+  },
+  "search": {
+    "title": "البحث في كل المتاجر",
+    "titleFor": "نتائج «{{q}}»",
+    "hint": "اكتب اسم منتج، مثل «مصباح» أو «عسل».",
+    "summary_zero": "لا نتائج.",
+    "summary_one": "نتيجة واحدة من {{stores}} متجر.",
+    "summary_two": "نتيجتان من {{stores}} متجر.",
+    "summary_few": "أرخص {{n}} نتائج من {{stores}} متجر.",
+    "summary_many": "أرخص {{n}} نتيجة من {{stores}} متجر.",
+    "summary_other": "أرخص {{n}} نتيجة من {{stores}} متجر.",
+    "inStore_zero": "لا منتجات",
+    "inStore_one": "منتج واحد",
+    "inStore_two": "منتجان",
+    "inStore_few": "{{count}} منتجات",
+    "inStore_many": "{{count}} منتجًا",
+    "inStore_other": "{{count}} منتج",
+    "noResultsBody": "جرّب كلمة أقصر أو أكثر شيوعًا."
+  },
+  "hud": {
+    "legend": "زمن الخادم بالملّي ثانية · Shift+D",
+    "request": "الطلب",
+    "status": "الحالة",
+    "copyRow": "نسخ السطر",
+    "clear": "مسح",
+    "hide": "إخفاء اللوحة",
+    "empty": "لا طلبات بعد.",
+    "tone": {
+      "good": "ضمن الهدف",
+      "warn": "حتى 1.5 ضعف الهدف",
+      "bad": "فوق الهدف"
+    }
+  },
+  "categories": {
+    "Garden": "الحديقة",
+    "Books": "الكتب",
+    "Electronics": "الإلكترونيات",
+    "Toys": "الألعاب",
+    "Home": "المنزل",
+    "Apparel": "الملابس",
+    "Footwear": "الأحذية",
+    "Sports": "الرياضة",
+    "Jewelry": "المجوهرات",
+    "Grocery": "البقالة",
+    "Beauty": "الجمال",
+    "Baby": "الأطفال",
+    "Fashion": "الأزياء"
   }
 }

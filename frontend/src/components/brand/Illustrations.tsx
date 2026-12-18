@@ -1,4 +1,4 @@
-// Four small empty-state illustrations in the brand palette (teal, saffron, warm neutrals). Decorative.
+// Four small empty-state illustrations in the brand palette (glass blue, saffron, stone). Decorative.
 import { cn } from '@/lib/utils';
 
 const base = 'h-auto w-40 shrink-0';

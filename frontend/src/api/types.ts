@@ -70,7 +70,7 @@ export interface StoreSearch {
 }
 export interface GlobalSearch {
   query: string;
-  products: { id: number; title: string; price: Money; store: { id: number; name: string; slug: string } }[];
+  products: { id: number; title: string; price: Money; store: { id: number; name: string; slug: string; currency: string } }[];
 }
 
 // --- cart / checkout ---

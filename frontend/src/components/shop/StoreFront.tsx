@@ -1,5 +1,5 @@
 // Store card in the shop-front style: a thin striped awning in the store colour, the mark, name, "N products · CUR"
-// and four of its newest products. Hover only changes the border to the store colour: no lift, no shadow.
+// and three of its newest products. Hover only changes the border to the store colour: no lift, no shadow.
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -28,15 +28,15 @@ export function StoreFront({ store, onIntent }: { store: StoreCard; onIntent?: (
       <div className="flex items-center gap-3 px-4 pt-4">
         <StoreMark name={store.name} slug={store.slug} />
         <div className="min-w-0">
-          <h3 className="truncate font-display text-lg font-semibold leading-tight" dir="auto">{store.name}</h3>
+          <h3 className="truncate font-display text-lg font-semibold leading-tight"><bdi>{store.name}</bdi></h3>
           <p className="text-sm text-muted-foreground">
             {t('home.storeMeta', { count: store.products, n: formatNumber(store.products, lang) })} ·{' '}
             <span className="num" dir="ltr">{store.currency}</span>
           </p>
         </div>
       </div>
-      <div className="grid grid-cols-4 gap-1.5 p-4">
-        {store.preview.slice(0, 4).map((p) => (
+      <div className="grid grid-cols-3 gap-2 p-4">
+        {store.preview.slice(0, 3).map((p) => (
           <ProductArt key={p.id} id={p.id} category={p.category} title={p.title} size="sm" className="aspect-square w-full" />
         ))}
       </div>
@@ -55,8 +55,8 @@ export function StoreFrontSkeleton() {
           <Skeleton className="h-3 w-1/2" />
         </div>
       </div>
-      <div className="grid grid-cols-4 gap-1.5 p-4">
-        {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="aspect-square w-full rounded-[7px]" />)}
+      <div className="grid grid-cols-3 gap-2 p-4">
+        {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="aspect-square w-full rounded-[7px]" />)}
       </div>
     </div>
   );

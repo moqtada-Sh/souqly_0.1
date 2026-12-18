@@ -102,7 +102,7 @@ export async function apiRaw<T>(path: string, opts: RequestOptions = {}): Promis
   }
   timings.push({
     method,
-    path,
+    path: url.replace(/^\/api/, ''), // with the query string, as the HUD shows it
     status: res.status,
     clientMs: performance.now() - t0,
     requestId: res.headers.get('X-Request-Id') ?? undefined,

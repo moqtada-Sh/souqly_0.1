@@ -74,7 +74,8 @@
     "copied": "Copied",
     "requestId": "Request ID",
     "signInAgain": "Sign in again",
-    "details": "Technical details"
+    "details": "Technical details",
+    "clear": "Clear"
   },
   "errors": {
     "401": {
@@ -204,7 +205,17 @@
     "otherStore": "Your account belongs to another store. Sign in to {{store}} to buy from it.",
     "soldOut": "Sold out",
     "onlyLeft_one": "Only {{n}} left",
-    "onlyLeft_other": "Only {{n}} left"
+    "onlyLeft_other": "Only {{n}} left",
+    "breadcrumb": "Breadcrumb",
+    "inStock": "In stock",
+    "quantity": "Quantity",
+    "less": "One less",
+    "more": "One more",
+    "addToCart": "Add to cart",
+    "soldBy": "Sold by",
+    "visitStore": "Visit the store",
+    "moreFrom": "More {{category}}",
+    "seeAll": "See all"
   },
   "palette": {
     "title": "Search Souqly",
@@ -220,5 +231,60 @@
     "lightTheme": "Switch to the light theme",
     "darkTheme": "Switch to the dark theme",
     "switchLanguage": "Switch to Arabic (العربية)"
+  },
+  "store": {
+    "categories": "Categories",
+    "all": "All",
+    "sort": "Sort",
+    "newest": "Newest",
+    "cheapest": "Lowest price",
+    "more": "Show more products",
+    "emptyTitle": "Nothing on these shelves yet",
+    "emptyBody": "This store has no products in this category.",
+    "searchLabel": "Search in {{store}}",
+    "searchPlaceholder": "Search this store…",
+    "results_one": "{{n}} product matches “{{q}}”",
+    "results_other": "{{n}} products match “{{q}}”",
+    "noResultsBody": "Try a shorter word, or browse the categories.",
+    "showAll": "Show all products"
+  },
+  "search": {
+    "title": "Search every store",
+    "titleFor": "Results for “{{q}}”",
+    "hint": "Type a product name, such as “lamp” or “honey”.",
+    "summary_one": "{{n}} match in {{stores}} stores, cheapest first.",
+    "summary_other": "The {{n}} cheapest matches, from {{stores}} stores.",
+    "inStore_one": "{{count}} product",
+    "inStore_other": "{{count}} products",
+    "noResultsBody": "Try a shorter or more common word."
+  },
+  "hud": {
+    "legend": "server time, ms · Shift+D",
+    "request": "request",
+    "status": "status",
+    "copyRow": "Copy row",
+    "clear": "Clear",
+    "hide": "Hide panel",
+    "empty": "No requests yet.",
+    "tone": {
+      "good": "under target",
+      "warn": "up to 1.5× target",
+      "bad": "over target"
+    }
+  },
+  "categories": {
+    "Garden": "Garden",
+    "Books": "Books",
+    "Electronics": "Electronics",
+    "Toys": "Toys",
+    "Home": "Home",
+    "Apparel": "Apparel",
+    "Footwear": "Footwear",
+    "Sports": "Sports",
+    "Jewelry": "Jewelry",
+    "Grocery": "Grocery",
+    "Beauty": "Beauty",
+    "Baby": "Baby",
+    "Fashion": "Fashion"
   }
 }

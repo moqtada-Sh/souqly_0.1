@@ -11,8 +11,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { catalogKeys, searchAll } from '@/api/catalog';
 import { ProductArt } from '@/components/brand/ProductArt';
+import { Money } from '@/components/ui/money';
 import { setLanguage, useLocale, useSession } from '@/hooks/useStores';
-import { formatNumber } from '@/lib/format';
 import { isDark, prefs } from '@/stores/prefs';
 import { palette, recentSearches, rememberSearch } from './palette-store';
 
@@ -129,8 +129,8 @@ export default function CommandPalette({ open }: { open: boolean }) {
                       }}
                     >
                       <ProductArt id={p.id} category="" title={p.title} size="xs" className="size-8 shrink-0" />
-                      <span className="min-w-0 flex-1 truncate" dir="auto">{p.title}</span>
-                      <span className="font-display num font-bold">{formatNumber(p.price, lang, { minimumFractionDigits: 2 })}</span>
+                      <span className="min-w-0 flex-1 truncate"><bdi>{p.title}</bdi></span>
+                      <Money amount={p.price} currency={p.store.currency} className="font-display font-bold" />
                     </Command.Item>
                   ))}
                 </Command.Group>

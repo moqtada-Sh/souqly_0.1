@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { useHud, useSession } from '@/hooks/useStores';
 import { prefs } from '@/stores/prefs';
 import { cn } from '@/lib/utils';
+import { Hud } from '@/components/hud/Hud';
 import { PaletteHost } from '@/components/palette/PaletteHost';
 import { palette } from '@/components/palette/palette-store';
 import { AccountMenu } from './AccountMenu';
@@ -158,6 +159,7 @@ export function ShopShell() {
       </main>
       <Footer />
       <PaletteHost />
+      <Hud />
     </div>
   );
 }

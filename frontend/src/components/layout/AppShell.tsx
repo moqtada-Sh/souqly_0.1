@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/hooks/useStores';
+import { Hud } from '@/components/hud/Hud';
 import { PaletteHost } from '@/components/palette/PaletteHost';
 import { palette } from '@/components/palette/palette-store';
 import { AccountMenu } from './AccountMenu';
@@ -188,6 +189,7 @@ export function AppShell({ area }: { area: Area }) {
         </main>
       </div>
       <PaletteHost />
+      <Hud />
     </div>
   );
 }

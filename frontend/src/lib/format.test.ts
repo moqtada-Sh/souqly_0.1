@@ -2,16 +2,16 @@ import { cents, formatMoney, formatNumber, parseUtc, formatDate } from './format
 
 describe('money formatting (strings in, no float math)', () => {
   it('English', () => {
-    expect(formatMoney('18.50', 'USD', 'en')).toBe('$18.50');
-    expect(formatMoney('1234567.05', 'USD', 'en')).toBe('$1,234,567.05');
+    expect(formatMoney('18.50', 'USD', 'en')).toBe('USD 18.50');
+    expect(formatMoney('1234567.05', 'ILS', 'en')).toBe('ILS 1,234,567.05');
   });
   it('Arabic keeps Latin digits', () => {
-    const s = formatMoney('18.50', 'USD', 'ar');
-    expect(s).toMatch(/18\.50/);
-    expect(s).not.toMatch(/[٠-٩]/);
+    // same ISO code + amount as English: no symbols such as ₪ or د.أ
+    expect(formatMoney('18.50', 'JOD', 'ar')).toBe('JOD 18.50');
+    expect(formatMoney('1234567.05', 'ILS', 'ar')).toBe('ILS 1,234,567.05');
   });
   it('keeps the exact decimal value of large amounts', () => {
-    expect(formatMoney('9007199254740993.10', 'USD', 'en')).toBe('$9,007,199,254,740,993.10');
+    expect(formatMoney('9007199254740993.10', 'USD', 'en')).toBe('USD 9,007,199,254,740,993.10');
   });
   it('numbers use Latin digits in Arabic', () => {
     expect(formatNumber(5734912, 'ar')).not.toMatch(/[٠-٩]/);

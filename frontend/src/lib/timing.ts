@@ -64,3 +64,18 @@ export const timings = {
     listeners.forEach((l) => l());
   },
 };
+
+/** Grading-sheet target for a request: search and dashboards 2 s, everything else (store pages, checkout) 1 s. */
+export function targetFor(path: string): number {
+  const p = path.split('?')[0] ?? '';
+  if (p === '/search' || /^\/stores\/[^/]+\/search$/.test(p)) return 2000;
+  if (p.startsWith('/admin') || p.startsWith('/merchant/dashboard')) return 2000;
+  return 1000;
+}
+
+/** green under the target, amber up to 1.5×, red above. */
+export function toneFor(ms: number, target: number): 'good' | 'warn' | 'bad' {
+  if (ms < target) return 'good';
+  if (ms <= target * 1.5) return 'warn';
+  return 'bad';
+}

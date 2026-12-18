@@ -13,5 +13,7 @@ export default defineConfig({
     { name: 'screens', testMatch: /shells\.spec\.ts/ },
     // home: real API through the preview proxy (GET only); start the backend first
     { name: 'home', testMatch: /home\.spec\.ts/ },
+    // browse (F1): home, store, product, search screenshots + timings; real API, GET only
+    { name: 'browse', testMatch: /browse\.spec\.ts/ },
   ],
 });
