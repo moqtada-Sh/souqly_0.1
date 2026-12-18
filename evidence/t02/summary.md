@@ -22,3 +22,6 @@ Server time in ms (median of warm runs). Per index details: evidence/t02/<key>/s
 | idx_events_store_customer | recently_viewed #1 | 25384.7 | 0.7 | 36263.9× | 44000002 → 53 | 1792.0 |
 | idx_events_store_customer | recently_viewed #2 | 25110.1 | 0.7 | 35871.6× | 44000002 → 27 | 1792.0 |
 | idx_events_store_customer | write insert_event | 0.383 | 0.452 | | | |
+| idx_events_store_occurred | dash_funnel #1 | 954.9 | 39.5 | 24.2× | 5277466 → 64681 | 1237.0 |
+| idx_events_store_occurred | dash_funnel #2 | 173.8 | 16.3 | 10.7× | 821682 → 10351 | 1237.0 |
+| idx_events_store_occurred | write insert_event | 0.438 | 0.452 | | | |

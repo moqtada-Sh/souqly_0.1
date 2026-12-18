@@ -3,6 +3,7 @@
 //   node schema/migrate.js status         applied / pending / changed files (read-only)
 //   node schema/migrate.js plan           print the SQL of pending migrations (read-only)
 //   node schema/migrate.js up --yes       apply pending migrations in order
+//   node schema/migrate.js up --next --yes  apply only the FIRST pending migration (T02: one index at a time)
 //   node schema/migrate.js down --yes     undo the LAST applied migration (its .down.sql)
 //
 // Without --yes, `up` and `down` only print what they would run (the project rules: schema changes are
@@ -81,7 +82,7 @@ async function main() {
 
     if (cmd === 'plan' || (cmd === 'up' && !yes)) {
       if (!pending.length) return out('Nothing pending.');
-      for (const m of pending) {
+      for (const m of cmd === 'up' && flags.includes('--next') ? pending.slice(0, 1) : pending) {
         out(`\n-- ===== ${m.file} =====`);
         statements(m.sql).forEach((s, i) => out(`-- [${i + 1}]\n${s};`));
       }
@@ -93,7 +94,7 @@ async function main() {
       const changed = all.filter((m) => applied.has(m.version) && applied.get(m.version).checksum !== m.checksum);
       if (changed.length) throw new Error(`Applied migration files were edited: ${changed.map((m) => m.file).join(', ')}`);
       if (!pending.length) return out('Nothing pending.');
-      for (const m of pending) {
+      for (const m of flags.includes('--next') ? pending.slice(0, 1) : pending) {
         out(`\n== ${m.file}`);
         for (const s of statements(m.sql)) {
           const t0 = Date.now();

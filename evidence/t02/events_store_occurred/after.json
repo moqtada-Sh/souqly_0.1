@@ -1,0 +1,63 @@
+{
+  "key": "events_store_occurred",
+  "phase": "after",
+  "index": "idx_events_store_occurred",
+  "ddl": "ALTER TABLE events ADD INDEX idx_events_store_occurred (store_id, occurred_at, event_type), ALGORITHM=INPLACE, LOCK=NONE",
+  "measuredAt": "2026-12-18T15:10:36.077Z",
+  "argSets": [
+    [
+      1,
+      "2026-09-05 23:58:21"
+    ],
+    [
+      12,
+      "2026-09-05 23:59:37"
+    ]
+  ],
+  "storage": {
+    "table": "events",
+    "dataBytes": 4460642304,
+    "indexBytes": 3176103936,
+    "perIndex": {
+      "error": "ER_TABLEACCESS_DENIED_ERROR"
+    }
+  },
+  "queries": [
+    {
+      "query": "dash_funnel",
+      "set": 1,
+      "args": [
+        1,
+        "2026-09-05 23:58:21"
+      ],
+      "coldMs": 70.4,
+      "medianMs": 39.5,
+      "minMs": 37.7,
+      "rowsExamined": 64681,
+      "rowsSent": 7,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_funnel",
+      "set": 2,
+      "args": [
+        12,
+        "2026-09-05 23:59:37"
+      ],
+      "coldMs": 16,
+      "medianMs": 16.3,
+      "minMs": 6.3,
+      "rowsExamined": 10351,
+      "rowsSent": 7,
+      "noIndexUsed": 0
+    }
+  ],
+  "writes": [
+    {
+      "op": "insert_event",
+      "n": 100,
+      "medianMs": 0.452,
+      "p95Ms": 0.555
+    }
+  ]
+}

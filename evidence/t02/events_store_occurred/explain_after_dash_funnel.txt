@@ -1,0 +1,9 @@
+events_store_occurred after — dash_funnel, argument set 1 [1,"2026-09-05 23:58:21"]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ event_type, COUNT(*) AS n FROM events WHERE store_id = 1 AND occurred_at >= '2026-09-05 23:58:21' GROUP BY event_type
+
+-> Table scan on <temporary>  (actual time=43.1..43.1 rows=7 loops=1)
+    -> Aggregate using temporary table  (actual time=43.1..43.1 rows=7 loops=1)
+        -> Filter: ((`events`.store_id = 1) and (`events`.occurred_at >= TIMESTAMP'2026-09-05 23:58:21'))  (cost=27180 rows=134260) (actual time=0.0942..17.8 rows=64681 loops=1)
+            -> Covering index range scan on events using idx_events_store_occurred over (store_id = 1 AND '2026-09-05 23:58:21.000' <= occurred_at)  (cost=27180 rows=134260) (actual time=0.0912..12.5 rows=64681 loops=1)
+
