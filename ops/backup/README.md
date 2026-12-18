@@ -25,6 +25,9 @@ Adapted from the DB102 kit (`kit-reference/`, unchanged copy) to the project sch
 - **Binlogs every 15 min**: `FLUSH BINARY LOGS`, then copy every closed binlog from the oldest kept dump's
   position on into `/backup/binlog`. Losing the data directory loses at most the open binlog, so
   **RPO ≤ 15 min**. Older binlogs cannot be replayed onto any kept dump, so they are neither copied nor kept.
+- **Excluded table** (`IGNORE_TABLES`, default `events_old`): the pre-partitioning copy of `events` kept until after
+  submission (T06, decision D4). Its rows also live in the partitioned `events`, so dumping it would add 4+ GB per night.
+  The list goes into `.info` (`ignored_tables=`). A name that does not exist is ignored, so the default can stay.
 - **Retention**: 7 days of dumps; binlog copies follow the oldest dump.
 - **Least privilege**: user `souqly_backup` (the kit's grants plus `SHOW_ROUTINE`), password generated on the
   server into `/etc/mysql/souqly-backup.cnf` (0600, root). The app user and the DBA user are not used.

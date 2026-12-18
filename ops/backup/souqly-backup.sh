@@ -29,10 +29,17 @@ FILE="$DUMPS/$DB-$STAMP.sql.gz"
 TMP="$FILE.part"
 START=$(date +%s)
 
+# Tables NOT dumped (space-separated, without the schema). events_old = the pre-partitioning copy of events kept
+# until after submission (T06, decision D4): 4+ GB of rows that also live in the partitioned events table.
+# A name that does not exist is ignored by mysqldump, so the list can stay after events_old is dropped.
+IGNORE_TABLES=${IGNORE_TABLES:-events_old}
+IGNORE_ARGS=()
+for t in $IGNORE_TABLES; do IGNORE_ARGS+=("--ignore-table=$DB.$t"); done
+
 # --single-transaction: InnoDB snapshot, no table locks (a brief global read lock only to read the binlog position)
 # --set-gtid-purged=OFF: the dump restores into any schema on this server (PITR drills use binlog positions)
 bmysqldump --single-transaction --source-data=2 --routines --events --triggers --hex-blob \
-  --set-gtid-purged=OFF "$DB" | gzip -6 >"$TMP"
+  --set-gtid-purged=OFF "${IGNORE_ARGS[@]}" "$DB" | gzip -6 >"$TMP"
 
 gzip -t "$TMP" || die "gzip integrity check failed: $TMP"
 zcat "$TMP" | tail -n 1 | grep -q "Dump completed" || die "dump cut short (no 'Dump completed'): $TMP"
@@ -52,6 +59,7 @@ seconds=$SECS
 bytes=$BYTES
 binlog_file=$BINFILE
 binlog_pos=$BINPOS
+ignored_tables=$IGNORE_TABLES
 INFO
 
 # Retention: dumps (and their .sha256/.info) older than KEEP_DAYS days.
