@@ -1,0 +1,6 @@
+orders_store_number after — order_by_number, argument set 1 [22,858606,"S022-00005491"]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, store_id, status, subtotal, shipping_fee, discount, total, created_at FROM orders WHERE store_id = 22 AND customer_id = 858606 AND order_number = 'S022-00005491'
+
+-> Rows fetched before execution  (cost=0..0 rows=1) (actual time=60e-6..110e-6 rows=1 loops=1)
+

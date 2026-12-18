@@ -1,0 +1,8 @@
+orders_store_newest before — merchant.MERCHANT_ORDERS, argument set 1 [1]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ id, order_number, customer_id, status, total, created_at FROM orders WHERE store_id = 1 ORDER BY created_at DESC, id DESC LIMIT 50
+
+-> Limit: 50 row(s)  (cost=176762 rows=50) (actual time=1040..1040 rows=50 loops=1)
+    -> Sort: orders.created_at DESC, orders.id DESC, limit input to 50 row(s) per chunk  (cost=176762 rows=1.43e+6) (actual time=1040..1040 rows=50 loops=1)
+        -> Index lookup on orders using fk_orders_store (store_id=1)  (cost=176762 rows=1.43e+6) (actual time=0.815..942 rows=719310 loops=1)
+

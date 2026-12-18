@@ -1,0 +1,99 @@
+{
+  "key": "orders_store_number",
+  "phase": "after",
+  "index": "uq_orders_store_number",
+  "ddl": "ALTER TABLE orders ADD UNIQUE INDEX uq_orders_store_number (store_id, order_number), ALGORITHM=INPLACE, LOCK=NONE",
+  "measuredAt": "2026-12-18T15:27:17.365Z",
+  "argSets": [
+    [
+      22,
+      858606,
+      "S022-00005491"
+    ],
+    [
+      28,
+      938713,
+      "S028-00023000"
+    ],
+    [
+      4,
+      334480,
+      "S004-00223392"
+    ]
+  ],
+  "storage": {
+    "table": "orders",
+    "dataBytes": 737148928,
+    "indexBytes": 1106313216,
+    "perIndex": {
+      "error": "ER_TABLEACCESS_DENIED_ERROR"
+    }
+  },
+  "queries": [
+    {
+      "query": "order_by_number",
+      "set": 1,
+      "args": [
+        22,
+        858606,
+        "S022-00005491"
+      ],
+      "coldMs": 1.1,
+      "medianMs": 0.5,
+      "minMs": 0.4,
+      "rowsExamined": 1,
+      "rowsSent": 1,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "order_by_number",
+      "set": 2,
+      "args": [
+        28,
+        938713,
+        "S028-00023000"
+      ],
+      "coldMs": 0.4,
+      "medianMs": 0.5,
+      "minMs": 0.4,
+      "rowsExamined": 1,
+      "rowsSent": 1,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "order_by_number",
+      "set": 3,
+      "args": [
+        4,
+        334480,
+        "S004-00223392"
+      ],
+      "coldMs": 1,
+      "medianMs": 0.4,
+      "minMs": 0.4,
+      "rowsExamined": 1,
+      "rowsSent": 1,
+      "noIndexUsed": 0
+    }
+  ],
+  "writes": [
+    {
+      "op": "insert_order",
+      "n": 100,
+      "medianMs": 0.53,
+      "p95Ms": 0.641
+    },
+    {
+      "op": "update_order_status",
+      "n": 100,
+      "medianMs": 0.64,
+      "p95Ms": 0.777
+    },
+    {
+      "op": "update_order_total",
+      "n": 100,
+      "medianMs": 0.653,
+      "p95Ms": 0.832
+    }
+  ]
+}

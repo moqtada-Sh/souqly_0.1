@@ -10,3 +10,49 @@
   - The check was a full scan with GROUP BY: 31.1 s.
   - Integrity key (T03 rule 2: candidate key per tenant). Proposed as migration 011.
 - **session_events:** no endpoint (no tenant predicate in the T01 text); not indexed.
+
+## 012 — why `(store_id, created_at)` is not redundant next to `(store_id, created_at, status, total)`
+An index that is a prefix of another index usually counts as redundant: `(a, b)` next to `(a, b, c, d)`. Here it is not,
+because of how InnoDB builds a secondary index.
+
+**Every InnoDB secondary index ends with the primary key.** The leaf entries are sorted by the declared columns, then by
+`id`, and `id` is how a row is found in the clustered index. So the two indexes are really:
+
+| index | real entry order |
+|---|---|
+| idx_orders_store_created | (store_id, created_at, status, total, **id**) |
+| idx_orders_store_newest (012) | (store_id, created_at, **id**) |
+
+`GET /api/merchant/orders` without a status filter needs a stable keyset page:
+
+```sql
+WHERE store_id = ? ORDER BY created_at DESC, id DESC LIMIT 50
+```
+
+- **In `idx_orders_store_newest`** the entries of one store are already in `(created_at, id)` order. MySQL reads the last 50 entries
+  backwards and stops (`Index lookup on orders using idx_orders_store_newest (store_id=1) (reverse)`: 50 rows, 1.5 ms).
+- **In `idx_orders_store_created`**, inside equal `created_at` values the entries are ordered by `status, total` first, and only
+  then by `id`. The index order is therefore not the `(created_at, id)` order the statement asks for. MySQL has to read every
+  order of the store and filesort them: store 1 read 719,360 rows (1,025 ms), store 12 took 3.66 s cold.
+- `created_at` has many ties (seeded data, several orders per second in big stores), so the `id` tie-breaker is needed for
+  pages that neither repeat nor skip rows.
+
+**What 012 did:**
+- It replaced `fk_orders_store (store_id)` with `idx_orders_store_newest (store_id, created_at)` in one online ALTER (7.8 s).
+- The FK constraint `fk_orders_store` stays (checked with SHOW CREATE TABLE after the run). It is now backed by any of the five
+  indexes that start with `store_id`.
+- The number of indexes on `orders` is unchanged, so the write cost did not change (insert 0.536 → 0.543 ms median).
+- Storage: +28 MB net.
+
+**What depended on fk_orders_store** was `merchant.STORE_ANCHOR` (`ORDER BY id DESC LIMIT 1` inside the store). It now reads
+`MAX(created_at)`, answered from the end of idx_orders_store_created without reading a row. That is also the right meaning:
+the newest order by time.
+
+## 009 + 013 — order_items covering index: honest result
+- **009** added `(order_id, product_id, quantity, line_total)`, +597 MB. The optimizer kept the narrower `fk_items_order`: 1.0×.
+- **013** dropped `fk_items_order`, −299 MB. Now the covering index is used, but top products stays at ~240 ms for store 1.
+  After 004 the cost is product lookups + aggregation, not order_items.
+- **Net:** +298 MB of index on a 13M-row table, and one wider index entry per item insert, for no measurable query gain.
+  - Options: keep it (the FK is served, and inserts are slightly cheaper than with two indexes); or revert to the T01 state
+    (drop idx_items_order_product, re-add `(order_id)`: −298 MB).
+  - The real fix for top products is a summary (product sales per store per day), outside T02.

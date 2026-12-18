@@ -1,0 +1,7 @@
+# up on shopdb_full as souqly_dba@localhost (MySQL 8.4.13-0ubuntu0.26.04.1) at 2026-12-18T15:27:02.534Z
+
+== 011_uq_orders_store_number.sql
+   SET SESSION innodb_tmpdir = '/var/lib/mysql-files'                       0 rows, 100 ms
+   SELECT @@SESSION.innodb_tmpdir AS innodb_tmpdir                          [{"innodb_tmpdir":"/var/lib/mysql-files"}], 100 ms
+   ALTER TABLE orders ADD UNIQUE INDEX uq_orders_store_number (store_id,    0 rows, 10694 ms
+   recorded 011_uq_orders_store_number

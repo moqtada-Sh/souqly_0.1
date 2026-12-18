@@ -1,0 +1,5 @@
+# up on shopdb_full as souqly_dba@localhost (MySQL 8.4.13-0ubuntu0.26.04.1) at 2026-12-18T15:29:37.120Z
+
+== 013_drop_fk_items_order.sql
+   ALTER TABLE order_items DROP INDEX fk_items_order, ALGORITHM=INPLACE,    0 rows, 126 ms
+   recorded 013_drop_fk_items_order

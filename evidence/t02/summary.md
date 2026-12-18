@@ -43,3 +43,19 @@ Server time in ms (median of warm runs). Per index details: evidence/t02/<key>/s
 | idx_customers_store_created | merchant_customers #2 | 65.2 | 0.9 | 72.4× | 27908 → 50 | 37.6 |
 | idx_customers_store_created | merchant_customers #3 | 1.5 | 0.8 | 1.9× | 297 → 50 | 37.6 |
 | idx_customers_store_created | write insert_customer | 0.463 | 0.446 | | | |
+| uq_orders_store_number | order_by_number #1 | 0.7 | 0.5 | 1.4× | 3 → 1 | 208.9 |
+| uq_orders_store_number | order_by_number #2 | 0.6 | 0.5 | 1.2× | 4 → 1 | 208.9 |
+| uq_orders_store_number | order_by_number #3 | 0.8 | 0.4 | 2.0× | 15 → 1 | 208.9 |
+| uq_orders_store_number | write insert_order | 0.518 | 0.53 | | | |
+| uq_orders_store_number | write update_order_status | 0.625 | 0.64 | | | |
+| uq_orders_store_number | write update_order_total | 0.609 | 0.653 | | | |
+| idx_orders_store_newest | merchant.MERCHANT_ORDERS #1 | 1025.2 | 1.5 | 683.5× | 719360 → 50 | 28.0 |
+| idx_orders_store_newest | merchant.MERCHANT_ORDERS #2 | 220.5 | 1.7 | 129.7× | 112045 → 50 | 28.0 |
+| idx_orders_store_newest | merchant.MERCHANT_ORDERS #3 | 6 | 1.1 | 5.5× | 1064 → 50 | 28.0 |
+| idx_orders_store_newest | write insert_order | 0.536 | 0.543 | | | |
+| idx_orders_store_newest | write update_order_status | 0.655 | 0.653 | | | |
+| idx_orders_store_newest | write update_order_total | 0.624 | 0.641 | | | |
+| fk_items_order | dash_top_products #1 | 241.1 | 244.3 | 1.0× | 218985 → 218985 | -299.0 |
+| fk_items_order | dash_top_products #2 | 55.6 | 41.4 | 1.3× | 34209 → 34209 | -299.0 |
+| fk_items_order | dash_top_products #3 | 1.7 | 1.7 | 1.0× | 293 → 293 | -299.0 |
+| fk_items_order | write insert_order_item | 0.449 | 0.422 | | | |

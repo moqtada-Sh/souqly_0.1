@@ -54,6 +54,9 @@ async function main() {
         }
       } else if (seen) {
         break; // the ALTER has finished
+      } else if (await recorded(c, label)) {
+        say('migration recorded with no InnoDB alter stage: metadata-only change (e.g. DROP INDEX)');
+        break;
       } else if (Date.now() - t0 > 10 * 60 * 1000) {
         say('no ALTER seen in 10 min: stopping');
         break;
@@ -96,6 +99,15 @@ async function main() {
     const file = path.join(ensureDir(path.join(EVIDENCE_DIR, 't02')), `alter_${label}_${stamp()}.txt`);
     fs.writeFileSync(file, lines.join('\n') + '\n');
     console.log(`log: ${path.relative(path.join(EVIDENCE_DIR, '..'), file)}`);
+  }
+}
+
+async function recorded(c, version) {
+  try {
+    const [r] = await c.query('SELECT COUNT(*) AS n FROM schema_migrations WHERE version = ?', [version]);
+    return Number(r[0].n) > 0;
+  } catch {
+    return false;
   }
 }
 

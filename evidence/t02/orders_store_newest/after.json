@@ -1,0 +1,87 @@
+{
+  "key": "orders_store_newest",
+  "phase": "after",
+  "index": "idx_orders_store_newest",
+  "ddl": "ALTER TABLE orders DROP INDEX fk_orders_store, ADD INDEX idx_orders_store_newest (store_id, created_at), ALGORITHM=INPLACE, LOCK=NONE",
+  "measuredAt": "2026-12-18T15:28:53.122Z",
+  "argSets": [
+    [
+      1
+    ],
+    [
+      12
+    ],
+    [
+      197
+    ]
+  ],
+  "storage": {
+    "table": "orders",
+    "dataBytes": 737148928,
+    "indexBytes": 1135656960,
+    "perIndex": {
+      "error": "ER_TABLEACCESS_DENIED_ERROR"
+    }
+  },
+  "queries": [
+    {
+      "query": "merchant.MERCHANT_ORDERS",
+      "set": 1,
+      "args": [
+        1
+      ],
+      "coldMs": 2,
+      "medianMs": 1.5,
+      "minMs": 1.5,
+      "rowsExamined": 50,
+      "rowsSent": 50,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "merchant.MERCHANT_ORDERS",
+      "set": 2,
+      "args": [
+        12
+      ],
+      "coldMs": 4.7,
+      "medianMs": 1.7,
+      "minMs": 1.6,
+      "rowsExamined": 50,
+      "rowsSent": 50,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "merchant.MERCHANT_ORDERS",
+      "set": 3,
+      "args": [
+        197
+      ],
+      "coldMs": 2.1,
+      "medianMs": 1.1,
+      "minMs": 0.7,
+      "rowsExamined": 50,
+      "rowsSent": 50,
+      "noIndexUsed": 0
+    }
+  ],
+  "writes": [
+    {
+      "op": "insert_order",
+      "n": 100,
+      "medianMs": 0.543,
+      "p95Ms": 0.663
+    },
+    {
+      "op": "update_order_status",
+      "n": 100,
+      "medianMs": 0.653,
+      "p95Ms": 0.791
+    },
+    {
+      "op": "update_order_total",
+      "n": 100,
+      "medianMs": 0.641,
+      "p95Ms": 0.771
+    }
+  ]
+}

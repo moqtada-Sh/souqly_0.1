@@ -1,0 +1,20 @@
+2026-12-18T15:26:58.506Z watching ALTER for 011_uq_orders_store_number (consumers events_stages_current, events_stages_history ON for the run)
+2026-12-18T15:27:04.943Z alter table (read PK and internal sort)       89800/201838      44.5 %  statement 1.9 s
+2026-12-18T15:27:04.944Z alter table (merge sort)                      98139/202026      48.6 %  statement 0 s
+2026-12-18T15:27:07.056Z alter table (read PK and internal sort)       89800/201838      44.5 %  statement 4 s
+2026-12-18T15:27:07.056Z alter table (insert)                         133745/202026      66.2 %  statement 0 s
+2026-12-18T15:27:09.166Z alter table (read PK and internal sort)       89800/201838      44.5 %  statement 6.1 s
+2026-12-18T15:27:09.166Z alter table (insert)                         153525/202026      76.0 %  statement 0 s
+2026-12-18T15:27:11.297Z alter table (read PK and internal sort)       89800/201838      44.5 %  statement 8.2 s
+2026-12-18T15:27:11.297Z alter table (insert)                         172385/202026      85.3 %  statement 0 s
+2026-12-18T15:27:13.410Z alter table (read PK and internal sort)       89800/201838      44.5 %  statement 10.4 s
+2026-12-18T15:27:13.410Z alter table (insert)                         172385/202026      85.3 %  statement 0 s
+2026-12-18T15:27:15.614Z ALTER finished: ALTER TABLE orders ADD UNIQUE INDEX uq_orders_store_number (store_id, order_number), ALGOR
+2026-12-18T15:27:15.615Z stage timeline from the polls (seconds from statement start, ± 2 s):
+2026-12-18T15:27:15.615Z   alter table (read PK and internal sort)     1.9 →   10.4   ≈ 10.5 s
+2026-12-18T15:27:15.615Z   alter table (merge sort)                    1.9 →    1.9   ≈ 2.0 s
+2026-12-18T15:27:15.615Z   alter table (insert)                        4.0 →   10.4   ≈ 8.4 s
+2026-12-18T15:27:15.615Z   last stage seen until 12.6 s (finish detected one poll later)
+2026-12-18T15:27:15.615Z stage durations (events_stages_history of the statement thread; worker-thread stages are not kept):
+2026-12-18T15:27:15.615Z   sum of InnoDB alter stages: 0.0 s (statement total: see evidence/schema/migrate_up_*.txt)
+2026-12-18T15:27:15.916Z consumers restored: events_stages_current=NO, events_stages_history=NO
