@@ -1,0 +1,93 @@
+{
+  "key": "orders_store_status_created",
+  "phase": "before",
+  "index": "idx_orders_store_status_created",
+  "ddl": "ALTER TABLE orders ADD INDEX idx_orders_store_status_created (store_id, status, created_at), ALGORITHM=INPLACE, LOCK=NONE",
+  "measuredAt": "2026-12-18T14:50:57.691Z",
+  "argSets": [
+    [
+      1,
+      "paid"
+    ],
+    [
+      12,
+      "paid"
+    ],
+    [
+      197,
+      "paid"
+    ]
+  ],
+  "storage": {
+    "table": "orders",
+    "dataBytes": 737148928,
+    "indexBytes": 553254912,
+    "perIndex": {
+      "error": "ER_TABLEACCESS_DENIED_ERROR"
+    }
+  },
+  "queries": [
+    {
+      "query": "merchant_orders_by_status",
+      "set": 1,
+      "args": [
+        1,
+        "paid"
+      ],
+      "coldMs": 984.2,
+      "medianMs": 991.8,
+      "minMs": 953.4,
+      "rowsExamined": 719360,
+      "rowsSent": 50,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "merchant_orders_by_status",
+      "set": 2,
+      "args": [
+        12,
+        "paid"
+      ],
+      "coldMs": 220.3,
+      "medianMs": 202.4,
+      "minMs": 198.9,
+      "rowsExamined": 112045,
+      "rowsSent": 50,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "merchant_orders_by_status",
+      "set": 3,
+      "args": [
+        197,
+        "paid"
+      ],
+      "coldMs": 4.5,
+      "medianMs": 6,
+      "minMs": 5.6,
+      "rowsExamined": 1064,
+      "rowsSent": 50,
+      "noIndexUsed": 0
+    }
+  ],
+  "writes": [
+    {
+      "op": "insert_order",
+      "n": 100,
+      "medianMs": 0.511,
+      "p95Ms": 0.599
+    },
+    {
+      "op": "update_order_status",
+      "n": 100,
+      "medianMs": 0.606,
+      "p95Ms": 0.795
+    },
+    {
+      "op": "update_order_total",
+      "n": 100,
+      "medianMs": 0.592,
+      "p95Ms": 0.682
+    }
+  ]
+}

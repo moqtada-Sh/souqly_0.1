@@ -1,0 +1,10 @@
+orders_created before — admin_daily_gmv, argument set 1 ["2026-08-13 00:00:00"]
+
+SELECT /*+ MAX_EXECUTION_TIME(120000) */ DATE(created_at) AS d, COUNT(*) AS orders, SUM(total) AS gmv FROM orders WHERE created_at >= '2026-08-13 00:00:00' GROUP BY d ORDER BY d
+
+-> Sort: d  (actual time=1214..1214 rows=31 loops=1)
+    -> Table scan on <temporary>  (actual time=1214..1214 rows=31 loops=1)
+        -> Aggregate using temporary table  (actual time=1214..1214 rows=31 loops=1)
+            -> Filter: (orders.created_at >= TIMESTAMP'2026-08-13 00:00:00')  (cost=607120 rows=1.99e+6) (actual time=132..1136 rows=324881 loops=1)
+                -> Covering index scan on orders using idx_orders_store_created  (cost=607120 rows=5.96e+6) (actual time=0.0711..890 rows=6e+6 loops=1)
+

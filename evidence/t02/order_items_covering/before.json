@@ -1,0 +1,81 @@
+{
+  "key": "order_items_covering",
+  "phase": "before",
+  "index": "idx_items_order_product",
+  "ddl": "ALTER TABLE order_items ADD INDEX idx_items_order_product (order_id, product_id, quantity, line_total), ALGORITHM=INPLACE, LOCK=NONE",
+  "measuredAt": "2026-12-18T14:52:22.068Z",
+  "argSets": [
+    [
+      1,
+      "2026-08-13 23:58:21"
+    ],
+    [
+      12,
+      "2026-08-13 23:59:37"
+    ],
+    [
+      197,
+      "2026-08-12 18:45:12"
+    ]
+  ],
+  "storage": {
+    "table": "order_items",
+    "dataBytes": 926941184,
+    "indexBytes": 877625344,
+    "perIndex": {
+      "error": "ER_TABLEACCESS_DENIED_ERROR"
+    }
+  },
+  "queries": [
+    {
+      "query": "dash_top_products",
+      "set": 1,
+      "args": [
+        1,
+        "2026-08-13 23:58:21"
+      ],
+      "coldMs": 406.2,
+      "medianMs": 363.8,
+      "minMs": 347.4,
+      "rowsExamined": 218985,
+      "rowsSent": 10,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_top_products",
+      "set": 2,
+      "args": [
+        12,
+        "2026-08-13 23:59:37"
+      ],
+      "coldMs": 78,
+      "medianMs": 82.3,
+      "minMs": 80.7,
+      "rowsExamined": 34209,
+      "rowsSent": 10,
+      "noIndexUsed": 0
+    },
+    {
+      "query": "dash_top_products",
+      "set": 3,
+      "args": [
+        197,
+        "2026-08-12 18:45:12"
+      ],
+      "coldMs": 2,
+      "medianMs": 2,
+      "minMs": 2,
+      "rowsExamined": 293,
+      "rowsSent": 10,
+      "noIndexUsed": 0
+    }
+  ],
+  "writes": [
+    {
+      "op": "insert_order_item",
+      "n": 100,
+      "medianMs": 0.409,
+      "p95Ms": 0.579
+    }
+  ]
+}
