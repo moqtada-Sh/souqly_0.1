@@ -50,12 +50,12 @@ def steps(*pairs):
     return {"mode": "absolute", "steps": [{"color": c, "value": v} for v, c in pairs]}
 
 
-def stat(title, x, w, h, expr, unit, thr, desc="", mappings=None, decimals=None):
+def stat(title, x, w, h, expr, unit, thr, desc="", mappings=None, decimals=None, novalue="no data"):
     p = {"type": "stat", "title": title, "id": nid(), "description": desc, "datasource": DS,
          "gridPos": {"h": h, "w": w, "x": x, "y": y},
          "targets": targets(target(expr, instant=True)),
          "fieldConfig": {"defaults": {"unit": unit, "thresholds": thr, "mappings": mappings or [],
-                                      "color": {"mode": "thresholds"}, "noValue": "no data"}, "overrides": []},
+                                      "color": {"mode": "thresholds"}, "noValue": novalue}, "overrides": []},
          "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
                      "colorMode": "background", "graphMode": "none", "textMode": "value", "justifyMode": "center"}}
     if decimals is not None:
@@ -92,11 +92,12 @@ stat("API requests/s", 9, 3, 4, f'sum(rate(http_request_duration_seconds_count{{
      steps((None, "blue")), "All API routes, 5 min rate.", decimals=2)
 stat("API p95", 12, 3, 4,
      f'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{{{API}}}[5m])))', "s",
-     steps((None, "green"), (0.5, "orange"), (1, "red")), "Target: under 1 s (alert after 5 min above).")
+     steps((None, "green"), (0.5, "orange"), (1, "red")), "Target: under 1 s (alert after 5 min above).",
+     novalue="no traffic")
 stat("API 5xx", 15, 3, 4,
      f'(sum(rate(http_request_duration_seconds_count{{{API}, status_code=~"5.."}}[5m])) or vector(0)) '
      f'/ sum(rate(http_request_duration_seconds_count{{{API}}}[5m]))', "percentunit",
-     steps((None, "green"), (0.01, "red")), "Share of requests answered 5xx (alert above 1 %).")
+     steps((None, "green"), (0.01, "red")), "Share of requests answered 5xx (alert above 1 %).", novalue="no traffic")
 stat("Last backup age", 18, 3, 4, 'time() - souqly_backup_last_dump_timestamp_seconds{job="node"}', "s",
      steps((None, "green"), (26 * 3600, "red")), "Newest verified dump (alert above 26 h).")
 stat("Disk free /", 21, 3, 4,
@@ -140,7 +141,8 @@ row("API to database: pool, transactions, timeouts")
 ts("Pool connections", 0, 8, 7, [target('db_pool_connections{job="souqly-api"}', "{{state}}")], "short")
 ts("Transactions/min by outcome", 8, 8, 7,
    [target('sum by (label, outcome) (increase(db_tx_total{job="souqly-api"}[1m]))', "{{label}} {{outcome}}")],
-   "short", "committed, committed_after_retry, rolled_back, retries_exhausted (alert).", bars=True)
+   "short", "The API's own transactions: committed, committed_after_retry, rolled_back, retries_exhausted (alert). "
+   "Scripts that run outside the API (db/t05) show only in the server-wide Locks panel.", bars=True)
 ts("Retries and query timeouts per minute", 16, 8, 7,
    [target('sum by (label, errno) (increase(db_tx_retries_total{job="souqly-api"}[1m]))', "retry {{label}} {{errno}}"),
     target('sum by (route) (increase(db_query_timeouts_total{job="souqly-api"}[1m]))', "timeout {{route}}")],
@@ -150,7 +152,7 @@ y += 7
 # ---- server and backups -------------------------------------------------------------------------------------------
 row("Server and backups")
 ts("CPU busy", 0, 6, 7,
-   [target('1 - avg(rate(node_cpu_seconds_total{job="node", mode="idle"}[2m]))', "busy")], "percentunit")
+   [target('clamp_min(1 - avg(rate(node_cpu_seconds_total{job="node", mode="idle"}[2m])), 0)', "busy")], "percentunit")
 ts("Memory used", 6, 6, 7,
    [target('1 - node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"}', "used")],
    "percentunit")

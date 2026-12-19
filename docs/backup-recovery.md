@@ -64,7 +64,7 @@ binlog copies also go off-site every 15 minutes. **Proposed; needs a target host
 
 | Drill                                 | Date | Restore | Replay | Verify | Result                |
 | ------------------------------------- | ---- | ------- | ------ | ------ | --------------------- |
-| Full restore of the newest dump + PITR around a bad UPDATE (demo store), one run | 2026-12-19 | **1285 s** (21.4 min, 1.78 GiB dump, events_old not dumped) | **3 s** (binlog.000300 around the bad transaction) | counts + CHECKSUM: see `evidence/t07/pitr_2026-12-19.md` | **RTO 1288 s ≈ 21.5 min**; binlog grew 202 bytes (only the 15-min flush); replay guard 0 lines; 3 of 12 prices wrong in the copy → see *PITR finding* |
+| Full restore of the newest dump + PITR around a bad UPDATE (demo store), one run | 2026-12-19 | **1285 s** (21.4 min, 1.78 GiB dump, events_old not dumped) | **3 s** (binlog.000300 around the bad transaction) | counts OK on every table but events_old (not dumped) + CHECKSUM equal; repair 12/12 from before-images | **RTO 1288 s ≈ 21.5 min**; binlog grew 202 bytes (only the 15-min flush); replay guard 0 lines; 3 of 12 prices wrong in the copy → see *PITR finding* |
 
 One restore served both drills (decision 19 Dec): the PITR restore is a full restore of the newest dump, timed and
 verified the same way. The 21.5 min RTO is a single-threaded `mysql` import on the shared 4-vCPU server, inside the
@@ -146,6 +146,11 @@ If the verification stopped half-way (e.g. the drill before 19 Dec failed on `ev
 on purpose), finish it on the kept copy without a new restore:
 `sudo souqly-restore-drill.sh --target shopdb_pitr --verify-only --from <first table not yet checked>`.
 Tables listed in the dump's `.info` as `ignored_tables` are reported as skipped, not as failures.
+Counts compare the copy with the production rows whose leading primary-key column is at most the copy's maximum
+(taken by a subquery, so text keys like `schema_migrations.version` need no quoting). A composite key is counted on its
+leading column when that column is AUTO_INCREMENT (`events (id, occurred_at)`, 44 M rows: a primary-key range scan of
+a few minutes on each side); otherwise the table is reported as skipped with the reason (`idempotency_keys
+(store_id, idem_key)`: keys added after the dump sort anywhere, so the count could not match).
 
 ### PITR finding (19 Dec 2026): skipping the bad transaction is not enough
 

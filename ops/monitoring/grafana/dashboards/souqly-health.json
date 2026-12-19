@@ -390,7 +390,7 @@
           "color": {
             "mode": "thresholds"
           },
-          "noValue": "no data"
+          "noValue": "no traffic"
         },
         "overrides": []
       },
@@ -456,7 +456,7 @@
           "color": {
             "mode": "thresholds"
           },
-          "noValue": "no data"
+          "noValue": "no traffic"
         },
         "overrides": []
       },
@@ -1252,7 +1252,7 @@
       "type": "timeseries",
       "title": "Transactions/min by outcome",
       "id": 21,
-      "description": "committed, committed_after_retry, rolled_back, retries_exhausted (alert).",
+      "description": "The API's own transactions: committed, committed_after_retry, rolled_back, retries_exhausted (alert). Scripts that run outside the API (db/t05) show only in the server-wide Locks panel.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1433,7 +1433,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "1 - avg(rate(node_cpu_seconds_total{job=\"node\", mode=\"idle\"}[2m]))",
+          "expr": "clamp_min(1 - avg(rate(node_cpu_seconds_total{job=\"node\", mode=\"idle\"}[2m])), 0)",
           "legendFormat": "busy",
           "refId": "A"
         }

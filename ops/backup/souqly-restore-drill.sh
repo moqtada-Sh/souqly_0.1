@@ -56,14 +56,18 @@ FROM_POS=$(grep '^binlog_pos=' "$INFO" | cut -d= -f2)
 # Tables the dump left out on purpose (souqly-backup.sh IGNORE_TABLES, e.g. events_old): not expected in the copy.
 IGNORED=" $(grep '^ignored_tables=' "$INFO" | cut -d= -f2-) "
 
-# Verify. Row counts per table: rows in the copy vs rows in production with PK <= the copy's max PK
-# (production keeps growing after the dump, so a plain COUNT(*) would never match). Single-column PKs only.
-# Then CHECKSUM of the small reference tables (no app writes them). Returns the number of failures.
+# Verify. Row counts per table: rows in the copy vs rows in production whose leading primary-key column is <= the
+# copy's maximum (production keeps growing after the dump, so a plain COUNT(*) would never match). The maximum is
+# taken by a subquery on the copy, so no value is ever pasted into the SQL (text keys such as
+# schema_migrations.version work). Composite keys are counted on their leading column when it is AUTO_INCREMENT
+# (events: id, occurred_at); otherwise the table is reported as skipped, because rows added after the dump can sort
+# below the maximum (idempotency_keys: store_id, idem_key). Then CHECKSUM of the small reference tables (no app
+# writes them). Returns the number of failures.
 verify() {
-  local fails=0 t pk n mx p
+  local fails=0 t pk ncols ai n p
   echo
-  echo "table | copy_rows | prod_rows_upto_copy_max_pk | match"
-  while read -r t pk; do
+  echo "table | copy_rows | prod_rows_upto_copy_max_key | match"
+  while read -r t pk ncols ai; do
     if [ -n "$FROM_TABLE" ] && [[ "$t" < "$FROM_TABLE" ]]; then continue; fi
     if [[ "$IGNORED" == *" $t "* ]]; then
       echo "$t | - | - | skipped (ignored_tables: not in the dump)"
@@ -74,14 +78,20 @@ verify() {
       fails=$((fails + 1))
       continue
     fi
-    read -r n mx < <(mysql -NBe "SELECT COUNT(*), COALESCE(MAX(\`$pk\`),0) FROM \`$TARGET\`.\`$t\`")
-    p=$(mysql -NBe "SELECT COUNT(*) FROM \`$DB\`.\`$t\` WHERE \`$pk\` <= $mx")
+    if [ "$ncols" -gt 1 ] && [ "$ai" -eq 0 ]; then
+      echo "$t | - | - | skipped (composite primary key, leading column $pk is not AUTO_INCREMENT)"
+      continue
+    fi
+    n=$(mysql -NBe "SELECT COUNT(*) FROM \`$TARGET\`.\`$t\`")
+    p=$(mysql -NBe "SELECT COUNT(*) FROM \`$DB\`.\`$t\` WHERE \`$pk\` <= (SELECT MAX(\`$pk\`) FROM \`$TARGET\`.\`$t\`)")
     if [ "$n" = "$p" ]; then echo "$t | $n | $p | OK"; else echo "$t | $n | $p | DIFF" && fails=$((fails + 1)); fi
-  done < <(mysql -NBe "SELECT k.table_name, k.column_name FROM information_schema.key_column_usage k
-    JOIN (SELECT table_name FROM information_schema.key_column_usage
-          WHERE table_schema='$DB' AND constraint_name='PRIMARY' GROUP BY table_name HAVING COUNT(*)=1) s
-      ON s.table_name=k.table_name
-    WHERE k.table_schema='$DB' AND k.constraint_name='PRIMARY' ORDER BY k.table_name")
+  done < <(mysql -NBe "SELECT k.table_name, k.column_name, s.ncols, (c.extra LIKE '%auto_increment%')
+    FROM information_schema.key_column_usage k
+    JOIN (SELECT table_name, COUNT(*) AS ncols FROM information_schema.key_column_usage
+          WHERE table_schema='$DB' AND constraint_name='PRIMARY' GROUP BY table_name) s ON s.table_name = k.table_name
+    JOIN information_schema.columns c
+      ON c.table_schema = k.table_schema AND c.table_name = k.table_name AND c.column_name = k.column_name
+    WHERE k.table_schema='$DB' AND k.constraint_name='PRIMARY' AND k.ordinal_position = 1 ORDER BY k.table_name")
   echo
   mysql -e "CHECKSUM TABLE \`$DB\`.tenants, \`$TARGET\`.tenants, \`$DB\`.stores, \`$TARGET\`.stores" |
     tee /dev/stderr | awk 'NR > 1 {print $2}' | uniq | wc -l | grep -qx 2 || { echo "checksum: DIFF"; fails=$((fails + 1)); }

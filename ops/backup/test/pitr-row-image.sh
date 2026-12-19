@@ -42,6 +42,12 @@ CREATE TABLE products (id BIGINT UNSIGNED PRIMARY KEY, tenant_id INT UNSIGNED, s
   title VARCHAR(200), category VARCHAR(60), price DECIMAL(10,2), stock_qty INT, is_active TINYINT(1), created_at DATETIME);
 CREATE TABLE orders (id INT AUTO_INCREMENT PRIMARY KEY, store_id INT, number VARCHAR(20), total DECIMAL(10,2));
 CREATE TABLE events_old (id INT PRIMARY KEY, v INT);
+CREATE TABLE schema_migrations (version VARCHAR(100) PRIMARY KEY, checksum CHAR(64));
+CREATE TABLE events (id BIGINT AUTO_INCREMENT, occurred_at DATETIME, store_id INT, PRIMARY KEY (id, occurred_at));
+CREATE TABLE idempotency_keys (store_id INT, idem_key VARCHAR(64), PRIMARY KEY (store_id, idem_key));
+INSERT INTO schema_migrations VALUES ('000_schema_migrations','x'),('018_events_add_partition_2027_04','y');
+INSERT INTO events (occurred_at, store_id) VALUES (NOW(),201),(NOW(),201);
+INSERT INTO idempotency_keys VALUES (201,'k1');
 INSERT INTO stores VALUES (200,'s200'),(201,'demo');
 INSERT INTO products VALUES (1,1,200,'OTHER','o','c',5.00,10,1,NOW()),
   (60002,2,201,'DEMO-0001','a','c',10.00,100,1,NOW()),(60003,2,201,'DEMO-0002','b','c',20.00,100,1,NOW()),
@@ -83,6 +89,12 @@ echo "stock of 60002 in the copy: 99 (the later checkout survived)"
 
 echo; echo "== --verify-only --from orders (no restore)"
 /usr/local/bin/souqly-restore-drill.sh --target shopdb_pitr --verify-only --from orders 2>&1 | grep -vE '^(Table|shopdb_)' | sed 's/^/    /'
+echo; echo "== --verify-only on every table (text key, composite keys)"
+/usr/local/bin/souqly-restore-drill.sh --target shopdb_pitr --verify-only 2>&1 | grep -vE '^(Table|shopdb_)' | tee /tmp/v.txt | sed 's/^/    /'
+grep -q '^schema_migrations | 2 | 2 | OK' /tmp/v.txt || fail "text primary key"
+grep -q '^events | 2 | 2 | OK' /tmp/v.txt || fail "composite key with AUTO_INCREMENT"
+grep -q '^idempotency_keys | - | - | skipped (composite' /tmp/v.txt || fail "composite key without AUTO_INCREMENT"
+grep -q 'verify:  0 failure' /tmp/v.txt || fail "verify failures"
 
 echo; echo "== repair from the bad transaction's before-images (db/t07/pitr-before-image.sh)"
 if EXPECT=3 bash /t07/pitr-before-image.sh "$LAST" "$STOP" "$RESUME" >/tmp/repair.sql 2>/tmp/refused.txt; then
