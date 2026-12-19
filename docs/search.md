@@ -55,6 +55,22 @@ Server time: MySQL `EXPLAIN ANALYZE`, Elasticsearch `took` (so the SSH tunnel, ~
 | marketplace, a word | **52.1 ms** | **6.0 ms** | 0 / 0 of 12 |
 | marketplace, a typo | 51.7 ms | 3.0 ms | **11 / 0** of 12 |
 
+## Why Elasticsearch is not a luxury here
+
+The live drill (evidence/x3/fallback_2026-12-19.md) is the argument, measured rather than claimed:
+
+- **With Elasticsearch** the same marketplace searches cost 3–7 ms on the search side, whatever MySQL is doing.
+- **Without it**, search is a `LIKE '%word%'` full scan of the 60K products *on the shared OLTP database*. In the
+  comparison that was 52 ms of server time; during the drill, with the shared server busier, the same statement took
+  **2.6–5.2 s** (all of it MySQL time in the API log), and the API's p95 crossed the 1 s target so the
+  **SouqlyApiLatencyP95High** alert fired on its own (2.63 s), next to **SearchFallbackActive**.
+- So search load lands exactly where the checkouts and merchant dashboards run: under load, searching slows the
+  store, and the store's load slows searching. Elasticsearch moves that work off the transactional database, and
+  adds what `LIKE` cannot do at any speed: 11 of 12 typo searches and 6 of 6 two-word searches found nothing with
+  `LIKE`, all of them found products with Elasticsearch.
+- And it can be turned off safely: the fallback kept every one of 226 searches answering (200) during the outage,
+  with the tenant predicate still in SQL.
+
 ## Video guide (about 4 minutes)
 
 1. **Terminal**: `curl -sD - -o /dev/null "http://127.0.0.1:4000/api/search?q=ygoa"` → `X-Search-Engine: es`,

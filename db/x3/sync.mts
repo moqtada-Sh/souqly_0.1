@@ -6,8 +6,8 @@
 //                                                          (products.updated_at, migration 019) and new rows
 //   (from backend/) npx tsx ../db/x3/sync.mts loop [60]     incremental every N seconds (default 60)
 //
-// MySQL is read with the app's user, one store at a time (store_id = ? in every statement, T03 rule 4), in keyset
-// pages by id. The watermark (newest updated_at and id seen) is kept in the index's own _meta, so the state lives with
+// MySQL is read with the app's user with a store predicate in every statement (T03 rule 4): the full load one store
+// at a time in keyset pages by id, the incremental run 50 stores per query (store_id IN (...)). The watermark (newest updated_at and id seen) is kept in the index's own _meta, so the state lives with
 // the data it describes. Upserts are idempotent: the incremental run overlaps the watermark by 2 s on purpose.
 // Merchant edits also reach the index at once through the API's write-through; this sync is the safety net that
 // catches everything else (a failed write-through, writes from outside the app such as a restore or a repair).
@@ -15,6 +15,7 @@ import { bulk, closePool, es, guardWindow, q } from "./lib.mts";
 
 const ALIAS = "products";
 const PAGE = 2000;
+const STORE_BATCH = 50; // incremental: stores per query (200 stores -> 4 round trips instead of 200)
 
 export const SETTINGS = {
   number_of_shards: 1,
@@ -150,11 +151,14 @@ async function incremental(): Promise<{ changed: number; ms: number }> {
   const since = meta.watermark_updated_at ? new Date(Date.parse(meta.watermark_updated_at) - 2000) : new Date(0);
   const sinceId = Number(meta.watermark_id ?? 0);
   let changed = 0, maxUpdated = meta.watermark_updated_at ?? "", maxId = sinceId;
-  for (const sid of await storeIds()) {
-    // changed rows (any UPDATE bumps updated_at, checkouts included) and rows inserted since the last run
+  const ids = await storeIds();
+  for (let i = 0; i < ids.length; i += STORE_BATCH) {
+    // changed rows (any UPDATE bumps updated_at, checkouts included) and rows inserted since the last run, for a
+    // batch of stores: the store predicate stays (store_id IN the batch), one round trip per 50 stores
+    const batch = ids.slice(i, i + STORE_BATCH);
     const rows = await q<Row>(
-      `SELECT ${COLS(true)} FROM products WHERE store_id = ? AND (updated_at >= ? OR id > ?)`,
-      [sid, since, sinceId],
+      `SELECT ${COLS(true)} FROM products WHERE store_id IN (?) AND (updated_at >= ? OR id > ?)`,
+      [batch, since, sinceId],
     );
     if (rows.length === 0) continue;
     changed += await bulk(index, rows.map(toDoc));
