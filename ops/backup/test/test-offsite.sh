@@ -10,8 +10,8 @@ export MSYS_NO_PATHCONV=1
 HERE=$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })
 C=souqly-offsite-test
 DEST=$(mktemp -d)
-docker rm -f "$C" >/dev/null 2>&1 || true
-trap 'docker rm -f "$C" >/dev/null 2>&1 || true; rm -rf "$DEST"' EXIT
+docker rm -fv "$C" >/dev/null 2>&1 || true
+trap 'docker rm -fv "$C" >/dev/null 2>&1 || true; rm -rf "$DEST"' EXIT
 fail() { echo "ASSERT FAILED: $*"; exit 1; }
 docker run -d --name "$C" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -v "$HERE:/src:ro" mysql:8.4 --server-id=1 >/dev/null
 # wait for the real server (the entrypoint first runs a temporary one without networking)

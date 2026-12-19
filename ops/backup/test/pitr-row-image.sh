@@ -20,8 +20,8 @@ RPM=https://repo.mysql.com/yum/mysql-8.4-community/el/9/x86_64/mysql-community-c
 echo "# PITR and binlog_row_image, local mysql:8.4 container, $(date -u '+%F %T') UTC"
 for IMAGE in FULL MINIMAL; do
   C=souqly-rowimage-$(echo "$IMAGE" | tr A-Z a-z)
-  docker rm -f "$C" >/dev/null 2>&1 || true
-  trap 'docker rm -f souqly-rowimage-full souqly-rowimage-minimal >/dev/null 2>&1 || true' EXIT
+  docker rm -fv "$C" >/dev/null 2>&1 || true
+  trap 'docker rm -fv souqly-rowimage-full souqly-rowimage-minimal >/dev/null 2>&1 || true' EXIT
   docker run -d --name "$C" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -v "$BK:/src:ro" -v "$T7:/t07:ro" mysql:8.4 \
     --server-id=1 --binlog-format=ROW --binlog-row-image="$IMAGE" >/dev/null
   for _ in $(seq 90); do docker logs "$C" 2>&1 | grep -q "ready for connections.*port: 3306" && break; sleep 2; done
@@ -112,6 +112,6 @@ else
 fi
 echo "PASS ($IMAGE)"
 INNER
-  docker rm -f "$C" >/dev/null
+  docker rm -fv "$C" >/dev/null
 done
 echo; echo "ALL PASS"

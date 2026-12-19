@@ -15,8 +15,8 @@ HERE=$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })
 C=souqly-pitr-rehearsal
 IMG=mysql:8.4
 RPM=https://repo.mysql.com/yum/mysql-8.4-community/el/9/x86_64/mysql-community-client-8.4.11-1.el9.x86_64.rpm
-docker rm -f "$C" >/dev/null 2>&1 || true
-trap 'docker rm -f "$C" >/dev/null 2>&1 || true' EXIT
+docker rm -fv "$C" >/dev/null 2>&1 || true
+trap 'docker rm -fv "$C" >/dev/null 2>&1 || true' EXIT
 
 echo "# T07 PITR rehearsal, local container ($IMG), $(date -u '+%F %T') UTC"
 docker run -d --name "$C" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -v "$HERE:/src:ro" "$IMG" --server-id=1 --binlog-format=ROW >/dev/null
