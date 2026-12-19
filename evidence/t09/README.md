@@ -42,3 +42,18 @@ backup age 15 h, see the dashboard) and pass `promtool check rules`.
 
 The "Transactions/min" panel is the API's own transactions; the T05 scripts run in their own process, so their
 deadlocks appear in the server-wide Locks panel (InnoDB `lock_deadlocks`), which is what the alert uses.
+
+## An outage the monitoring could not see (16:14 UTC) and the fix
+
+- ~16:14 UTC the laptop's Docker Desktop stopped (WSL `HCS_E_CONNECTION_TIMEOUT` after a disk compaction). Redis,
+  Prometheus, Alertmanager and Grafana went down together; the API process lost Redis and exited (code 4).
+  **SouqlyApiDown did not fire**, because the Prometheus that evaluates it was down too. Nothing in the alert log
+  between 15:59 and 16:36.
+- After a reboot (Docker back ~16:35) Prometheus came up before the API was restarted, and the pipeline caught that:
+  SouqlyApiDown firing 16:36:51 → resolved 16:39:50; MySQLDown / NodeExporterDown resolved 16:38:55 / 16:38:41
+  (tunnel and API were started again).
+- Fix: a **Watchdog** alert (always firing, re-sent every 5 min, first heartbeat 16:41:02Z): a gap in its lines
+  means the monitoring was down. In production the monitoring belongs on a separate host and the Watchdog goes to an
+  external dead man's switch (docs/runbooks/api-down.md).
+- The 40 requests `GET /api/stores/201/products?limit=12` → 404 in the API log at 14:27 UTC were the traffic loop
+  used to fill the first dashboard screenshot (wrong path: the route takes the store slug, not its id). It ended then.

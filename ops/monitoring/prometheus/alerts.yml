@@ -2,6 +2,18 @@
 # (store pages and checkout under 1 s) and from the backup policy (one dump per night, RPO 15 min).
 # Check:  docker compose exec prometheus promtool check rules /etc/prometheus/alerts.yml
 groups:
+  - name: souqly-meta
+    rules:
+      - alert: Watchdog
+        # Dead man's switch: always firing, re-sent every 5 min. If its lines stop in the alert log (or, in production,
+        # an external heartbeat service stops hearing from it), the monitoring itself is down and nothing else can fire.
+        # 19 Dec 2026: Docker stopped, so Prometheus and the API went down together and SouqlyApiDown could not fire.
+        expr: vector(1)
+        labels: { severity: none }
+        annotations:
+          summary: Monitoring pipeline alive (heartbeat)
+          runbook: docs/runbooks/api-down.md
+
   - name: souqly-api
     rules:
       - alert: SouqlyApiDown

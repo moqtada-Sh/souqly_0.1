@@ -6,6 +6,13 @@ route:
   group_wait: 10s
   group_interval: 1m
   repeat_interval: 4h
+  routes:
+    # the heartbeat: one notification every 5 min while the pipeline works
+    - matchers: ['alertname="Watchdog"']
+      receiver: alert-log
+      group_wait: 0s
+      group_interval: 5m
+      repeat_interval: 5m
 
 receivers:
   - name: alert-log

@@ -1937,7 +1937,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "ALERTS{alertstate=\"firing\"}",
+          "expr": "ALERTS{alertstate=\"firing\", alertname!=\"Watchdog\"}",
           "legendFormat": "",
           "refId": "A",
           "instant": true,

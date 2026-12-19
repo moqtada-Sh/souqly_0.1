@@ -6,6 +6,10 @@
 #
 #   SOUQLY_SSH=dbadmin@<server> bash ops/backup/offsite-pull.sh       (Git Bash or Linux; ssh and tar on PATH)
 #   SOUQLY_OFFSITE_DIR=...   destination (default: $HOME/souqly-offsite, outside the repo)
+#   Where $HOME is depends on the shell: Git Bash -> C:\Users\<you>\souqly-offsite; WSL -> /home/<you>/souqly-offsite,
+#   which lives inside WSL's virtual disk (ext4.vhdx, still on the laptop's own disk). Both are valid off-site copies;
+#   use the same shell every time (or set SOUQLY_OFFSITE_DIR) so the pull finds the files it already has.
+#   The current copy (19 Dec 2026) is in WSL: /home/moqtada/souqly-offsite.
 #
 # Two SSH calls (manifest, then one tar stream), each running one read-only script on the server through sudo -n
 # (see souqly-offsite-export.sh). Never between 00:15 and 01:00 UTC (the nightly dump).
@@ -22,6 +26,12 @@ if ((now >= 15 && now < 100)); then
   exit 1
 fi
 mkdir -p "$DEST/dumps" "$DEST/binlog" "$DEST/incoming"
+# Backups never go inside a git work tree (they hold every customer row).
+if git -C "$DEST" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "refusing: $DEST is inside a git repository" >&2
+  exit 1
+fi
+echo "destination: $(cd "$DEST" && pwd)"
 START=$(date +%s)
 
 # 1. manifest: "<sha256>  <bytes>  <path>"

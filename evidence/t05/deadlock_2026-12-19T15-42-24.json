@@ -1,0 +1,51 @@
+{
+  "rtt": 97.8,
+  "pairs": 5,
+  "rows": [
+    {
+      "phase": "1. opposite order (A→B / B→A)",
+      "pairs": 5,
+      "transactions": 10,
+      "deadlocks": 5,
+      "retries": 0,
+      "committed": 5,
+      "failed": 5,
+      "ms": 5314
+    },
+    {
+      "phase": "2. fixed order (A→B / A→B)",
+      "pairs": 5,
+      "transactions": 10,
+      "deadlocks": 0,
+      "retries": 0,
+      "committed": 10,
+      "failed": 0,
+      "ms": 6409
+    },
+    {
+      "phase": "3. opposite order + retry (db/tx.ts)",
+      "pairs": 5,
+      "transactions": 10,
+      "deadlocks": 5,
+      "retries": 5,
+      "committed": 10,
+      "failed": 0,
+      "ms": 5110
+    },
+    {
+      "phase": "4. real checkout, carts [A,B] and [B,A]",
+      "pairs": 5,
+      "transactions": 10,
+      "deadlocks": 0,
+      "retries": 0,
+      "committed": 10,
+      "failed": 0,
+      "ms": 4316
+    }
+  ],
+  "capturedIds": [
+    2150,
+    2152
+  ],
+  "deadlockSection": "------------------------\nLATEST DETECTED DEADLOCK\n------------------------\n2026-12-19 15:41:59 134442794124992\n*** (1) TRANSACTION:\nTRANSACTION 37573, ACTIVE 0 sec starting index read\nmysql tables in use 1, locked 1\nLOCK WAIT 3 lock struct(s), heap size 1128, 2 row lock(s)\nMySQL thread id 2152, OS thread handle 134442648032960, query id 106541 localhost 127.0.0.1 souqly_app statistics\nSELECT id, stock_qty FROM products WHERE store_id = 201 AND id = 60002 FOR UPDATE\n\n*** (1) HOLDS THE LOCK(S):\nRECORD LOCKS space id 9 page no 594 n bits 208 index PRIMARY of table `shopdb_full`.`products` trx id 37573 lock_mode X locks rec but not gap\nRecord lock, heap no 85 PHYSICAL RECORD: n_fields 12; compact format; info bits 0\n 0: len 8; hex 000000000000ea63; asc        c;;\n 1: len 6; hex 0000000092b4; asc       ;;\n 2: len 7; hex 02000003030a03; asc        ;;\n 3: len 4; hex 000000b5; asc     ;;\n 4: len 4; hex 000000c9; asc     ;;\n 5: len 9; hex 44454d4f2d30303032; asc DEMO-0002;;\n 6: len 20; hex 44656d6f204f6c697665204f696c203735306d6c; asc Demo Olive Oil 750ml;;\n 7: len 7; hex 47726f63657279; asc Grocery;;\n 8: len 5; hex 8000000c5a; asc     Z;;\n 9: len 4; hex 80000064; asc    d;;\n 10: len 1; hex 81; asc  ;;\n 11: len 5; hex 99bba3664e; asc    fN;;\n\n\n*** (1) WAITING FOR THIS LOCK TO BE GRANTED:\nRECORD LOCKS space id 9 page no 594 n bits 208 index PRIMARY of table `shopdb_full`.`products` trx id 37573 lock_mode X locks rec but not gap waiting\nRecord lock, heap no 84 PHYSICAL RECORD: n_fields 12; compact format; info bits 0\n 0: len 8; hex 000000000000ea62; asc        b;;\n 1: len 6; hex 0000000092b2; asc       ;;\n 2: len 7; hex 01000000f7123b; asc       ;;;\n 3: len 4; hex 000000b5; asc     ;;\n 4: len 4; hex 000000c9; asc     ;;\n 5: len 9; hex 44454d4f2d30303031; asc DEMO-0001;;\n 6: len 21; hex 44656d6f20436f66666565204265616e7320316b67; asc Demo Coffee Beans 1kg;;\n 7: len 7; hex 47726f63657279; asc Grocery;;\n 8: len 5; hex 8000001232; asc     2;;\n 9: len 4; hex 80000064; asc    d;;\n 10: len 1; hex 81; asc  ;;\n 11: len 5; hex 99bba3664e; asc    fN;;\n\n\n*** (2) TRANSACTION:\nTRANSACTION 37574, ACTIVE 0 sec starting index read\nmysql tables in use 1, locked 1\nLOCK WAIT 3 lock struct(s), heap size 1128, 2 row lock(s)\nMySQL thread id 2150, OS thread handle 134442651199168, query id 106542 localhost 127.0.0.1 souqly_app statistics\nSELECT id, stock_qty FROM products WHERE store_id = 201 AND id = 60003 FOR UPDATE\n\n*** (2) HOLDS THE LOCK(S):\nRECORD LOCKS space id 9 page no 594 n bits 208 index PRIMARY of table `shopdb_full`.`products` trx id 37574 lock_mode X locks rec but not gap\nRecord lock, heap no 84 PHYSICAL RECORD: n_fields 12; compact format; info bits 0\n 0: len 8; hex 000000000000ea62; asc        b;;\n 1: len 6; hex 0000000092b2; asc       ;;\n 2: len 7; hex 01000000f7123b; asc       ;;;\n 3: len 4; hex 000000b5; asc     ;;\n 4: len 4; hex 000000c9; asc     ;;\n 5: len 9; hex 44454d4f2d30303031; asc DEMO-0001;;\n 6: len 21; hex 44656d6f20436f66666565204265616e7320316b67; asc Demo Coffee Beans 1kg;;\n 7: len 7; hex 47726f63657279; asc Grocery;;\n 8: len 5; hex 8000001232; asc     2;;\n 9: len 4; hex 80000064; asc    d;;\n 10: len 1; hex 81; asc  ;;\n 11: len 5; hex 99bba3664e; asc    fN;;\n\n\n*** (2) WAITING FOR THIS LOCK TO BE GRANTED:\nRECORD LOCKS space id 9 page no 594 n bits 208 index PRIMARY of table `shopdb_full`.`products` trx id 37574 lock_mode X locks rec but not gap waiting\nRecord lock, heap no 85 PHYSICAL RECORD: n_fields 12; compact format; info bits 0\n 0: len 8; hex 000000000000ea63; asc        c;;\n 1: len 6; hex 0000000092b4; asc       ;;\n 2: len 7; hex 02000003030a03; asc        ;;\n 3: len 4; hex 000000b5; asc     ;;\n 4: len 4; hex 000000c9; asc     ;;\n 5: len 9; hex 44454d4f2d30303032; asc DEMO-0002;;\n 6: len 20; hex 44656d6f204f6c697665204f696c203735306d6c; asc Demo Olive Oil 750ml;;\n 7: len 7; hex 47726f63657279; asc Grocery;;\n 8: len 5; hex 8000000c5a; asc     Z;;\n 9: len 4; hex 80000064; asc    d;;\n 10: len 1; hex 81; asc  ;;\n 11: len 5; hex 99bba3664e; asc    fN;;\n\n*** WE ROLL BACK TRANSACTION (2)"
+}

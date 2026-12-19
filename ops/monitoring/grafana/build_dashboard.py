@@ -177,7 +177,7 @@ ts("Login failures", 8, 6, 7,
 panels.append({"type": "table", "title": "Firing alerts", "id": nid(), "datasource": DS,
                "description": "Prometheus alert rules (ops/monitoring/prometheus/alerts.yml); runbooks in docs/runbooks/.",
                "gridPos": {"h": 7, "w": 10, "x": 14, "y": y},
-               "targets": targets(target('ALERTS{alertstate="firing"}', instant=True, fmt="table")),
+               "targets": targets(target('ALERTS{alertstate="firing", alertname!="Watchdog"}', instant=True, fmt="table")),
                "transformations": [{"id": "organize", "options": {
                    "excludeByName": {"Time": True, "Value": True, "__name__": True, "alertstate": True,
                                      "job": True, "project": True},
