@@ -2,6 +2,7 @@ import type { RowDataPacket } from 'mysql2/promise';
 import { getPool } from '../../db/pool.js';
 import type { StoreId } from '../../lib/tenant.js';
 import * as SQL from '../../sql/catalog.js';
+import * as SEARCH_SQL from '../../sql/search.js';
 
 export const PAGE_SIZE = 24;
 export const STORES_PAGE_SIZE = 24;
@@ -154,4 +155,24 @@ export async function searchInStore(storeId: StoreId, term: string): Promise<Sea
 export async function searchMarketplace(term: string): Promise<SearchHitRow[]> {
   const [rows] = await getPool().query<SearchHitRow[]>(SQL.SEARCH_MARKETPLACE, [containsPattern(term)]);
   return rows;
+}
+
+// ---- X3: rows for the ids Elasticsearch ranked (SQL in src/sql/search.ts) ----
+
+/** Put rows back in the order of `ids` (Elasticsearch's ranking); ids MySQL did not return are dropped. */
+function inOrder<T extends { id: number }>(ids: number[], rows: T[]): T[] {
+  const byId = new Map(rows.map((r) => [Number(r.id), r]));
+  return ids.map((id) => byId.get(id)).filter((r): r is T => r !== undefined);
+}
+
+export async function hydrateInStore(storeId: StoreId, ids: number[]): Promise<SearchHitRow[]> {
+  if (ids.length === 0) return [];
+  const [rows] = await getPool().query<SearchHitRow[]>(SEARCH_SQL.SEARCH_HYDRATE_IN_STORE, [storeId, ids]);
+  return inOrder(ids, rows);
+}
+
+export async function hydrateMarketplace(ids: number[]): Promise<SearchHitRow[]> {
+  if (ids.length === 0) return [];
+  const [rows] = await getPool().query<SearchHitRow[]>(SEARCH_SQL.SEARCH_HYDRATE_MARKETPLACE, [ids]);
+  return inOrder(ids, rows);
 }

@@ -31,9 +31,11 @@ export const timing: RequestHandler = (req, res, next) => {
     if (!res.headersSent) {
       const total = ms(process.hrtime.bigint() - start);
       const db = Math.min(clock.busyMs, total);
+      // X3: Elasticsearch time (search routes only), reported next to db; it is part of app.
+      const esMs = typeof res.locals.esMs === 'number' ? `, es;dur=${round1(res.locals.esMs as number)}` : '';
       res.setHeader(
         'Server-Timing',
-        `db;dur=${round1(db)};desc="${clock.queries} queries", app;dur=${round1(total - db)}, total;dur=${round1(total)}`,
+        `db;dur=${round1(db)};desc="${clock.queries} queries", app;dur=${round1(total - db)}${esMs}, total;dur=${round1(total)}`,
       );
       res.setHeader('X-Response-Time', `${round1(total)}ms`);
     }

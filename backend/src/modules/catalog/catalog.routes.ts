@@ -1,8 +1,9 @@
-import { Router, type Request } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { ah } from '../../lib/asyncHandler.js';
 import { AppError, notFound } from '../../lib/errors.js';
 import { trustedStoreId, type StoreId } from '../../lib/tenant.js';
+import * as search from './catalog.search.js';
 import * as repo from './catalog.repo.js';
 
 // Public storefront: no token. The store is named by its public slug and resolved on the server;
@@ -49,6 +50,12 @@ async function storeFromSlug(req: Request): Promise<PublicStore> {
 
 const nextCursor = <T extends { id: number }>(rows: readonly T[], pageSize: number) =>
   rows.length === pageSize ? String(rows[rows.length - 1]?.id) : null;
+
+/** X3: which engine answered (es | mysql | mysql-fallback), and the Elasticsearch time for Server-Timing. */
+function searchHeaders(res: Response, found: search.SearchResult): void {
+  res.setHeader('X-Search-Engine', found.engine);
+  if (found.esMs !== null) res.locals.esMs = found.esMs;
+}
 
 export function catalogRouter(): Router {
   const r = Router();
@@ -108,7 +115,9 @@ export function catalogRouter(): Router {
     ah(async (req, res) => {
       const { q } = z.object({ q: Term }).parse(req.query);
       const store = await storeFromSlug(req);
-      res.json({ query: q, products: await repo.searchInStore(store.id, q) });
+      const found = await search.searchInStore(store.id, q, req.log);
+      searchHeaders(res, found);
+      res.json({ query: q, products: found.rows });
     }),
   );
 
@@ -116,7 +125,9 @@ export function catalogRouter(): Router {
     '/search',
     ah(async (req, res) => {
       const { q } = z.object({ q: Term }).parse(req.query);
-      const hits = await repo.searchMarketplace(q);
+      const found = await search.searchMarketplace(q, req.log);
+      searchHeaders(res, found);
+      const hits = found.rows;
       const ids = [...new Set(hits.map((h) => h.store_id).filter((v): v is number => v !== undefined))];
       const stores = new Map((await repo.storesByIds(ids)).map((s) => [s.id as number, s]));
       res.json({

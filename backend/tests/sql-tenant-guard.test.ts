@@ -30,6 +30,8 @@ const ALLOW: Record<string, string> = {
     'public store cards: store_id IN (the ids of the stores page just read), active products, public columns only',
   'catalog.ts:SEARCH_MARKETPLACE':
     'public marketplace search across all stores on purpose: active products only, public columns only',
+  'search.ts:SEARCH_HYDRATE_MARKETPLACE':
+    'X3: rows of the public marketplace search (ids ranked by Elasticsearch), active products, public columns only',
 };
 
 /** A statement violates the rule if a SELECT/UPDATE part touches a tenant table without the key. */

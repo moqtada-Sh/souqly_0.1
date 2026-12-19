@@ -8,6 +8,7 @@ import { reportOrderMiss, reportProductMiss } from '../../lib/violations.js';
 import { authenticate } from '../../middleware/auth.js';
 import { requireRole, tenantScope } from '../../middleware/tenant.js';
 import * as repo from './merchant.repo.js';
+import { reindexAfterResponse } from '../../search/writeThrough.js';
 
 const IdParam = z.object({ id: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER) });
 const Cursor = z
@@ -112,6 +113,7 @@ export function merchantRouter(): Router {
         }
         throw err;
       }
+      reindexAfterResponse(res, t.storeId, id); // X3 write-through, after the answer
       res.status(201).json({ product: await repo.productById(t, id) });
     }),
   );
@@ -141,6 +143,7 @@ export function merchantRouter(): Router {
         ...(b.is_active !== undefined ? { isActive: b.is_active } : {}),
       });
       if (!ok) await productMissing(req, id);
+      reindexAfterResponse(res, t.storeId, id); // X3 write-through, after the answer
       res.json({ product: await repo.productById(t, id) });
     }),
   );

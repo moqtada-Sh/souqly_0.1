@@ -39,6 +39,7 @@ export function createApp(): express.Express {
         'Server-Timing',
         'X-Response-Time',
         'Idempotent-Replayed',
+        'X-Search-Engine',
       ],
     }),
   );

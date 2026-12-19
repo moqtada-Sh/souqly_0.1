@@ -68,6 +68,18 @@ const EnvSchema = z.object({
   PRODUCT_VIEW_RATE_MAX: z.coerce.number().int().min(1).default(30),
 
   DEMO_PASSWORD: z.string().optional(),
+
+  // X3 search. mysql (default): the T01 LIKE statements. es: Elasticsearch ranks, MySQL returns the rows
+  // (store_id predicate kept), with the LIKE statements as the fallback when ES is slow, down or unconfigured.
+  SEARCH_ENGINE: z.enum(['mysql', 'es']).default('mysql'),
+  ES_URL: z.string().url().default('http://127.0.0.1:9200'),
+  ES_USER: z.string().default('souqly_api'),
+  // Unset: no Elasticsearch at all (no search, no write-through, no search logs).
+  ES_PASSWORD: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  ES_TIMEOUT_MS: z.coerce.number().int().min(20).max(5000).default(300),
 });
 
 export type Config = z.infer<typeof EnvSchema>;

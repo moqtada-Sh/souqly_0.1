@@ -1,0 +1,5 @@
+# up on shopdb_full as souqly_dba@localhost (MySQL 8.4.13-0ubuntu0.26.04.1) at 2026-12-19T17:11:07.540Z
+
+== 019_products_updated_at.sql
+   ALTER TABLE products                                                     0 rows, 174 ms
+   recorded 019_products_updated_at

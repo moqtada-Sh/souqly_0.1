@@ -22,3 +22,28 @@ export const dbQueryTimeouts = new client.Counter({
   labelNames: ['route'] as const,
   registers: [registry],
 });
+
+/** X3: Elasticsearch call latency by operation (search_store, search_marketplace, upsert, log). */
+export const esDuration = new client.Histogram({
+  name: 'search_es_duration_seconds',
+  help: 'Elasticsearch call latency by operation',
+  labelNames: ['op'] as const,
+  buckets: [0.002, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1],
+  registers: [registry],
+});
+
+/** X3: searches by the engine that answered (es, mysql, mysql-fallback) and the reason for a fallback. */
+export const searchRequests = new client.Counter({
+  name: 'search_requests_total',
+  help: 'Searches by scope, engine that answered and fallback reason',
+  labelNames: ['scope', 'engine', 'reason'] as const,
+  registers: [registry],
+});
+
+/** X3: write-through of merchant product changes to Elasticsearch. */
+export const searchEsWrites = new client.Counter({
+  name: 'search_es_writes_total',
+  help: 'Write-through of product changes to Elasticsearch by outcome',
+  labelNames: ['outcome'] as const,
+  registers: [registry],
+});
