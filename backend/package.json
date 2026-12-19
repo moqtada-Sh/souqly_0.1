@@ -22,7 +22,10 @@
     "measure:login": "tsx scripts/measure-login.ts",
     "measure:checkout": "tsx scripts/measure-checkout.ts",
     "load:test": "tsx scripts/load-test.ts",
-    "demo:t04": "tsx ../db/t04/demo.mts"
+    "demo:t04": "tsx ../db/t04/demo.mts",
+    "t05:race": "tsx ../db/t05/race.mts",
+    "t05:deadlock": "tsx ../db/t05/deadlock.mts",
+    "t05:isolation": "tsx ../db/t05/isolation.mts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

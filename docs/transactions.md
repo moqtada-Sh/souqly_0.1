@@ -71,7 +71,7 @@ Tests and measurements that write go to the demo store (201) and clean up with `
 - Two checkouts that share products therefore queue on the first shared product instead of each holding what the other needs.
 - `FORCE INDEX (PRIMARY)` keeps the access path on the primary key, so rows are locked in id order. A scan of `uq_products_store_sku` would lock them in SKU order instead. `EXPLAIN` shows `Index range scan on products using PRIMARY`.
 - The sequence row lock is per store, so checkouts in different stores never wait for each other.
-- T05 shows the deadlock that unsorted locking causes and its absence with this order.
+- T05 shows the deadlock that unsorted locking causes and its absence with this order: section 6 below.
 
 **Failure behaviour**:
 
@@ -133,3 +133,81 @@ A single statement, atomic on its own:
 
 - One transaction for all demo rows: tenant, store, products, customers, sequence row, and users.
 - Every insert is `INSERT IGNORE` on its unique key, so a second run adds nothing, and a failure leaves nothing half-seeded.
+
+## 6. Concurrency evidence (T05)
+
+The scripts are in `db/t05/` and the evidence in `evidence/t05/` (see its README for the live commands). Writes go
+to store 201 only, between `snapshotDemo` and `restoreDemo` + `assertGapFree` (also when a run fails). After every run,
+`S201-00000001` is still the same row, with status `fulfilled`.
+
+**Tunnel.** The dev database is reached through an SSH tunnel: about 100–107 ms per round trip, measured by each
+run. A transaction therefore holds its locks for several round trips. This widens the race window and lengthens
+every wait, so the latencies below are far above a local database. Correctness does not depend on it: the same
+locks give the same result at any speed.
+
+### Stock race: `npm run t05:race` (db/t05/race.mts)
+
+- Setup: 50 workers, each buying 1 unit of DEMO-0010 (stock set to 20) through the real `checkout()`, all at the
+  same moment, one connection each.
+- Result in 3 runs out of 3: exactly 20 orders and 30 × `409 OUT_OF_STOCK`.
+  - Stock ends at 0, never below.
+  - 20 orders, 20 payments and 20 idempotency keys.
+  - Numbers `S201-00000002` … `S201-00000021`: consecutive, unique and gap-free while the orders are there.
+- Deadlocks: 0.
+- 32–34 transactions per run hit the checkout pool's 5 s lock wait (`DB_TX_LOCK_WAIT_S`, error 1205).
+  - Cause: 50 buyers queue on one row, and the last ones wait longer than 5 s.
+  - `withTransaction` re-ran them from BEGIN. None gave up.
+- Latency of a successful checkout: p50 3.3–3.9 s, p95 6.4–7.1 s. This is queueing on one row over the tunnel.
+- Why it holds: the product row lock (`FOR UPDATE`) is taken before the stock is read. The 50 transactions
+  therefore run their critical part one at a time. Each sees the stock the previous one committed.
+- The 30 losers roll back before `NEXT_ORDER_SEQ`, so they never take a number.
+
+### Deadlock: `npm run t05:deadlock` (db/t05/deadlock.mts) and `db/t05/deadlock-live.sql` (by hand, two sessions)
+
+Two demo products, A = DEMO-0001 and B = DEMO-0002. 20 pairs per phase in the evidence run; 5 in the live default.
+
+| phase | deadlocks (1213) | retries | result |
+|---|---|---|---|
+| 1. opposite order: T1 A→B, T2 B→A, both holding their first lock | 20 / 20 pairs | – | one transaction per pair rolled back by InnoDB |
+| 2. fixed order (ascending id) in both | 0 | – | the second waits on A, then runs |
+| 3. opposite order inside `withTransaction` | 20 | 20 | 40 / 40 committed after one retry per pair |
+| 4. the real checkout, carts [A,B] and [B,A] | 0 | 0 | 40 / 40 orders (then removed) |
+
+- `SHOW ENGINE INNODB STATUS` → *LATEST DETECTED DEADLOCK* was captured with the DBA user. It shows the two
+  `souqly_app` sessions (matched by `CONNECTION_ID()`), each holding the record lock the other waits for, and
+  `WE ROLL BACK TRANSACTION`.
+- Phases 1–3 only read with locks.
+- The fix is the rule from section 1: one lock order (ascending id, `ORDER BY id FOR UPDATE` on the primary key).
+  The retry is a second line of defence, not the fix: it turns a deadlock into a delay.
+
+### Isolation levels: `npm run t05:isolation` (db/t05/isolation.mts)
+
+Same race: 50 buyers, 20 units.
+
+**a. The real checkout.** The isolation level is an internal `checkout()` option, used only by this script; HTTP
+always runs READ COMMITTED (tested).
+
+| level | orders | 409 | stock after | gap-free | deadlocks |
+|---|---|---|---|---|---|
+| READ COMMITTED | 20 | 30 | 0 | yes | 0 |
+| REPEATABLE READ | 20 | 30 | 0 | yes | 0 |
+
+- The result is identical: a locking read sees the latest committed row at any level.
+- The locked rows are found by primary key, so RR adds no gap locks here either.
+- READ COMMITTED stays (section "Common rules"): the same correctness, and fewer locks elsewhere.
+
+**b. A naive read-modify-write without a lock** (`SELECT stock`, then `UPDATE stock = <read − 1>`, no guard).
+This code is not in the app; it shows what the checkout prevents.
+
+| level | sold | stock after | oversold | lost updates | deadlocks | buyers that gave up |
+|---|---|---|---|---|---|---|
+| READ COMMITTED | 50 | 19 | 30 | 49 | 0 | 0 |
+| REPEATABLE READ | 50 | 19 | 30 | 49 | 0 | 0 |
+| SERIALIZABLE | 11 | 9 | 0 | 0 | 271 | 39 |
+
+- RC and RR: everyone reads 20 before anyone writes, so all 50 "sell" and the stock ends at 19.
+- SERIALIZABLE makes the plain SELECT a shared lock. The race becomes a deadlock storm.
+  - The data stays consistent: 11 sold + 9 left = 20.
+  - But 39 buyers failed after 6 attempts while units were still in stock.
+- The checkout's answer is the exclusive lock first, plus the `stock_qty >= qty` guard. It is correct without the
+  storm.

@@ -11,7 +11,9 @@ import {
   type DemoSnapshot,
 } from '../scripts/lib/demo-writes.js';
 import { createApp } from '../src/app.js';
+import { Writable } from 'node:stream';
 import { closePool, getPool } from '../src/db/pool.js';
+import { addLogSink } from '../src/lib/logger.js';
 import { fromCents, toCents } from '../src/lib/money.js';
 import { closeRedis, getRedis, readyRedis } from '../src/redis.js';
 import { DEMO_SLUG, demoPassword, integrationReady } from './helpers.js';
@@ -269,5 +271,26 @@ describe.skipIf(!ready)('cart + checkout (demo store, cleaned up after)', () => 
     expect((await checkout(key()).expect(400)).body.error.code).toBe('CART_EMPTY');
     await add(sku['DEMO-0007'] as number, 1).expect(201);
     await checkout(key(), body('cod', { simulate: 'decline' })).expect(400);
+  });
+
+  it('isolation is internal: "isolation" in the HTTP body is stripped, the transaction runs READ COMMITTED', async () => {
+    const committed: { orderNumber?: string; isolation?: string }[] = [];
+    addLogSink(
+      new Writable({
+        write(chunk: Buffer, _e, cb) {
+          for (const raw of chunk.toString('utf8').split('\n')) {
+            if (!raw.trim()) continue;
+            const l = JSON.parse(raw) as { event?: string; orderNumber?: string; isolation?: string };
+            if (l.event === 'checkout_committed') committed.push(l);
+          }
+          cb();
+        },
+      }),
+      'info',
+    );
+    await add(sku['DEMO-0009'] as number, 1).expect(201);
+    const r = await checkout(key(), { ...body(), isolation: 'SERIALIZABLE' }).expect(201);
+    const line = committed.find((l) => l.orderNumber === r.body.order.order_number);
+    expect(line?.isolation).toBe('READ COMMITTED');
   });
 });

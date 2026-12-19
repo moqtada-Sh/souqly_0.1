@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { config } from '../../config.js';
-import { withTransaction } from '../../db/tx.js';
+import { withTransaction, type Isolation } from '../../db/tx.js';
 import { AppError, MYSQL, isMysqlError } from '../../lib/errors.js';
 import type { Logger } from '../../lib/logger.js';
 import { fromCents, toCents } from '../../lib/money.js';
@@ -80,10 +80,21 @@ async function replay(input: CheckoutInput, idem: repo.IdemRow, hash: string): P
   return { replayed: true, order, items, payments };
 }
 
+/**
+ * Internal options, never taken from a request: POST /api/checkout calls checkout() without them, and its zod
+ * body schema has no such field (unknown keys are stripped). Only the T05 measurement scripts pass an isolation
+ * level, to compare READ COMMITTED with REPEATABLE READ on the same race (db/t05/).
+ */
+export interface CheckoutOptions {
+  /** Default READ COMMITTED (rule 1 above). */
+  isolation?: Isolation;
+}
+
 type TxOutcome = { kind: 'replay'; idem: repo.IdemRow } | { kind: 'created'; result: CheckoutResult };
 
-export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
+export async function checkout(input: CheckoutInput, opts: CheckoutOptions = {}): Promise<CheckoutResult> {
   const { t, request } = input;
+  const isolation: Isolation = opts.isolation ?? 'READ COMMITTED';
   const hash = requestHash(request);
   const online = ONLINE.has(request.payment.provider);
   if (request.payment.simulate && (!paymentSimulation() || !online)) {
@@ -230,7 +241,7 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
           },
         };
       },
-      { label: 'checkout', isolation: 'READ COMMITTED', batch: true, log: input.log },
+      { label: 'checkout', isolation, batch: true, log: input.log },
     );
   } catch (err) {
     // A concurrent request with the same key committed first: answer with its order.
@@ -247,6 +258,7 @@ export async function checkout(input: CheckoutInput): Promise<CheckoutResult> {
       event: 'checkout_committed',
       orderId: outcome.result.order.id,
       orderNumber: outcome.result.order.order_number,
+      isolation,
     },
     'checkout committed',
   );
