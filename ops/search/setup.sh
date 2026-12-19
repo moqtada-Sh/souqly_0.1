@@ -26,7 +26,7 @@ call PUT /_security/user/souqly_api "{\"password\":\"$ES_API_PASSWORD\",\"roles\
 call PUT /_security/role/souqly_indexer '{
   "cluster": ["monitor"],
   "indices": [
-    { "names": ["products", "products_v*", "orders-*", "search-logs-*"], "privileges": ["all"] }
+    { "names": ["products", "products_v*", "orders", "orders-*", "search-logs-*"], "privileges": ["all"] }
   ]
 }'
 call PUT /_security/user/souqly_indexer "{\"password\":\"$ES_INDEXER_PASSWORD\",\"roles\":[\"souqly_indexer\"],\"full_name\":\"Souqly indexer\"}"

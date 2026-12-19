@@ -166,6 +166,20 @@ stat("Binlog copy age (RPO)", 21, 3, 7, 'time() - souqly_backup_last_binlog_copy
      steps((None, "green"), (1800, "orange"), (3600, "red")), "The binlog is closed and copied every 15 min.")
 y += 7
 
+# ---- search (X3) ---------------------------------------------------------------------------------------------------
+row("Search (X3: Elasticsearch with MySQL fallback)")
+ts("Searches/s by engine", 0, 8, 7,
+   [target('sum by (engine) (rate(search_requests_total{job="souqly-api"}[1m]))', "{{engine}}")], "reqps",
+   "es = Elasticsearch ranked, MySQL returned the rows; mysql-fallback = the T01 LIKE statement answered (alert).")
+ts("Elasticsearch latency p95 by operation", 8, 8, 7,
+   [target('histogram_quantile(0.95, sum by (le, op) (rate(search_es_duration_seconds_bucket{job="souqly-api"}[5m])))', "{{op}}")],
+   "s", "Red line: the 300 ms timeout after which search falls back to MySQL.", steps((None, "transparent"), (0.3, "red")))
+ts("Fallbacks and write-through per minute", 16, 8, 7,
+   [target('sum by (reason) (increase(search_requests_total{job="souqly-api", engine="mysql-fallback"}[1m]))', "fallback: {{reason}}"),
+    target('sum by (outcome) (increase(search_es_writes_total{job="souqly-api"}[1m]))', "write-through {{outcome}}")],
+   "short", "Fallback reasons: timeout, error, breaker_open.", bars=True)
+y += 7
+
 # ---- security and alerts -------------------------------------------------------------------------------------------
 row("Security and alerts")
 ts("Tenant violation attempts", 0, 8, 7,

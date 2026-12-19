@@ -61,6 +61,18 @@ groups:
           summary: "Cross-tenant access attempt on {{ $labels.route }} ({{ $labels.target }})"
           runbook: docs/runbooks/tenant-violation.md
 
+  - name: souqly-search
+    rules:
+      - alert: SearchFallbackActive
+        # SEARCH_ENGINE=es but searches are answered by the T01 LIKE statements (Elasticsearch down, slow or the
+        # circuit breaker open). Search still works; ranking, typo tolerance and speed are lost.
+        expr: sum(increase(search_requests_total{job="souqly-api", engine="mysql-fallback"}[2m])) > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanize }} searches answered by the MySQL fallback in 2 min (Elasticsearch unavailable)"
+          runbook: docs/runbooks/search-fallback.md
+
   - name: souqly-mysql
     rules:
       - alert: MySQLExporterDown
