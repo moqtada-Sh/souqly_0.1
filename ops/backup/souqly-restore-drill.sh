@@ -8,6 +8,9 @@
 #   sudo souqly-restore-drill.sh --target shopdb_pitr --stop binlog.000120:4567 --resume binlog.000120:5012 --keep
 #        PITR around one bad transaction: replay up to --stop (the bad trx's start), skip it, replay from
 #        --resume (the end of the bad trx) to the end of the copied binlogs; keep the schema for inspection
+#   sudo souqly-restore-drill.sh --target shopdb_pitr --verify-only [--from TABLE]
+#        only the verification, on a copy restored earlier (no restore, no replay, nothing dropped);
+#        --from skips the tables before TABLE (alphabetical), e.g. after a verification that stopped half-way
 #   other options: --dump FILE
 #
 # Runs as MySQL root over the socket. Two guarantees, both checked before anything is written:
@@ -25,7 +28,7 @@ TAG=drill
 # shellcheck source=souqly-backup-lib.sh
 source /usr/local/lib/souqly-backup-lib.sh
 TARGET=shopdb_full_drill
-DUMP="" UNTIL="" STOP="" RESUME="" KEEP=0
+DUMP="" UNTIL="" STOP="" RESUME="" KEEP=0 VERIFY_ONLY=0 FROM_TABLE=""
 while [ $# -gt 0 ]; do
   case "$1" in
   --dump) DUMP=$2; shift 2 ;;
@@ -34,6 +37,8 @@ while [ $# -gt 0 ]; do
   --stop) STOP=$2; shift 2 ;;
   --resume) RESUME=$2; shift 2 ;;
   --keep) KEEP=1; shift ;;
+  --verify-only) VERIFY_ONLY=1; shift ;;
+  --from) FROM_TABLE=$2; shift 2 ;;
   *) die "unknown option $1" ;;
   esac
 done
@@ -48,6 +53,49 @@ INFO="$DUMP.info"
 (cd "$(dirname "$DUMP")" && sha256sum -c --quiet "$(basename "$DUMP").sha256") || die "sha256 mismatch: $DUMP"
 FROM_FILE=$(grep '^binlog_file=' "$INFO" | cut -d= -f2)
 FROM_POS=$(grep '^binlog_pos=' "$INFO" | cut -d= -f2)
+# Tables the dump left out on purpose (souqly-backup.sh IGNORE_TABLES, e.g. events_old): not expected in the copy.
+IGNORED=" $(grep '^ignored_tables=' "$INFO" | cut -d= -f2-) "
+
+# Verify. Row counts per table: rows in the copy vs rows in production with PK <= the copy's max PK
+# (production keeps growing after the dump, so a plain COUNT(*) would never match). Single-column PKs only.
+# Then CHECKSUM of the small reference tables (no app writes them). Returns the number of failures.
+verify() {
+  local fails=0 t pk n mx p
+  echo
+  echo "table | copy_rows | prod_rows_upto_copy_max_pk | match"
+  while read -r t pk; do
+    if [ -n "$FROM_TABLE" ] && [[ "$t" < "$FROM_TABLE" ]]; then continue; fi
+    if [[ "$IGNORED" == *" $t "* ]]; then
+      echo "$t | - | - | skipped (ignored_tables: not in the dump)"
+      continue
+    fi
+    if [ "$(mysql -NBe "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$TARGET' AND table_name='$t'")" != 1 ]; then
+      echo "$t | - | - | MISSING in $TARGET"
+      fails=$((fails + 1))
+      continue
+    fi
+    read -r n mx < <(mysql -NBe "SELECT COUNT(*), COALESCE(MAX(\`$pk\`),0) FROM \`$TARGET\`.\`$t\`")
+    p=$(mysql -NBe "SELECT COUNT(*) FROM \`$DB\`.\`$t\` WHERE \`$pk\` <= $mx")
+    if [ "$n" = "$p" ]; then echo "$t | $n | $p | OK"; else echo "$t | $n | $p | DIFF" && fails=$((fails + 1)); fi
+  done < <(mysql -NBe "SELECT k.table_name, k.column_name FROM information_schema.key_column_usage k
+    JOIN (SELECT table_name FROM information_schema.key_column_usage
+          WHERE table_schema='$DB' AND constraint_name='PRIMARY' GROUP BY table_name HAVING COUNT(*)=1) s
+      ON s.table_name=k.table_name
+    WHERE k.table_schema='$DB' AND k.constraint_name='PRIMARY' ORDER BY k.table_name")
+  echo
+  mysql -e "CHECKSUM TABLE \`$DB\`.tenants, \`$TARGET\`.tenants, \`$DB\`.stores, \`$TARGET\`.stores" |
+    tee /dev/stderr | awk 'NR > 1 {print $2}' | uniq | wc -l | grep -qx 2 || { echo "checksum: DIFF"; fails=$((fails + 1)); }
+  echo "verify:  $fails failure(s)"
+  return "$fails"
+}
+
+if [ "$VERIFY_ONLY" -eq 1 ]; then
+  [ "$(mysql -NBe "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='$TARGET'")" = 1 ] ||
+    die "--verify-only: $TARGET does not exist"
+  echo "verify-only: $TARGET against $DB (dump $(basename "$DUMP"), ignored:${IGNORED% }) from table '${FROM_TABLE:-first}'"
+  if verify; then log "OK verify-only target=$TARGET from='${FROM_TABLE}'"; else die "verify-only target=$TARGET: failures"; fi
+  exit 0
+fi
 
 # Disk preflight: the restored copy needs about the size of shopdb_full (data + indexes) on the datadir, + 20 %.
 need_kb=$(mysql -NBe "SELECT CEIL(SUM(data_length+index_length)*1.2/1024) FROM information_schema.tables WHERE table_schema='$DB'")
@@ -144,26 +192,12 @@ echo "RTO (restore + replay): $((T2 - T0)) s"
 B1=$(binlog_bytes)
 echo "binlog:  grew by $((B1 - B0)) bytes during restore + replay (the app's own traffic only; sql_log_bin=0)"
 
-# Verify. Row counts per table: rows in the copy vs rows in production with PK <= the copy's max PK
-# (production keeps growing after the dump, so a plain COUNT(*) would never match). Single-column PKs only.
-echo
-echo "table | copy_rows | prod_rows_upto_copy_max_pk | match"
-mysql -NBe "SELECT k.table_name, k.column_name FROM information_schema.key_column_usage k
-  JOIN (SELECT table_name FROM information_schema.key_column_usage
-        WHERE table_schema='$DB' AND constraint_name='PRIMARY' GROUP BY table_name HAVING COUNT(*)=1) s
-    ON s.table_name=k.table_name
-  WHERE k.table_schema='$DB' AND k.constraint_name='PRIMARY' ORDER BY k.table_name" |
-  while read -r t pk; do
-    read -r n mx < <(mysql -NBe "SELECT COUNT(*), COALESCE(MAX(\`$pk\`),0) FROM \`$TARGET\`.\`$t\`")
-    p=$(mysql -NBe "SELECT COUNT(*) FROM \`$DB\`.\`$t\` WHERE \`$pk\` <= $mx")
-    echo "$t | $n | $p | $([ "$n" = "$p" ] && echo OK || echo DIFF)"
-  done
-# Content of the small reference tables (no app writes them): checksums must be equal.
-echo
-mysql -e "CHECKSUM TABLE \`$DB\`.tenants, \`$TARGET\`.tenants, \`$DB\`.stores, \`$TARGET\`.stores"
+VERIFY_FAILS=0
+verify || VERIFY_FAILS=$?
 
 if [ "$KEEP" -eq 0 ]; then
   "${SQLR[@]}" -e "DROP DATABASE \`$TARGET\`"
   echo "dropped $TARGET"
 fi
+[ "$VERIFY_FAILS" -eq 0 ] || die "drill target=$TARGET: verification failed ($VERIFY_FAILS)"
 log "OK drill dump=$(basename "$DUMP") target=$TARGET restore=$((T1 - T0))s replay=$((T2 - T1))s binlog_growth=$((B1 - B0)) until='${UNTIL:-}' stop='${STOP:-}' resume='${RESUME:-}' keep=$KEEP"

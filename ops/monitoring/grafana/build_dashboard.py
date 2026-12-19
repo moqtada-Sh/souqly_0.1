@@ -94,7 +94,7 @@ stat("API p95", 12, 3, 4,
      f'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{{{API}}}[5m])))', "s",
      steps((None, "green"), (0.5, "orange"), (1, "red")), "Target: under 1 s (alert after 5 min above).")
 stat("API 5xx", 15, 3, 4,
-     f'sum(rate(http_request_duration_seconds_count{{{API}, status_code=~"5.."}}[5m])) '
+     f'(sum(rate(http_request_duration_seconds_count{{{API}, status_code=~"5.."}}[5m])) or vector(0)) '
      f'/ sum(rate(http_request_duration_seconds_count{{{API}}}[5m]))', "percentunit",
      steps((None, "green"), (0.01, "red")), "Share of requests answered 5xx (alert above 1 %).")
 stat("Last backup age", 18, 3, 4, 'time() - souqly_backup_last_dump_timestamp_seconds{job="node"}', "s",

@@ -1,0 +1,166 @@
+{
+  "maxOrderId": 6001794,
+  "maxEventId": 44000096,
+  "maxProductId": 60013,
+  "nextSeq": 2,
+  "stock": [
+    [
+      60002,
+      100
+    ],
+    [
+      60003,
+      100
+    ],
+    [
+      60004,
+      100
+    ],
+    [
+      60005,
+      100
+    ],
+    [
+      60006,
+      100
+    ],
+    [
+      60007,
+      100
+    ],
+    [
+      60008,
+      99
+    ],
+    [
+      60009,
+      100
+    ],
+    [
+      60010,
+      98
+    ],
+    [
+      60011,
+      5
+    ],
+    [
+      60012,
+      50
+    ],
+    [
+      60013,
+      0
+    ]
+  ],
+  "products": [
+    [
+      60002,
+      {
+        "price": "18.50",
+        "title": "Demo Coffee Beans 1kg",
+        "category": "Grocery",
+        "is_active": 1
+      }
+    ],
+    [
+      60003,
+      {
+        "price": "12.90",
+        "title": "Demo Olive Oil 750ml",
+        "category": "Grocery",
+        "is_active": 1
+      }
+    ],
+    [
+      60004,
+      {
+        "price": "24.99",
+        "title": "Demo Wireless Mouse",
+        "category": "Electronics",
+        "is_active": 1
+      }
+    ],
+    [
+      60005,
+      {
+        "price": "7.49",
+        "title": "Demo USB-C Cable 2m",
+        "category": "Electronics",
+        "is_active": 1
+      }
+    ],
+    [
+      60006,
+      {
+        "price": "15.00",
+        "title": "Demo Cotton T-Shirt",
+        "category": "Fashion",
+        "is_active": 1
+      }
+    ],
+    [
+      60007,
+      {
+        "price": "79.00",
+        "title": "Demo Running Shoes",
+        "category": "Fashion",
+        "is_active": 1
+      }
+    ],
+    [
+      60008,
+      {
+        "price": "32.00",
+        "title": "Demo Desk Lamp",
+        "category": "Home",
+        "is_active": 1
+      }
+    ],
+    [
+      60009,
+      {
+        "price": "6.75",
+        "title": "Demo Ceramic Mug",
+        "category": "Home",
+        "is_active": 1
+      }
+    ],
+    [
+      60010,
+      {
+        "price": "4.20",
+        "title": "Demo Notebook A5",
+        "category": "Books",
+        "is_active": 1
+      }
+    ],
+    [
+      60011,
+      {
+        "price": "10.00",
+        "title": "Demo Last Units Item",
+        "category": "Home",
+        "is_active": 1
+      }
+    ],
+    [
+      60012,
+      {
+        "price": "9.99",
+        "title": "Demo Inactive Item",
+        "category": "Home",
+        "is_active": 0
+      }
+    ],
+    [
+      60013,
+      {
+        "price": "9.99",
+        "title": "Demo Sold Out Item",
+        "category": "Home",
+        "is_active": 1
+      }
+    ]
+  ]
+}

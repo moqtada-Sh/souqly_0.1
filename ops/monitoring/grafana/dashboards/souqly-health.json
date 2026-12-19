@@ -429,7 +429,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_request_duration_seconds_count{job=\"souqly-api\", route!~\"/metrics|/health.*\", status_code=~\"5..\"}[5m])) / sum(rate(http_request_duration_seconds_count{job=\"souqly-api\", route!~\"/metrics|/health.*\"}[5m]))",
+          "expr": "(sum(rate(http_request_duration_seconds_count{job=\"souqly-api\", route!~\"/metrics|/health.*\", status_code=~\"5..\"}[5m])) or vector(0)) / sum(rate(http_request_duration_seconds_count{job=\"souqly-api\", route!~\"/metrics|/health.*\"}[5m]))",
           "legendFormat": "",
           "refId": "A",
           "instant": true,

@@ -1,0 +1,98 @@
+# PITR and binlog_row_image, local mysql:8.4 container, 2026-12-19 15:02:36 UTC
+
+################ binlog_row_image=FULL ################
+server: 8.4.11	ROW	FULL
+bad transaction: binlog.000003:703-1304
+
+== the later checkout's row event for 60002, as decoded (price is @7, stock_qty @8):
+    ### UPDATE `shopdb_full`.`products`
+    ### WHERE
+    ###   @1=60002
+    ###   @7=0.00
+    ###   @8=100
+    ### SET
+    ###   @1=60002
+    ###   @7=0.00
+    ###   @8=99
+
+== drill --stop/--resume --keep
+    guard:   2 file(s) from binlog.000002:3917 to STOP binlog.000003:703: 0 lines name shopdb_full after rewrite (2 row events, all on shopdb_pitr)
+    guard:   1 file(s) from RESUME binlog.000003:1304 to the end of the copied binlogs: 0 lines name shopdb_full after rewrite (2 row events, all on shopdb_pitr)
+    RTO (restore + replay): 0 s
+    binlog:  grew by 0 bytes during restore + replay (the app's own traffic only; sql_log_bin=0)
+    table | copy_rows | prod_rows_upto_copy_max_pk | match
+    events_old | - | - | skipped (ignored_tables: not in the dump)
+    orders | 2 | 2 | OK
+    products | 4 | 4 | OK
+    stores | 2 | 2 | OK
+    verify:  0 failure(s)
+    2026-12-19 15:04:08 UTC [drill] OK drill dump=shopdb_full-2026-12-19-1504.sql.gz target=shopdb_pitr restore=0s replay=0s binlog_growth=0 until='' stop='binlog.000003:703' resume='binlog.000003:1304' keep=1
+shopdb_pitr prices: DEMO-0001=0.00,DEMO-0002=20.00,DEMO-0003=30.00
+REPRODUCED: 60002 is 0.00 in the copy although the mistake was skipped (FULL after-image of the later checkout)
+stock of 60002 in the copy: 99 (the later checkout survived)
+
+== --verify-only --from orders (no restore)
+    verify-only: shopdb_pitr against shopdb_full (dump shopdb_full-2026-12-19-1504.sql.gz, ignored: events_old) from table 'orders'
+    
+    table | copy_rows | prod_rows_upto_copy_max_pk | match
+    orders | 2 | 2 | OK
+    products | 4 | 4 | OK
+    stores | 2 | 2 | OK
+    
+    verify:  0 failure(s)
+    2026-12-19 15:04:08 UTC [drill] OK verify-only target=shopdb_pitr from='orders'
+
+== repair from the bad transaction's before-images (db/t07/pitr-before-image.sh)
+               SELECT 60002 AS id, 'DEMO-0001' AS sku, 10.00 AS price_before
+        UNION ALL SELECT 60003 AS id, 'DEMO-0002' AS sku, 20.00 AS price_before
+        UNION ALL SELECT 60004 AS id, 'DEMO-0003' AS sku, 30.00 AS price_before
+    | OK: 3 rows, committing |
+shopdb_full after the repair: DEMO-0001=10.00,DEMO-0002=20.00,DEMO-0003=30.00 (3 rows, guard = 3, committed)
+PASS (FULL)
+
+################ binlog_row_image=MINIMAL ################
+server: 8.4.11	ROW	MINIMAL
+bad transaction: binlog.000003:621-979
+
+== the later checkout's row event for 60002, as decoded (price is @7, stock_qty @8):
+    ### UPDATE `shopdb_full`.`products`
+    ### WHERE
+    ###   @1=60002
+    ### SET
+    ###   @8=99
+
+== drill --stop/--resume --keep
+    guard:   2 file(s) from binlog.000002:3915 to STOP binlog.000003:621: 0 lines name shopdb_full after rewrite (2 row events, all on shopdb_pitr)
+    guard:   1 file(s) from RESUME binlog.000003:979 to the end of the copied binlogs: 0 lines name shopdb_full after rewrite (2 row events, all on shopdb_pitr)
+    RTO (restore + replay): 0 s
+    binlog:  grew by 0 bytes during restore + replay (the app's own traffic only; sql_log_bin=0)
+    table | copy_rows | prod_rows_upto_copy_max_pk | match
+    events_old | - | - | skipped (ignored_tables: not in the dump)
+    orders | 2 | 2 | OK
+    products | 4 | 4 | OK
+    stores | 2 | 2 | OK
+    verify:  0 failure(s)
+    2026-12-19 15:05:41 UTC [drill] OK drill dump=shopdb_full-2026-12-19-1505.sql.gz target=shopdb_pitr restore=0s replay=0s binlog_growth=0 until='' stop='binlog.000003:621' resume='binlog.000003:979' keep=1
+shopdb_pitr prices: DEMO-0001=10.00,DEMO-0002=20.00,DEMO-0003=30.00
+MINIMAL: all prices recovered (the later row event only carries id + stock_qty)
+stock of 60002 in the copy: 99 (the later checkout survived)
+
+== --verify-only --from orders (no restore)
+    verify-only: shopdb_pitr against shopdb_full (dump shopdb_full-2026-12-19-1505.sql.gz, ignored: events_old) from table 'orders'
+    
+    table | copy_rows | prod_rows_upto_copy_max_pk | match
+    orders | 2 | 2 | OK
+    products | 4 | 4 | OK
+    stores | 2 | 2 | OK
+    
+    verify:  0 failure(s)
+    2026-12-19 15:05:41 UTC [drill] OK verify-only target=shopdb_pitr from='orders'
+
+== repair from the bad transaction's before-images (db/t07/pitr-before-image.sh)
+    REFUSED:
+      row 60002: the before-image has no price/store_id column (binlog_row_image is not FULL)
+      row 60003: the before-image has no price/store_id column (binlog_row_image is not FULL)
+MINIMAL: no before-image to repair from (refused, nothing generated)
+PASS (MINIMAL)
+
+ALL PASS

@@ -64,8 +64,11 @@ binlog copies also go off-site every 15 minutes. **Proposed; needs a target host
 
 | Drill                                 | Date | Restore | Replay | Verify | Result                |
 | ------------------------------------- | ---- | ------- | ------ | ------ | --------------------- |
-| Full restore of the newest dump       | —    | —       | —      | —      | to run (plan step 10) |
-| PITR around a bad UPDATE (demo store) | —    | —       | —      | —      | to run (plan step 10) |
+| Full restore of the newest dump + PITR around a bad UPDATE (demo store), one run | 2026-12-19 | **1285 s** (21.4 min, 1.78 GiB dump, events_old not dumped) | **3 s** (binlog.000300 around the bad transaction) | counts + CHECKSUM: see `evidence/t07/pitr_2026-12-19.md` | **RTO 1288 s ≈ 21.5 min**; binlog grew 202 bytes (only the 15-min flush); replay guard 0 lines; 3 of 12 prices wrong in the copy → see *PITR finding* |
+
+One restore served both drills (decision 19 Dec): the PITR restore is a full restore of the newest dump, timed and
+verified the same way. The 21.5 min RTO is a single-threaded `mysql` import on the shared 4-vCPU server, inside the
+20–60 min estimate; MySQL Shell's parallel `loadDump` stays the documented way to shorten it.
 
 ## Runbook
 
@@ -125,16 +128,62 @@ Each step that writes to production is shown and approved first.
 8. **Verify** in `shopdb_pitr`:
    - the demo prices are the originals;
    - the orders from step 4 are present.
-9. **Repair production in one transaction** (approved; runs as MySQL root, because `souqly_dba` has no grants on `shopdb_pitr`):
-   ```sql
-   START TRANSACTION;
-   UPDATE shopdb_full.products p JOIN shopdb_pitr.products f ON f.id = p.id
-      SET p.price = f.price
-    WHERE p.store_id = 201 AND f.store_id = 201;
-   -- expect 12 rows (the demo products); check, then
-   COMMIT;
+9. **Repair production in one transaction, from the bad transaction's before-images** (approved; MySQL root).
+   Not from `shopdb_pitr`: see *PITR finding* below. `db/t07/pitr-before-image.sh` decodes the bad transaction
+   (STOP..RESUME) with `mysqlbinlog -v` and writes the repair: the old value of every changed row comes from the
+   `WHERE` part (the before-image) of its row event. It refuses unless every row event is an UPDATE of
+   `products` in store 201 that set price to 0, and there are exactly 12.
+   ```bash
+   sudo bash /tmp/pitr-before-image.sh binlog.0001NN <STOP> <RESUME> > /tmp/pitr-repair-v2.sql   # read-only
+   sudo mysql --table < /tmp/pitr-repair-v2.sql    # after review: shows sku / price_now / price_before first
    ```
-10. Drop `shopdb_pitr`. Record every position, time and row count in `evidence/t07/pitr_<date>.txt`.
+   The SQL is one transaction that commits only if exactly 12 rows changed (otherwise a guard statement fails,
+   the client stops before `COMMIT`, and InnoDB rolls back). It is written to the binlog on purpose.
+10. Drop `shopdb_pitr` without binlogging it (it was created without): `sudo mysql -e "SET SESSION sql_log_bin=0; DROP DATABASE shopdb_pitr"`.
+    Record every position, time and row count in `evidence/t07/pitr_<date>.md`.
+
+If the verification stopped half-way (e.g. the drill before 19 Dec failed on `events_old`, which the dump leaves out
+on purpose), finish it on the kept copy without a new restore:
+`sudo souqly-restore-drill.sh --target shopdb_pitr --verify-only --from <first table not yet checked>`.
+Tables listed in the dump's `.info` as `ignored_tables` are reported as skipped, not as failures.
+
+### PITR finding (19 Dec 2026): skipping the bad transaction is not enough
+
+**What happened.** The drill skipped the bad transaction exactly (STOP..RESUME of `UPDATE products SET price = 0
+WHERE store_id = 201`) and replayed everything after it. In `shopdb_pitr` 9 of the 12 prices came back, but
+DEMO-0001..0003 were still 0.00. The 3 checkouts made after the mistake had bought exactly those products.
+
+**Why.** The server logs rows with `binlog_format=ROW` and `binlog_row_image=FULL` (checked on the server). A
+checkout's `UPDATE products SET stock_qty = stock_qty - ?` is therefore logged as the **whole row**, before and
+after, and the after-image of those rows already had `price = 0` (`@7=0.00` next to the new `@8=stock_qty`). Replaying
+it writes the full after-image, so the copy got price 0 back. The replay found the rows by primary key and did not
+compare the other columns, so nothing failed: it was silent. A replica that skipped the same transaction would
+diverge the same way.
+
+**The general rule.** Point-in-time recovery *around* a transaction is only exact when no later transaction touched
+the same rows. Any later row event on those rows carries the bad values (FULL image) or values derived from them
+(here, orders 05–07 were charged 5.00 = shipping only: that is real history, a business decision, not a data repair).
+So after a PITR drill, compare every row the bad transaction touched, not only "the table looks right".
+
+**binlog_row_image=MINIMAL would have avoided it, at a price.** With MINIMAL a row event carries the primary key in
+the before-image and only the changed columns in the after-image; the checkout's event is then just
+`WHERE @1=60002 SET @8=99`, and the replay leaves the recovered price alone. Reproduced side by side in
+`ops/backup/test/pitr-row-image.sh` (`evidence/t07/pitr_row_image_local_2026-12-19.txt`). The trade-off:
+
+| | FULL (current) | MINIMAL |
+|---|---|---|
+| Replay after skipping a transaction | can re-apply bad values carried in later full rows | only changed columns: skip is enough |
+| Before-images (old values) | every column, for every changed row: a repair or a "flashback" can be built from the binlog alone | primary key only: the old values are gone from the binlog |
+| Binlog size and I/O | larger (whole rows, twice for an UPDATE) | smaller |
+| Tables without a primary key, replicas with different column sets | safe | rows found by the PK only: needs a PK everywhere and identical schemas |
+
+The project keeps FULL: the before-images are what made the correct repair possible, and the binlog volume is small
+(the 15-minute files are mostly 202 bytes).
+
+**The correct repair** therefore takes the old prices from the before-images of the bad transaction itself (step 9),
+not from the recovered copy. The first repair script (copy prices from `shopdb_pitr` where production is 0) would have
+changed only 9 rows. It was not run: checking `shopdb_pitr` first (step 8) showed the 3 wrong prices, and its guard
+(exactly 12 rows, or roll back) would have refused it anyway.
 
 ### Monitoring hooks (T09)
 
