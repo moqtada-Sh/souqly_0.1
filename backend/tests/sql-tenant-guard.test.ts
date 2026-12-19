@@ -91,7 +91,8 @@ describe('product_view insert (T03 rule 4)', () => {
     const st = statements.find((x) => x.key === 'events.ts:INSERT_PRODUCT_VIEW');
     expect(st, 'events.ts:INSERT_PRODUCT_VIEW found').toBeDefined();
     expect(ALLOW['events.ts:INSERT_PRODUCT_VIEW']).toBeUndefined();
-    expect(violates(st!.sql)).toBe(false);
-    expect(st!.sql).toMatch(/\(tenant_id, store_id, customer_id,/);
+    const sql = st?.sql ?? '';
+    expect(violates(sql)).toBe(false);
+    expect(sql).toMatch(/\(tenant_id, store_id, customer_id,/);
   });
 });
