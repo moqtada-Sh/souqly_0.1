@@ -1,0 +1,29 @@
+# T07 / D4 — first nightly dump after the change skips events_old (checked 19 Dec 2026, ~01:30 UTC)
+
+Run by the operator on db102-souqly (output pasted as is):
+
+$ sudo ls -lh /backup/dumps/ | tail -6
+-rw-r--r-- 1 root root 1.8G Dec 18 00:33 shopdb_full-2026-12-18-0030.sql.gz
+-rw-r--r-- 1 root root  138 Dec 18 00:34 shopdb_full-2026-12-18-0030.sql.gz.info
+-rw-r--r-- 1 root root  101 Dec 18 00:34 shopdb_full-2026-12-18-0030.sql.gz.sha256
+-rw-r--r-- 1 root root 1.8G Dec 19 00:33 shopdb_full-2026-12-19-0030.sql.gz
+-rw-r--r-- 1 root root  164 Dec 19 00:34 shopdb_full-2026-12-19-0030.sql.gz.info
+-rw-r--r-- 1 root root  101 Dec 19 00:34 shopdb_full-2026-12-19-0030.sql.gz.sha256
+
+$ cat /backup/dumps/shopdb_full-2026-12-19-0030.sql.gz.info
+file=shopdb_full-2026-12-19-0030.sql.gz
+started_utc=2026-12-19-0030
+seconds=239
+bytes=1913505907
+binlog_file=binlog.000244
+binlog_pos=158
+ignored_tables=events_old
+
+Result:
+- The .info of the 19 Dec dump records ignored_tables=events_old (the 18 Dec .info, 138 bytes, predates the
+  field; the new one is 164 bytes = + "ignored_tables=events_old\n").
+- Size is unchanged: 1.8G (1,913,505,907 bytes) on 19 Dec vs 1.8G on 18 Dec, so events_old was not dumped
+  (dumping it would have added roughly the size of events again).
+- Duration is unchanged: 239 s vs 241 s.
+- Two consecutive successful nightly dumps (18 and 19 Dec), each with .sha256 and .info.
+- Expected by design: a restore from these dumps brings back events (partitioned) but not events_old (D4).

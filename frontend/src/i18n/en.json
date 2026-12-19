@@ -23,7 +23,9 @@
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "cartCount_one": "Cart, {{count}} item",
-    "cartCount_other": "Cart, {{count}} items"
+    "cartCount_other": "Cart, {{count}} items",
+    "cartNow_one": "Cart updated: {{count}} item",
+    "cartNow_other": "Cart updated: {{count}} items"
   },
   "merchant": {
     "dashboard": "Dashboard",
@@ -259,6 +261,7 @@
     "results_one": "{{n}} product matches “{{q}}”",
     "results_other": "{{n}} products match “{{q}}”",
     "noResultsBody": "Try a shorter word, or browse the categories.",
+    "productsHeading": "Products",
     "showAll": "Show all products"
   },
   "search": {
@@ -310,6 +313,8 @@
     "errors": {
       "email": "Enter a valid email address.",
       "password": "Enter your password.",
+      "credentials": "The store, email or password is incorrect.",
+      "adminCredentials": "The email or password is incorrect.",
       "wrongTab": "This is a {{role}} account. Use the matching tab.",
       "required": "This field is required.",
       "passwordRule": "At least 10 characters, with a letter and a digit."
@@ -386,6 +391,8 @@
     "country": "Country",
     "continue": "Continue",
     "howToPay": "How will you pay?",
+    "paysNow": "Charged now",
+    "paysLater": "Paid later",
     "provider": {
       "card": "Card",
       "paypal": "PayPal",

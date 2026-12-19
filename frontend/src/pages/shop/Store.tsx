@@ -110,6 +110,8 @@ function Products({ store, params }: { store: StoreSummary; params: ListParams }
   if (q.isSuccess && items.length === 0) return <EmptyState title={t('store.emptyTitle')} body={t('store.emptyBody')} />;
   return (
     <>
+      {/* the tiles are h3: keep the outline h1 → h2 → h3 */}
+      <h2 className="sr-only">{t('store.productsHeading')}</h2>
       <div className={GRID}>
         {items.map((p) => <ProductTile key={p.id} product={p} store={store} showStore={false} />)}
         {(q.isPending || reveal.loadingMore) && Array.from({ length: 8 }, (_, i) => <ProductTileSkeleton key={`sk${i}`} />)}
@@ -134,6 +136,7 @@ function Results({ store, term, onClear }: { store: StoreSummary; term: string; 
   const items = q.data?.products ?? [];
   return (
     <>
+      <h2 className="sr-only">{t('store.productsHeading')}</h2>
       <p className="mb-6 text-muted-foreground" aria-live="polite">
         {q.isPending ? t('palette.searching') : t('store.results', { count: items.length, n: formatNumber(items.length, lang), q: term })}
       </p>

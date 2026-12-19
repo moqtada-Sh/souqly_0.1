@@ -283,15 +283,6 @@ html.theme-transition * {
   }
 }
 
-@keyframes shimmer {
-  100% {
-    transform: translateX(100%);
-  }
-}
-html[dir='rtl'] .skeleton-shimmer::after {
-  animation-direction: reverse;
-}
-
 /* Direction-aware motion: --dir is +1 in LTR and -1 in RTL, so "end" and "start" slides flip with the layout. */
 :root {
   --dir: 1;

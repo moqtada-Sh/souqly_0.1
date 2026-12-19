@@ -7,6 +7,8 @@ export default defineConfig({
   timeout: 60_000,
   fullyParallel: true,
   reporter: 'list',
+  // test-results/ (error-context.md holds typed input values) is deleted after every run; it is also git-ignored
+  globalTeardown: './e2e/teardown.ts',
   use: { baseURL: 'http://localhost:4173', reducedMotion: 'reduce' },
   webServer: { command: 'npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: true, timeout: 60_000 },
   projects: [
@@ -27,5 +29,7 @@ export default defineConfig({
     { name: 'merchant-201', testMatch: /merchant-201\.spec\.ts/ },
     // merchant-edits-201: WRITES on the demo store (+10, price, visible switch, new product), then restoreDemo. On purpose only
     { name: 'merchant-edits-201', testMatch: /merchant-edits-201\.spec\.ts/ },
+    // journey-201 (F5): WRITES on the demo store: keyboard purchase, fulfil, decline, then restoreDemo. Needs npm run build:demo
+    { name: 'journey-201', testMatch: /journey-201\.spec\.ts/ },
   ],
 });

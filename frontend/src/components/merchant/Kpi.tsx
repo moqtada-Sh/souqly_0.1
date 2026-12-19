@@ -1,10 +1,9 @@
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCountUp } from '@/hooks/useCountUp';
 import { MsBadge } from './Pager';
 
-/** A stat tile: label, the server time of its block, and the value counting up once. */
+/** A stat tile: label, the server time of its block, and the value. */
 export function Kpi({ label, value, format, ms }: { label: string; value: number | null; format: (n: number) => string; ms?: number }) {
-  const v = useCountUp(value);
+  const v = value; // no count-up: the number is data, not an answer to an action (F5 motion pass)
   return (
     <div className="flex flex-col gap-3 rounded-store border bg-card p-5">
       <div className="flex items-center justify-between gap-2">

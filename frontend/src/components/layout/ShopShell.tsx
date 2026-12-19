@@ -1,5 +1,5 @@
 import { Menu, Search, ShoppingBag } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet } from 'react-router-dom';
 import { Logo } from '@/components/brand/Logo';
@@ -49,7 +49,19 @@ function CartButton() {
   const lang = useLocale();
   const q = useCart();
   const count = q.data?.cart.itemCount ?? 0;
+  // screen readers hear the new count when it changes (not on page load): the badge itself is aria-hidden
+  const prev = useRef<number | null>(null);
+  const [said, setSaid] = useState('');
+  useEffect(() => {
+    if (!q.isSuccess) return;
+    if (prev.current !== null && prev.current !== count) setSaid(t('nav.cartNow', { count }));
+    prev.current = count;
+  }, [count, q.isSuccess, t]);
   return (
+    <>
+    <span className="sr-only" role="status" aria-live="polite" data-cart-live>
+      {said}
+    </span>
     <Button variant="ghost" size="icon" className="relative" aria-label={count ? t('nav.cartCount', { count }) : t('nav.cart')} onClick={() => cartDrawer.set(true)}>
       <ShoppingBag />
       {count > 0 && (
@@ -62,6 +74,7 @@ function CartButton() {
         </span>
       )}
     </Button>
+    </>
   );
 }
 
@@ -105,7 +118,7 @@ function Header() {
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-1.5 px-3 sm:gap-3 sm:px-6">
         <MobileNav />
-        <Link to="/" className="rounded-control" aria-label={t('nav.home')}>
+        <Link to="/" className="rounded-control" aria-label={`${t('brand.name')}, ${t('nav.home')}`}>
           <Logo responsive />
         </Link>
         <div className="mx-auto hidden w-full max-w-md md:block">

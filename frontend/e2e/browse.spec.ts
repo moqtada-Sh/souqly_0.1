@@ -3,7 +3,7 @@
 //  - screenshots: home, store, product, search × (en-light, ar-dark) × (desktop, mobile)
 //      → evidence/frontend/screenshots/f1/<page>/<lang>-<theme>-<viewport>.png (+ the HUD open on the store page)
 //  - timings: each page loaded 5 times; the server's own Server-Timing (what the HUD shows) and the time until the
-//    real content is on screen; medians → evidence/frontend/timings.md
+//    real content is on screen; medians → evidence/frontend/timings-f1.md (summary of all pages: node e2e/timings-summary.mjs → timings.md)
 import { expect, request, test, type Browser, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -35,7 +35,7 @@ const pages = () => [
   { name: 'home', path: '/', ready: '#stores a', target: 1000 },
   { name: 'store', path: `/s/${target.store}`, ready: 'main article', target: 1000 },
   { name: 'product', path: `/s/${target.store}/p/${target.product}`, ready: '#rail-title', target: 1000 },
-  { name: 'search', path: `/search?q=${TERM}`, ready: 'main section article', target: 2000 },
+  { name: 'search', path: `/search?q=${TERM}`, ready: 'main section :is(article, li)', target: 2000 }, // phones get the compact list (li)
 ];
 
 async function context(browser: Browser, lang: string, theme: 'light' | 'dark', vp: keyof typeof VIEWPORTS, hud = false) {
@@ -148,5 +148,5 @@ test('timings: median of 5 loads per page', async ({ browser }) => {
     ...rows,
     '',
   ].join('\n');
-  writeFileSync(join(ROOT, 'timings.md'), md);
+  writeFileSync(join(ROOT, 'timings-f1.md'), md);
 });

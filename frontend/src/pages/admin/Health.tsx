@@ -130,7 +130,7 @@ export function Component() {
       <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
         {visible ? (
           <span className="inline-flex items-center gap-1.5" data-samples={samples.length}>
-            <Activity className={cn('size-4 text-success', q.isFetching && 'animate-pulse')} />
+            <Activity className="size-4 text-success" />
             {t('admin.hl.live', { n: formatNumber(samples.length, lang) })}
           </span>
         ) : (
