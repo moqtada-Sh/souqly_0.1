@@ -16,6 +16,8 @@ merchant module and admin reports (phases 3–6).
   network panel shows them under _Timing_. `db` is the time the database was busy (parallel queries count once),
   `app` is everything else. The dev database sits behind an SSH tunnel (~100 ms per round trip), so most of
   `db` is network time.
+- Bodies over 1 KB are gzip-compressed when the request sends `Accept-Encoding: gzip` (`Vary: Accept-Encoding`).
+  The timing headers measure the handler, not the transfer, and are the same with or without compression.
 - **Lists use a cursor.** A list response carries `nextCursor` (a string, or `null` on the last page). Send it
   back as `?cursor=…` to get the next page. Do not build cursors yourself.
 - Errors always have this shape:

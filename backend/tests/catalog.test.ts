@@ -56,6 +56,19 @@ describe.skipIf(!ready)('catalog (demo store + one real store, read-only)', () =
     expect(r.headers['x-response-time']).toMatch(/^[\d.]+ms$/);
   });
 
+  it('gzip for JSON over 1 KB, timing headers kept; small bodies stay plain', async () => {
+    const big = await request(app).get('/api/stores').set('Accept-Encoding', 'gzip').expect(200);
+    expect(big.headers['content-encoding']).toBe('gzip');
+    expect(big.headers.vary).toMatch(/Accept-Encoding/);
+    expect(big.body.stores).toHaveLength(24); // supertest decompresses
+    expect(big.headers['server-timing']).toMatch(/^db;dur=[\d.]+;desc="\d+ queries", app;dur=[\d.]+, total;dur=[\d.]+$/);
+    expect(big.headers['x-response-time']).toMatch(/^[\d.]+ms$/);
+    const small = await request(app).get(`/api/stores/${DEMO_SLUG}`).set('Accept-Encoding', 'gzip').expect(200);
+    expect(small.headers['content-encoding']).toBeUndefined(); // ~100 bytes, under the 1 KB threshold
+    const plain = await request(app).get('/api/stores').set('Accept-Encoding', 'identity').expect(200);
+    expect(plain.headers['content-encoding']).toBeUndefined();
+  });
+
   it('unknown store → 404 STORE_NOT_FOUND; bad slug → 400', async () => {
     const r = await request(app).get('/api/stores/no-such-store-xyz/products').expect(404);
     expect(r.body.error.code).toBe('STORE_NOT_FOUND');

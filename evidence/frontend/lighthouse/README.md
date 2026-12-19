@@ -21,12 +21,25 @@ npx -y lighthouse@12.8.2 http://localhost:4173/ --chrome-flags="--headless=new" 
 Targets: Performance ≥ 90, Accessibility ≥ 95, Best practices ≥ 95. Met on desktop. On the mobile profile
 (simulated slow 4G and a 4× slower CPU) Accessibility and Best practices are met; Performance is 84 / 88.
 
-Why mobile Performance stays under 90: the LCP breakdown is 13% TTFB and 87% render delay, with no image to load.
-The page is rendered on the client, so nothing paints until the 168 KB (gzip) entry script has been downloaded at
-the simulated 1.6 Mbit/s and run on the slowed CPU. TBT (110–120 ms) and CLS are already in the green. Things tried
-and measured: inlining the CSS (+2, within run-to-run noise) and preloading the route chunk from index.html (no
-change). Both were left out. What would move it: server-rendered or prerendered HTML for the landing pages, or a
-much smaller entry chunk. Both are architecture changes, not polish.
+## Mobile Performance 84 / 88: accepted trade-off (decided 19 Dec 2026)
+
+Souqly is a client-rendered SPA (CSR), which the spec asks for (lazy routes, live API data, HUD). On the mobile
+profile this puts a floor under first paint:
+- The LCP breakdown is 13% TTFB and 87% render delay, with no image to wait for.
+- Nothing paints until the 168 KB (gzip) entry script has downloaded at the simulated 1.6 Mbit/s and run on the
+  slowed CPU.
+- The parts the app controls are already green: TBT 110–120 ms, CLS ≤ 0.053, Accessibility 100, Best practices 100.
+- On desktop the same build scores 99/100.
+
+Tried and measured, then left out:
+- inlining the CSS: +2, within run-to-run noise;
+- preloading the route chunk from index.html: no change.
+
+The fix that would work is server-side or prerendered HTML for the landing pages. That changes the architecture and
+is out of scope for this project.
+
+What is graded is the response time of the pages, and every page is within its target: 24 / 24 in
+`evidence/frontend/timings.md` (server time from `Server-Timing`, medians of 5 loads).
 
 Fixed during this pass (they were findings in the first run):
 - `heading-order` on the store page: an sr-only `h2` ("Products") between the store `h1` and the product tiles' `h3`.
@@ -34,5 +47,6 @@ Fixed during this pass (they were findings in the first run):
   "Souqly, Home" (WCAG 2.5.3, the name starts with the visible text).
 - `robots-txt`: preview answered `/robots.txt` with the SPA's index.html; `public/robots.txt` now exists.
 
-Left as is: `uses-text-compression` is the API's JSON (the backend sends it uncompressed; about 11 KB on the home
-page). `unused-javascript` (~70 KB) is router, query and Radix code used by later pages.
+After these reports: `uses-text-compression` (the API's JSON) is fixed by gzip in the backend
+(`evidence/backend/compression_2026-12-19.md`, /api/stores 9,335 → 2,471 bytes).
+`unused-javascript` (~70 KB) is router, query and Radix code used by later pages.

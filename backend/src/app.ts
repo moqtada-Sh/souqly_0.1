@@ -1,3 +1,4 @@
+import compression from 'compression';
 import cors from 'cors';
 import express, { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -23,6 +24,10 @@ export function createApp(): express.Express {
 
   app.use(requestContext);
   app.use(timing);
+  // gzip for bodies over 1 KB (JSON lists such as /api/stores). Registered after timing: compression wraps
+  // writeHead on top of timing's wrapper, so Server-Timing / X-Response-Time are still set just before the
+  // headers go out, and they are measured the same way (handler time, not transfer time).
+  app.use(compression({ threshold: 1024 }));
   app.use(helmet());
   app.use(
     cors({
