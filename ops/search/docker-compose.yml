@@ -1,0 +1,69 @@
+# X3 / X4: Elasticsearch + Kibana on the laptop (like the T09 stack: nothing runs on the course server).
+#   Elasticsearch 9.1.5  127.0.0.1:9200  single node, security on (users and passwords from .env, git-ignored),
+#                                        HTTP without TLS because it listens on loopback only; heap 1 GB, limit 2 GB
+#   Kibana 9.1.5         127.0.0.1:5601  logs in to ES as kibana_system; people log in as elastic (.env)
+#   setup (one shot)                     sets kibana_system's password and creates the two least-privilege users:
+#                                        souqly_api (search products, write product docs, append search logs) and
+#                                        souqly_indexer (create indices, move aliases) for db/x3 scripts
+#
+#   cd ops/search && docker compose up -d       (about 3 GB RAM in all, ~2.7 GB of images)
+#   docker compose down                          (keeps the es-data volume; down -v deletes the indices too)
+name: souqly-search
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.1.5
+    environment:
+      discovery.type: single-node
+      cluster.name: souqly
+      node.name: es01
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?set in ops/search/.env}
+      xpack.security.enabled: "true"
+      xpack.security.http.ssl.enabled: "false"
+      xpack.security.transport.ssl.enabled: "false"
+      xpack.license.self_generated.type: basic
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    mem_limit: 2g
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+    ports: ["127.0.0.1:9200:9200"]
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -u elastic:$$ELASTIC_PASSWORD http://localhost:9200/_cluster/health | grep -q '\"status\":\"\\(green\\|yellow\\)\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  setup:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.1.5
+    depends_on:
+      elasticsearch: { condition: service_healthy }
+    environment:
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+      KIBANA_SYSTEM_PASSWORD: ${KIBANA_SYSTEM_PASSWORD:?set in ops/search/.env}
+      ES_API_PASSWORD: ${ES_API_PASSWORD:?set in ops/search/.env}
+      ES_INDEXER_PASSWORD: ${ES_INDEXER_PASSWORD:?set in ops/search/.env}
+    volumes:
+      - ./setup.sh:/setup.sh:ro
+    entrypoint: ["bash", "/setup.sh"]
+    restart: "no"
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:9.1.5
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: ${KIBANA_SYSTEM_PASSWORD}
+      SERVER_PUBLICBASEURL: http://127.0.0.1:5601
+      TELEMETRY_OPTIN: "false"
+      NEWSFEED_ENABLED: "false"
+    mem_limit: 1536m
+    ports: ["127.0.0.1:5601:5601"]
+    restart: unless-stopped
+
+volumes:
+  es-data:

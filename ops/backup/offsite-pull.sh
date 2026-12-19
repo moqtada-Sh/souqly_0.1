@@ -6,10 +6,10 @@
 #
 #   SOUQLY_SSH=dbadmin@<server> bash ops/backup/offsite-pull.sh       (Git Bash or Linux; ssh and tar on PATH)
 #   SOUQLY_OFFSITE_DIR=...   destination (default: $HOME/souqly-offsite, outside the repo)
-#   Where $HOME is depends on the shell: Git Bash -> C:\Users\<you>\souqly-offsite; WSL -> /home/<you>/souqly-offsite,
-#   which lives inside WSL's virtual disk (ext4.vhdx, still on the laptop's own disk). Both are valid off-site copies;
-#   use the same shell every time (or set SOUQLY_OFFSITE_DIR) so the pull finds the files it already has.
-#   The current copy (19 Dec 2026) is in WSL: /home/moqtada/souqly-offsite.
+#   Run it from WSL (Ubuntu), where the SSH key and the tunnel live: the copy then sits in WSL's ~/souqly-offsite
+#   (/home/moqtada/souqly-offsite, inside WSL's virtual disk, i.e. on the laptop's own disk, off the server). That is
+#   the official location (decision 19 Dec 2026). From another shell, set SOUQLY_OFFSITE_DIR to that same folder,
+#   or the pull starts a second copy from scratch.
 #
 # Two SSH calls (manifest, then one tar stream), each running one read-only script on the server through sudo -n
 # (see souqly-offsite-export.sh). Never between 00:15 and 01:00 UTC (the nightly dump).

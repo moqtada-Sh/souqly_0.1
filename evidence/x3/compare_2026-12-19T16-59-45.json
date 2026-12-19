@@ -1,0 +1,1665 @@
+[
+  {
+    "scope": "in store",
+    "kind": "word",
+    "q": "abaya",
+    "mysql": {
+      "n": 22,
+      "server": 6.76,
+      "client": 111.16390000000001,
+      "top": [
+        "Classic Cotton Abaya",
+        "Classic Recycled Abaya",
+        "Compact Denim Abaya"
+      ]
+    },
+    "es": {
+      "n": 22,
+      "server": 29,
+      "client": 60.82960000000003,
+      "top": [
+        "Signature Ceramic Abaya",
+        "Vintage Linen Abaya",
+        "Handmade Linen Abaya"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "word",
+    "q": "abaya",
+    "mysql": {
+      "n": 24,
+      "server": 53.5,
+      "client": 155.84820000000013,
+      "top": [
+        "Travel Cotton Abaya",
+        "Compact Glass Abaya",
+        "Travel Recycled Abaya"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 6,
+      "client": 12.787700000000086,
+      "top": [
+        "Signature Ceramic Abaya",
+        "Vintage Linen Abaya",
+        "Handmade Linen Abaya"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "word",
+    "q": "bamboo",
+    "mysql": {
+      "n": 24,
+      "server": 6.99,
+      "client": 141.70000000000005,
+      "top": [
+        "Classic Bamboo Baby Blanket",
+        "Classic Bamboo Charger",
+        "Classic Bamboo Coffee Beans"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 10,
+      "client": 17.03580000000011,
+      "top": [
+        "Vintage Bamboo Dress",
+        "Limited Bamboo Cushion",
+        "Eco Bamboo Ring"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "word",
+    "q": "bamboo",
+    "mysql": {
+      "n": 24,
+      "server": 56.1,
+      "client": 153.48610000000008,
+      "top": [
+        "Everyday Bamboo Za'atar",
+        "Deluxe Bamboo Novel",
+        "Everyday Bamboo Sketchbook"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 12,
+      "client": 18.014200000000073,
+      "top": [
+        "Vintage Bamboo Dress",
+        "Limited Bamboo Cushion",
+        "Eco Bamboo Ring"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "word",
+    "q": "bear",
+    "mysql": {
+      "n": 24,
+      "server": 4.98,
+      "client": 103.80040000000008,
+      "top": [
+        "Classic Bamboo Plush Bear",
+        "Classic Ceramic Plush Bear",
+        "Classic Denim Plush Bear"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 6,
+      "client": 11.810199999999895,
+      "top": [
+        "Vintage Oak Plush Bear",
+        "Compact Silver Plush Bear",
+        "Deluxe Denim Plush Bear"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "word",
+    "q": "bear",
+    "mysql": {
+      "n": 24,
+      "server": 23.5,
+      "client": 150.3112000000001,
+      "top": [
+        "Organic Cotton Plush Bear",
+        "Vintage Recycled Plush Bear",
+        "Compact Brass Plush Bear"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 6,
+      "client": 10.996999999999844,
+      "top": [
+        "Vintage Oak Plush Bear",
+        "Compact Silver Plush Bear",
+        "Deluxe Denim Plush Bear"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "word",
+    "q": "board",
+    "mysql": {
+      "n": 24,
+      "server": 6.74,
+      "client": 105.36729999999989,
+      "top": [
+        "Classic Brass Board Game",
+        "Classic Denim Board Game",
+        "Classic Denim Board Game"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 8.584600000000137,
+      "top": [
+        "Organic Wool Board Game",
+        "Everyday Bamboo Board Game",
+        "Essential Silk Board Game"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "word",
+    "q": "board",
+    "mysql": {
+      "n": 24,
+      "server": 50.4,
+      "client": 152.35789999999997,
+      "top": [
+        "Travel Ceramic Board Game",
+        "Modern Recycled Board Game",
+        "Organic Oak Board Game"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 10.003600000000006,
+      "top": [
+        "Organic Wool Board Game",
+        "Everyday Bamboo Board Game",
+        "Essential Silk Board Game"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "word",
+    "q": "bracelet",
+    "mysql": {
+      "n": 24,
+      "server": 6.81,
+      "client": 114.71060000000034,
+      "top": [
+        "Compact Canvas Bracelet",
+        "Compact Ceramic Bracelet",
+        "Compact Glass Bracelet"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 7,
+      "client": 16.504799999999705,
+      "top": [
+        "Essential Glass Bracelet",
+        "Signature Oak Bracelet",
+        "Vintage Cotton Bracelet"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "word",
+    "q": "bracelet",
+    "mysql": {
+      "n": 24,
+      "server": 51.6,
+      "client": 147.83669999999984,
+      "top": [
+        "Limited Linen Bracelet",
+        "Vintage Cotton Bracelet",
+        "Modern Recycled Bracelet"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 6,
+      "client": 11.639500000000226,
+      "top": [
+        "Essential Glass Bracelet",
+        "Signature Oak Bracelet",
+        "Vintage Cotton Bracelet"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "word",
+    "q": "candle",
+    "mysql": {
+      "n": 24,
+      "server": 6.72,
+      "client": 105.1904999999997,
+      "top": [
+        "Classic Brass Candle",
+        "Classic Oak Candle",
+        "Classic Silver Candle"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 5,
+      "client": 9.995499999999993,
+      "top": [
+        "Eco Steel Candle",
+        "Signature Linen Candle",
+        "Eco Recycled Candle"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "word",
+    "q": "candle",
+    "mysql": {
+      "n": 24,
+      "server": 52.1,
+      "client": 151.33850000000075,
+      "top": [
+        "Essential Wool Candle",
+        "Organic Recycled Candle",
+        "Slim Recycled Candle"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 6,
+      "client": 11.040199999999459,
+      "top": [
+        "Eco Steel Candle",
+        "Signature Linen Candle",
+        "Eco Recycled Candle"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "word",
+    "q": "ceramic",
+    "mysql": {
+      "n": 24,
+      "server": 6.75,
+      "client": 113.21199999999953,
+      "top": [
+        "Classic Ceramic Earrings",
+        "Classic Ceramic Earrings",
+        "Classic Ceramic Football"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 5,
+      "client": 10.331499999999323,
+      "top": [
+        "Signature Ceramic Abaya",
+        "Deluxe Ceramic Dates",
+        "Deluxe Ceramic Halva"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "word",
+    "q": "ceramic",
+    "mysql": {
+      "n": 24,
+      "server": 51.5,
+      "client": 123.91949999999997,
+      "top": [
+        "Eco Ceramic Socks",
+        "Modern Ceramic Lipstick",
+        "Organic Ceramic Cushion"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 6,
+      "client": 11.070300000000316,
+      "top": [
+        "Signature Ceramic Abaya",
+        "Deluxe Ceramic Dates",
+        "Deluxe Ceramic Halva"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "word",
+    "q": "coffee",
+    "mysql": {
+      "n": 24,
+      "server": 7.3,
+      "client": 103.14829999999984,
+      "top": [
+        "Classic Bamboo Coffee Beans",
+        "Compact Leather Coffee Beans",
+        "Compact Silk Coffee Beans"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 4,
+      "client": 8.114399999999478,
+      "top": [
+        "Essential Cotton Coffee Beans",
+        "Modern Wool Coffee Beans",
+        "Modern Cotton Coffee Beans"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "word",
+    "q": "coffee",
+    "mysql": {
+      "n": 24,
+      "server": 53.6,
+      "client": 153.28980000000047,
+      "top": [
+        "Classic Denim Coffee Beans",
+        "Classic Ceramic Coffee Beans",
+        "Slim Wool Coffee Beans"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 6,
+      "client": 12.420199999999568,
+      "top": [
+        "Essential Cotton Coffee Beans",
+        "Modern Wool Coffee Beans",
+        "Modern Cotton Coffee Beans"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "word",
+    "q": "cotton",
+    "mysql": {
+      "n": 24,
+      "server": 7.41,
+      "client": 125.48160000000007,
+      "top": [
+        "Classic Cotton Abaya",
+        "Classic Cotton Dates",
+        "Classic Cotton Dates"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 4,
+      "client": 12.364199999999983,
+      "top": [
+        "Slim Cotton Serum",
+        "Compact Cotton Cookbook",
+        "Travel Cotton Earbuds"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "word",
+    "q": "cotton",
+    "mysql": {
+      "n": 24,
+      "server": 45,
+      "client": 158.04580000000078,
+      "top": [
+        "Organic Cotton Plush Bear",
+        "Everyday Cotton Planner",
+        "Everyday Cotton Socks"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 6,
+      "client": 13.612599999999475,
+      "top": [
+        "Slim Cotton Serum",
+        "Compact Cotton Cookbook",
+        "Travel Cotton Earbuds"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "word",
+    "q": "deluxe",
+    "mysql": {
+      "n": 24,
+      "server": 7.1,
+      "client": 103.89719999999943,
+      "top": [
+        "Deluxe Bamboo Abaya",
+        "Deluxe Bamboo Bib Set",
+        "Deluxe Bamboo Dates"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 7,
+      "client": 12.947799999999916,
+      "top": [
+        "Deluxe Denim Novel",
+        "Deluxe Silver Earrings",
+        "Deluxe Ceramic Dates"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "word",
+    "q": "deluxe",
+    "mysql": {
+      "n": 24,
+      "server": 44.6,
+      "client": 154.3775999999998,
+      "top": [
+        "Deluxe Recycled Onesie",
+        "Deluxe Canvas Earrings",
+        "Deluxe Bamboo Novel"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 6,
+      "client": 10.051499999999578,
+      "top": [
+        "Deluxe Denim Novel",
+        "Deluxe Silver Earrings",
+        "Deluxe Ceramic Dates"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "word",
+    "q": "dumbbells",
+    "mysql": {
+      "n": 24,
+      "server": 7.76,
+      "client": 105.83590000000004,
+      "top": [
+        "Classic Bamboo Dumbbells",
+        "Classic Cotton Dumbbells",
+        "Classic Silver Dumbbells"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 5,
+      "client": 10.439099999999598,
+      "top": [
+        "Compact Steel Dumbbells",
+        "Premium Wool Dumbbells",
+        "Compact Wool Dumbbells"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "word",
+    "q": "dumbbells",
+    "mysql": {
+      "n": 24,
+      "server": 53,
+      "client": 149.92460000000028,
+      "top": [
+        "Travel Denim Dumbbells",
+        "Organic Silk Dumbbells",
+        "Premium Silver Dumbbells"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 4,
+      "client": 9.218799999999646,
+      "top": [
+        "Compact Steel Dumbbells",
+        "Premium Wool Dumbbells",
+        "Compact Wool Dumbbells"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "word",
+    "q": "essential",
+    "mysql": {
+      "n": 24,
+      "server": 7.14,
+      "client": 103.94509999999991,
+      "top": [
+        "Essential Bamboo Bracelet",
+        "Essential Bamboo Building Blocks",
+        "Essential Bamboo Hair Oil"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 5,
+      "client": 11.61620000000039,
+      "top": [
+        "Essential Glass Bracelet",
+        "Essential Silver Blanket",
+        "Essential Cotton Vase"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "word",
+    "q": "essential",
+    "mysql": {
+      "n": 24,
+      "server": 53.8,
+      "client": 150.4934000000003,
+      "top": [
+        "Essential Silk Planner",
+        "Essential Brass Watering Can",
+        "Essential Wool Candle"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 6,
+      "client": 11.304699999999684,
+      "top": [
+        "Essential Glass Bracelet",
+        "Essential Silver Blanket",
+        "Essential Cotton Vase"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "typo",
+    "q": "aabya",
+    "mysql": {
+      "n": 0,
+      "server": 9.32,
+      "client": 103.48970000000008,
+      "top": []
+    },
+    "es": {
+      "n": 22,
+      "server": 4,
+      "client": 18.84429999999975,
+      "top": [
+        "Signature Ceramic Abaya",
+        "Vintage Linen Abaya",
+        "Handmade Linen Abaya"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "typo",
+    "q": "aabya",
+    "mysql": {
+      "n": 0,
+      "server": 31.1,
+      "client": 146.75540000000092,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 2,
+      "client": 7.3672999999998865,
+      "top": [
+        "Signature Ceramic Abaya",
+        "Vintage Linen Abaya",
+        "Handmade Linen Abaya"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "typo",
+    "q": "bmaboo",
+    "mysql": {
+      "n": 0,
+      "server": 2.65,
+      "client": 104.05429999999978,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 8.457700000000841,
+      "top": [
+        "Vintage Bamboo Dress",
+        "Limited Bamboo Cushion",
+        "Eco Bamboo Ring"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "typo",
+    "q": "bmaboo",
+    "mysql": {
+      "n": 0,
+      "server": 51.6,
+      "client": 150.85640000000058,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 4,
+      "client": 8.9971000000005,
+      "top": [
+        "Vintage Bamboo Dress",
+        "Limited Bamboo Cushion",
+        "Eco Bamboo Ring"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "typo",
+    "q": "baer",
+    "mysql": {
+      "n": 0,
+      "server": 7.44,
+      "client": 106.49229999999989,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 2,
+      "client": 8.270200000000841,
+      "top": [
+        "Vintage Oak Plush Bear",
+        "Compact Silver Plush Bear",
+        "Deluxe Denim Plush Bear"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "typo",
+    "q": "baer",
+    "mysql": {
+      "n": 0,
+      "server": 51.7,
+      "client": 190.46819999999934,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 10.890699999999924,
+      "top": [
+        "Vintage Oak Plush Bear",
+        "Compact Silver Plush Bear",
+        "Deluxe Denim Plush Bear"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "typo",
+    "q": "baord",
+    "mysql": {
+      "n": 0,
+      "server": 6.76,
+      "client": 110.5533000000014,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 2,
+      "client": 6.4945000000006985,
+      "top": [
+        "Organic Wool Board Game",
+        "Everyday Bamboo Board Game",
+        "Essential Silk Board Game"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "typo",
+    "q": "baord",
+    "mysql": {
+      "n": 0,
+      "server": 53.8,
+      "client": 150.35959999999977,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 2,
+      "client": 6.782000000001062,
+      "top": [
+        "Organic Wool Board Game",
+        "Everyday Bamboo Board Game",
+        "Essential Silk Board Game"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "typo",
+    "q": "barcelet",
+    "mysql": {
+      "n": 0,
+      "server": 6.75,
+      "client": 107.28340000000026,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 5,
+      "client": 9.365799999999581,
+      "top": [
+        "Essential Glass Bracelet",
+        "Signature Oak Bracelet",
+        "Vintage Cotton Bracelet"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "typo",
+    "q": "barcelet",
+    "mysql": {
+      "n": 0,
+      "server": 50.1,
+      "client": 149.95819999999912,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 5,
+      "client": 9.713900000000649,
+      "top": [
+        "Essential Glass Bracelet",
+        "Signature Oak Bracelet",
+        "Vintage Cotton Bracelet"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "typo",
+    "q": "cnadle",
+    "mysql": {
+      "n": 0,
+      "server": 6.63,
+      "client": 106.79749999999876,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 6,
+      "client": 13.480199999999968,
+      "top": [
+        "Eco Steel Candle",
+        "Signature Linen Candle",
+        "Eco Recycled Candle"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "typo",
+    "q": "cnadle",
+    "mysql": {
+      "n": 0,
+      "server": 51.8,
+      "client": 152.41799999999967,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 10.326900000000023,
+      "top": [
+        "Eco Steel Candle",
+        "Signature Linen Candle",
+        "Eco Recycled Candle"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "typo",
+    "q": "creamic",
+    "mysql": {
+      "n": 0,
+      "server": 6.94,
+      "client": 107.73530000000028,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 4,
+      "client": 8.79279999999926,
+      "top": [
+        "Signature Ceramic Abaya",
+        "Deluxe Ceramic Dates",
+        "Deluxe Ceramic Halva"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "typo",
+    "q": "creamic",
+    "mysql": {
+      "n": 0,
+      "server": 50.5,
+      "client": 150.18940000000111,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 4,
+      "client": 10.362300000000687,
+      "top": [
+        "Signature Ceramic Abaya",
+        "Deluxe Ceramic Dates",
+        "Deluxe Ceramic Halva"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "typo",
+    "q": "cfofee",
+    "mysql": {
+      "n": 0,
+      "server": 6.71,
+      "client": 107.19570000000022,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 7.570499999999811,
+      "top": [
+        "Essential Cotton Coffee Beans",
+        "Modern Wool Coffee Beans",
+        "Modern Cotton Coffee Beans"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "typo",
+    "q": "cfofee",
+    "mysql": {
+      "n": 0,
+      "server": 52.6,
+      "client": 151.2474999999995,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 7.584100000000035,
+      "top": [
+        "Essential Cotton Coffee Beans",
+        "Modern Wool Coffee Beans",
+        "Modern Cotton Coffee Beans"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "typo",
+    "q": "ctoton",
+    "mysql": {
+      "n": 0,
+      "server": 10.8,
+      "client": 106.94130000000041,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 4,
+      "client": 8.594599999998536,
+      "top": [
+        "Slim Cotton Serum",
+        "Compact Cotton Cookbook",
+        "Travel Cotton Earbuds"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "typo",
+    "q": "ctoton",
+    "mysql": {
+      "n": 0,
+      "server": 42.4,
+      "client": 140.0007999999998,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 8.162700000000768,
+      "top": [
+        "Slim Cotton Serum",
+        "Compact Cotton Cookbook",
+        "Travel Cotton Earbuds"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "typo",
+    "q": "dleuxe",
+    "mysql": {
+      "n": 0,
+      "server": 5.06,
+      "client": 105.12409999999909,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 8.76130000000012,
+      "top": [
+        "Deluxe Denim Novel",
+        "Deluxe Silver Earrings",
+        "Deluxe Ceramic Dates"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "typo",
+    "q": "dleuxe",
+    "mysql": {
+      "n": 0,
+      "server": 48.9,
+      "client": 122.121000000001,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 7.662400000001071,
+      "top": [
+        "Deluxe Denim Novel",
+        "Deluxe Silver Earrings",
+        "Deluxe Ceramic Dates"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "typo",
+    "q": "dmubbells",
+    "mysql": {
+      "n": 0,
+      "server": 2.69,
+      "client": 104.74330000000009,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 4,
+      "client": 8.409499999999753,
+      "top": [
+        "Compact Steel Dumbbells",
+        "Premium Wool Dumbbells",
+        "Compact Wool Dumbbells"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "typo",
+    "q": "dmubbells",
+    "mysql": {
+      "n": 0,
+      "server": 52.6,
+      "client": 150.8729999999996,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 7,
+      "client": 17.54659999999967,
+      "top": [
+        "Compact Steel Dumbbells",
+        "Premium Wool Dumbbells",
+        "Compact Wool Dumbbells"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "typo",
+    "q": "essential",
+    "mysql": {
+      "n": 24,
+      "server": 11,
+      "client": 108.03060000000005,
+      "top": [
+        "Essential Bamboo Bracelet",
+        "Essential Bamboo Building Blocks",
+        "Essential Bamboo Hair Oil"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 5,
+      "client": 9.328700000000026,
+      "top": [
+        "Essential Glass Bracelet",
+        "Essential Silver Blanket",
+        "Essential Cotton Vase"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "typo",
+    "q": "essential",
+    "mysql": {
+      "n": 24,
+      "server": 63.7,
+      "client": 155.3672000000006,
+      "top": [
+        "Essential Silk Planner",
+        "Essential Brass Watering Can",
+        "Essential Wool Candle"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 6,
+      "client": 11.444899999998597,
+      "top": [
+        "Essential Glass Bracelet",
+        "Essential Silver Blanket",
+        "Essential Cotton Vase"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "two words, not adjacent",
+    "q": "travel seeds",
+    "mysql": {
+      "n": 0,
+      "server": 7.08,
+      "client": 106.92559999999867,
+      "top": []
+    },
+    "es": {
+      "n": 5,
+      "server": 6,
+      "client": 9.914500000000771,
+      "top": [
+        "Travel Steel Seeds Pack",
+        "Travel Cotton Seeds Pack",
+        "Travel Canvas Seeds Pack"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "two words, not adjacent",
+    "q": "travel seeds",
+    "mysql": {
+      "n": 0,
+      "server": 50.6,
+      "client": 151.46900000000096,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 7,
+      "client": 13.692500000001019,
+      "top": [
+        "Travel Steel Seeds Pack",
+        "Travel Cotton Seeds Pack",
+        "Travel Canvas Seeds Pack"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "two words, not adjacent",
+    "q": "organic board",
+    "mysql": {
+      "n": 0,
+      "server": 6.74,
+      "client": 107.61819999999898,
+      "top": []
+    },
+    "es": {
+      "n": 5,
+      "server": 4,
+      "client": 8.941800000000512,
+      "top": [
+        "Organic Wool Board Game",
+        "Organic Steel Board Game",
+        "Organic Recycled Board Game"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "two words, not adjacent",
+    "q": "organic board",
+    "mysql": {
+      "n": 0,
+      "server": 27.4,
+      "client": 150.45330000000104,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 5,
+      "client": 10.21429999999964,
+      "top": [
+        "Organic Wool Board Game",
+        "Organic Steel Board Game",
+        "Organic Recycled Board Game"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "two words, not adjacent",
+    "q": "premium stroller",
+    "mysql": {
+      "n": 0,
+      "server": 7,
+      "client": 109.01500000000124,
+      "top": []
+    },
+    "es": {
+      "n": 4,
+      "server": 7,
+      "client": 12.387000000000626,
+      "top": [
+        "Premium Leather Stroller",
+        "Premium Recycled Stroller",
+        "Premium Wool Stroller"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "two words, not adjacent",
+    "q": "premium stroller",
+    "mysql": {
+      "n": 0,
+      "server": 41.2,
+      "client": 137.0562000000009,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 9,
+      "client": 13.334600000000137,
+      "top": [
+        "Premium Leather Stroller",
+        "Premium Recycled Stroller",
+        "Premium Wool Stroller"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "two words, not adjacent",
+    "q": "organic face",
+    "mysql": {
+      "n": 0,
+      "server": 6.77,
+      "client": 104.96019999999953,
+      "top": []
+    },
+    "es": {
+      "n": 4,
+      "server": 5,
+      "client": 9.608400000000984,
+      "top": [
+        "Organic Oak Face Mask",
+        "Organic Cotton Face Mask",
+        "Organic Glass Face Mask"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "two words, not adjacent",
+    "q": "organic face",
+    "mysql": {
+      "n": 0,
+      "server": 53.3,
+      "client": 156.16899999999987,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 6,
+      "client": 10.887400000003254,
+      "top": [
+        "Organic Oak Face Mask",
+        "Organic Cotton Face Mask",
+        "Organic Glass Face Mask"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "two words, not adjacent",
+    "q": "slim olive",
+    "mysql": {
+      "n": 0,
+      "server": 10.1,
+      "client": 106.65749999999753,
+      "top": []
+    },
+    "es": {
+      "n": 3,
+      "server": 3,
+      "client": 7.640400000000227,
+      "top": [
+        "Slim Ceramic Olive Oil",
+        "Slim Silk Olive Oil",
+        "Limited Cotton Olive Oil"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "two words, not adjacent",
+    "q": "slim olive",
+    "mysql": {
+      "n": 0,
+      "server": 46.9,
+      "client": 151.68239999999787,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 7.740799999999581,
+      "top": [
+        "Slim Ceramic Olive Oil",
+        "Slim Silk Olive Oil",
+        "Slim Steel Olive Oil"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "two words, not adjacent",
+    "q": "premium za'atar",
+    "mysql": {
+      "n": 0,
+      "server": 6.8,
+      "client": 110.54199999999764,
+      "top": []
+    },
+    "es": {
+      "n": 2,
+      "server": 6,
+      "client": 10.727999999999156,
+      "top": [
+        "Premium Glass Za'atar",
+        "Premium Ceramic Za'atar"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "two words, not adjacent",
+    "q": "premium za'atar",
+    "mysql": {
+      "n": 0,
+      "server": 51.6,
+      "client": 151.09250000000247,
+      "top": []
+    },
+    "es": {
+      "n": 24,
+      "server": 7,
+      "client": 11.732100000001083,
+      "top": [
+        "Premium Glass Za'atar",
+        "Premium Ceramic Za'atar",
+        "Premium Glass Za'atar"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "prefix (3 letters)",
+    "q": "aba",
+    "mysql": {
+      "n": 22,
+      "server": 2.91,
+      "client": 107.9272000000019,
+      "top": [
+        "Classic Cotton Abaya",
+        "Classic Recycled Abaya",
+        "Compact Denim Abaya"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 2,
+      "client": 6.790499999999156,
+      "top": [
+        "Premium Bamboo Abaya",
+        "Deluxe Bamboo Abaya",
+        "Slim Bamboo Abaya"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "prefix (3 letters)",
+    "q": "aba",
+    "mysql": {
+      "n": 24,
+      "server": 38.6,
+      "client": 148.59660000000076,
+      "top": [
+        "Travel Cotton Abaya",
+        "Compact Glass Abaya",
+        "Travel Recycled Abaya"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 4,
+      "client": 8.132100000002538,
+      "top": [
+        "Premium Bamboo Abaya",
+        "Deluxe Bamboo Abaya",
+        "Slim Bamboo Abaya"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "prefix (3 letters)",
+    "q": "bam",
+    "mysql": {
+      "n": 24,
+      "server": 4.89,
+      "client": 107.9390999999996,
+      "top": [
+        "Classic Bamboo Baby Blanket",
+        "Classic Bamboo Charger",
+        "Classic Bamboo Coffee Beans"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 2,
+      "client": 8.089499999998225,
+      "top": [
+        "Essential Bamboo Lamp",
+        "Compact Bamboo Lamp",
+        "Signature Bamboo Lamp"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "prefix (3 letters)",
+    "q": "bam",
+    "mysql": {
+      "n": 24,
+      "server": 53,
+      "client": 157.0698999999986,
+      "top": [
+        "Everyday Bamboo Za'atar",
+        "Deluxe Bamboo Novel",
+        "Everyday Bamboo Sketchbook"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 5,
+      "client": 9.561399999998685,
+      "top": [
+        "Essential Bamboo Lamp",
+        "Compact Bamboo Lamp",
+        "Signature Bamboo Lamp"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "prefix (3 letters)",
+    "q": "bea",
+    "mysql": {
+      "n": 24,
+      "server": 6.7,
+      "client": 106.94500000000335,
+      "top": [
+        "Classic Bamboo Coffee Beans",
+        "Classic Bamboo Plush Bear",
+        "Classic Ceramic Plush Bear"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 4,
+      "client": 8.84690000000046,
+      "top": [
+        "Eco Leather Plush Bear",
+        "Slim Brass Plush Bear",
+        "Classic Leather Plush Bear"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "prefix (3 letters)",
+    "q": "bea",
+    "mysql": {
+      "n": 24,
+      "server": 51.7,
+      "client": 156.40650000000096,
+      "top": [
+        "Classic Denim Coffee Beans",
+        "Organic Cotton Plush Bear",
+        "Classic Ceramic Coffee Beans"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 5,
+      "client": 10.139999999999418,
+      "top": [
+        "Eco Leather Plush Bear",
+        "Slim Brass Plush Bear",
+        "Classic Leather Plush Bear"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "prefix (3 letters)",
+    "q": "boa",
+    "mysql": {
+      "n": 24,
+      "server": 12.5,
+      "client": 107.42699999999968,
+      "top": [
+        "Classic Brass Board Game",
+        "Classic Denim Board Game",
+        "Classic Denim Board Game"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 2,
+      "client": 6.698699999997189,
+      "top": [
+        "Classic Brass Board Game",
+        "Deluxe Brass Board Game",
+        "Everyday Bamboo Board Game"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "prefix (3 letters)",
+    "q": "boa",
+    "mysql": {
+      "n": 24,
+      "server": 51.8,
+      "client": 152.33139999999912,
+      "top": [
+        "Travel Ceramic Board Game",
+        "Modern Recycled Board Game",
+        "Organic Oak Board Game"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 5,
+      "client": 12.469199999999546,
+      "top": [
+        "Classic Brass Board Game",
+        "Deluxe Brass Board Game",
+        "Signature Brass Board Game"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "prefix (3 letters)",
+    "q": "bra",
+    "mysql": {
+      "n": 24,
+      "server": 6.9,
+      "client": 109.40259999999762,
+      "top": [
+        "Classic Brass Board Game",
+        "Classic Brass Building Blocks",
+        "Classic Brass Candle"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 8.061799999999494,
+      "top": [
+        "Travel Brass Baby Blanket",
+        "Travel Bamboo Bracelet",
+        "Organic Brass Baby Blanket"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "prefix (3 letters)",
+    "q": "bra",
+    "mysql": {
+      "n": 24,
+      "server": 51.3,
+      "client": 164.40539999999964,
+      "top": [
+        "Everyday Brass Loafers",
+        "Essential Brass Watering Can",
+        "Premium Brass Watering Can"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 4,
+      "client": 8.86819999999716,
+      "top": [
+        "Travel Brass Baby Blanket",
+        "Travel Brass Baby Blanket",
+        "Travel Brass Baby Blanket"
+      ]
+    }
+  },
+  {
+    "scope": "in store",
+    "kind": "prefix (3 letters)",
+    "q": "can",
+    "mysql": {
+      "n": 24,
+      "server": 6.78,
+      "client": 109.07620000000315,
+      "top": [
+        "Classic Brass Candle",
+        "Classic Canvas Bib Set",
+        "Classic Canvas Football"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 8.16160000000309,
+      "top": [
+        "Everyday Recycled Watering Can",
+        "Classic Recycled Watering Can",
+        "Modern Bamboo Watering Can"
+      ]
+    }
+  },
+  {
+    "scope": "marketplace",
+    "kind": "prefix (3 letters)",
+    "q": "can",
+    "mysql": {
+      "n": 24,
+      "server": 51.3,
+      "client": 151.2510000000002,
+      "top": [
+        "Signature Canvas Honey",
+        "Organic Recycled Candle",
+        "Handmade Canvas Dress"
+      ]
+    },
+    "es": {
+      "n": 24,
+      "server": 3,
+      "client": 7.809500000003027,
+      "top": [
+        "Handmade Canvas Candle",
+        "Handmade Canvas Sandals",
+        "Handmade Canvas Phone Case"
+      ]
+    }
+  }
+]
