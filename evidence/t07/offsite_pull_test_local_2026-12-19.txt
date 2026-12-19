@@ -1,0 +1,25 @@
+shopdb_full-2026-12-17-0030.sql.gz
+shopdb_full-2026-12-17-0030.sql.gz.info
+shopdb_full-2026-12-17-0030.sql.gz.sha256
+shopdb_full-2026-12-18-0030.sql.gz
+shopdb_full-2026-12-18-0030.sql.gz.info
+shopdb_full-2026-12-18-0030.sql.gz.sha256
+shopdb_full-2026-12-19-0030.sql.gz
+shopdb_full-2026-12-19-0030.sql.gz.info
+shopdb_full-2026-12-19-0030.sql.gz.sha256
+binlog.000002 binlog.000003 binlog.000004 
+## 1. first pull
+2026-12-19 14:08:39 UTC offsite-pull files=8 total=0.00 GiB downloaded=8 (0 MiB) pruned=0 sha256_bad=0 seconds=2 dumps=shopdb_full-2026-12-18-0030.sql.gz shopdb_full-2026-12-19-0030.sql.gz 
+PASS: newest 2 dumps + binlogs, sha256 verified
+## 2. second pull: nothing to download
+2026-12-19 14:08:40 UTC offsite-pull files=8 total=0.00 GiB downloaded=0 (0 MiB) pruned=0 sha256_bad=0 seconds=1 dumps=shopdb_full-2026-12-18-0030.sql.gz shopdb_full-2026-12-19-0030.sql.gz 
+PASS
+## 3. corrupt a local dump: detected and fetched again
+2026-12-19 14:08:42 UTC offsite-pull files=8 total=0.00 GiB downloaded=1 (0 MiB) pruned=0 sha256_bad=0 seconds=1 dumps=shopdb_full-2026-12-18-0030.sql.gz shopdb_full-2026-12-19-0030.sql.gz 
+PASS
+## 4. a new dump: the oldest local dump and its binlogs are pruned
+2026-12-19 14:08:45 UTC offsite-pull files=8 total=0.00 GiB downloaded=4 (0 MiB) pruned=4 sha256_bad=0 seconds=2 dumps=shopdb_full-2026-12-19-0030.sql.gz shopdb_full-2026-12-20-0030.sql.gz 
+PASS
+## 5. the export script refuses a path outside its patterns
+PASS
+ALL PASS

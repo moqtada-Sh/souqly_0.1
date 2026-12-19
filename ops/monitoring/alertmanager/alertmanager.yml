@@ -1,0 +1,14 @@
+# Alertmanager (T09): every alert goes to the alert-log webhook, which appends one JSON line per notification to
+# data/alert-log/alerts.jsonl (the evidence that an alert really fired and resolved). No e-mail / chat: no secrets.
+route:
+  receiver: alert-log
+  group_by: [alertname, instance]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: alert-log
+    webhook_configs:
+      - url: http://alert-log:9095/alert
+        send_resolved: true

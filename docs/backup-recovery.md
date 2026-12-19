@@ -93,18 +93,16 @@ Each step that writes to production is shown and approved first.
    Write down the UTC time.
 4. More checkouts. These must survive the recovery.
 5. `sudo /usr/local/bin/souqly-binlog-copy.sh`: closes the current binlog and copies it.
-6. **Find the bad transaction**:
+6. **Find the bad transaction** (read-only, reads the copies in `/backup/binlog`):
 
    ```bash
-   sudo mysqlbinlog --base64-output=DECODE-ROWS --verbose /backup/binlog/binlog.0001NN \
-     | grep -n -B12 -A3 "UPDATE \`shopdb_full\`.\`products\`" | less
+   sudo /usr/local/bin/souqly-pitr-find.sh products binlog.0001NN
+   # binlog.0001NN  STOP=<start>  RESUME=<end>  2026-12-19 15:12:03 UTC  UPDATE `shopdb_full`.`products`=12
    ```
 
-   Note:
-   - the `# at <pos>` of its `BEGIN`: this is **STOP**;
-   - the `# at <pos>` after its `COMMIT` (`Xid`): this is **RESUME**.
-
-   `SHOW BINLOG EVENTS IN 'binlog.0001NN'` shows the same positions.
+   One line per transaction that wrote `products`: STOP is the position of its first event (the GTID event before
+   `BEGIN`), RESUME the `end_log_pos` of its `COMMIT` (`Xid`). Pick the `UPDATE ... =12` line at the noted time.
+   `mysqlbinlog -v --base64-output=DECODE-ROWS` shows the same positions by hand.
 
 7. **Restore and replay around it**:
    ```bash
@@ -114,6 +112,16 @@ Each step that writes to production is shown and approved first.
    - The dump is replayed up to STOP.
    - The bad transaction (STOP to RESUME) is skipped.
    - Everything after it is replayed, rewritten from `shopdb_full` to `shopdb_pitr`.
+   - **Production is never written.** `--rewrite-db` only renames row events and the *default* database of a
+     statement; a statement that names `shopdb_full.table` explicitly would still run against production. So
+     before the restore starts, the drill decodes each replay range exactly as it will be applied (`mysqlbinlog -v`,
+     same options) and refuses if the name `shopdb_full` appears anywhere in it, or if a file cannot be decoded.
+   - **Nothing is written to the binlog**: every writing session runs with `sql_log_bin=0` (asserted with
+     `SELECT @@session.sql_log_bin` before the restore), and the drill prints how much the binlog grew meanwhile
+     (only the app's own traffic). A 12 GB restore therefore adds nothing to `/backup/binlog` or to a replica.
+   - Both guarantees are tested on a throwaway MySQL 8.4 container by `ops/backup/test/rehearse-pitr.sh`
+     (`evidence/t07/pitr_rehearsal_local_2026-12-19.txt`): recovery correct, production untouched, binlog +0 bytes,
+     refusal on an explicitly qualified `ALTER TABLE shopdb_full.orders`, refusal on an undecodable file.
 8. **Verify** in `shopdb_pitr`:
    - the demo prices are the originals;
    - the orders from step 4 are present.
@@ -127,6 +135,41 @@ Each step that writes to production is shown and approved first.
    COMMIT;
    ```
 10. Drop `shopdb_pitr`. Record every position, time and row count in `evidence/t07/pitr_<date>.txt`.
+
+### Monitoring hooks (T09)
+
+The server side of the monitoring (`ops/monitoring/README.md`): `prometheus-node-exporter` on loopback, and backup
+metrics for its textfile collector. Run once, in this order:
+
+```bash
+# from the laptop (repo root)
+scp ops/monitoring/node-exporter/souqly.conf ops/backup/souqly-backup-metrics.sh \
+    ops/backup/souqly-backup.sh ops/backup/souqly-binlog-copy.sh dbadmin@<server>:/tmp/
+# on the server
+sudo install -D -m 644 /tmp/souqly.conf /etc/systemd/system/prometheus-node-exporter.service.d/souqly.conf
+sudo systemctl daemon-reload
+sudo apt-get update && sudo apt-get install -y --no-install-recommends prometheus-node-exporter
+sudo install -d -m 755 /var/lib/prometheus/node-exporter
+sudo install -m 755 /tmp/souqly-backup-metrics.sh /tmp/souqly-backup.sh /tmp/souqly-binlog-copy.sh /usr/local/bin/
+rm -f /tmp/souqly.conf /tmp/souqly-backup-metrics.sh /tmp/souqly-backup.sh /tmp/souqly-binlog-copy.sh
+sudo /usr/local/bin/souqly-backup-metrics.sh
+sudo ss -ltnp | grep ':9100'                  # must show 127.0.0.1:9100 only
+curl -s 127.0.0.1:9100/metrics | grep '^souqly_backup'
+```
+
+The drop-in is installed before the package, so the exporter starts on `127.0.0.1:9100` from its first second.
+`--no-install-recommends` leaves out `prometheus-node-exporter-collectors` (root timers for apt/smartmon that are
+not needed). The laptop reaches it with `-L 19100:127.0.0.1:9100` on the existing tunnel.
+
+Rollback:
+
+```bash
+sudo apt-get purge -y prometheus-node-exporter
+sudo rm -rf /etc/systemd/system/prometheus-node-exporter.service.d && sudo systemctl daemon-reload
+sudo rm -f /usr/local/bin/souqly-backup-metrics.sh /var/lib/prometheus/node-exporter/souqly_backup.prom
+# souqly-backup.sh / souqly-binlog-copy.sh skip the metrics step when the script is missing: they can stay.
+sudo mysql -e "DROP USER IF EXISTS 'souqly_monitor'@'localhost'"
+```
 
 ### Rollback of the backup setup
 

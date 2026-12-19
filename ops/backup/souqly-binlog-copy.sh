@@ -53,4 +53,9 @@ for p in "$BINLOGS"/*; do
   fi
 done
 
+# T09: refresh the node_exporter textfile metrics (no-op until node_exporter is installed)
+if [ -x /usr/local/bin/souqly-backup-metrics.sh ]; then
+  /usr/local/bin/souqly-backup-metrics.sh || log "WARN backup metrics not written"
+fi
+
 log "OK copied=$copied pruned=$pruned kept_from=$FROM_FILE open=$CURRENT total=$(du -sh "$BINLOGS" | cut -f1)"

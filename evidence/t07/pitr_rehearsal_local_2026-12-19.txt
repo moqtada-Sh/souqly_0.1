@@ -1,0 +1,61 @@
+# T07 PITR rehearsal, local container (mysql:8.4), 2026-12-19 14:08:46 UTC
+mysqld 8.4.11, mysqlbinlog 8.4.11, binlog_format=ROW
+setup-server.sh: setup OK. Next: sudo /usr/local/bin/souqly-backup.sh (first manual run)
+2026-12-19 14:10:13 UTC [binlog] OK copied=1 pruned=0 kept_from=binlog.000002 open=binlog.000003 total=12K
+2026-12-19 14:10:13 UTC [dump] OK /backup/dumps/shopdb_full-2026-12-19-1410.sql.gz 4.0K in 0s binlog=binlog.000002:4061
+
+## 0. textfile metrics written by the backup (node_exporter textfile collector)
+    souqly_backup_last_dump_timestamp_seconds 1797689413
+    souqly_backup_last_dump_bytes 1178
+    souqly_backup_last_dump_duration_seconds 0
+    souqly_backup_dumps 1
+    souqly_backup_last_binlog_copy_timestamp_seconds 1797689413
+    souqly_backup_metrics_timestamp_seconds 1797689413
+PASS: metrics file present
+
+mistake: UPDATE products SET price = 0 WHERE store_id = 201 at 14:10:13 UTC
+2026-12-19 14:10:13 UTC [binlog] OK copied=1 pruned=0 kept_from=binlog.000002 open=binlog.000004 total=16K
+
+## 1. find the bad transaction
+binlog.000003  STOP=1103  RESUME=1478  2026-12-19 14:10:13 UTC  UPDATE `shopdb_full`.`products`=3
+
+## 2. drill: --target shopdb_pitr --stop binlog.000003:1103 --resume binlog.000003:1478 --keep
+guard:   2 file(s) from binlog.000002:4061 to STOP binlog.000003:1103: 0 lines name shopdb_full after rewrite (3 row events, all on shopdb_pitr)
+guard:   1 file(s) from RESUME binlog.000003:1478 to the end of the copied binlogs: 0 lines name shopdb_full after rewrite (3 row events, all on shopdb_pitr)
+dump:    shopdb_full-2026-12-19-1410.sql.gz  (4.0K), binlog position binlog.000002:4061
+target:  shopdb_pitr   started 2026-12-19 14:10:13 UTC
+restore: 1 s
+replay:  2 file(s) from binlog.000002:4061 to STOP binlog.000003:1103
+skip:    binlog.000003:1103 .. binlog.000003:1478 (the bad transaction)
+replay:  1 file(s) from RESUME binlog.000003:1478 to the end of the copied binlogs
+replay:  0 s
+RTO (restore + replay): 1 s
+binlog:  grew by 0 bytes during restore + replay (the app's own traffic only; sql_log_bin=0)
+
+table | copy_rows | prod_rows_upto_copy_max_pk | match
+orders | 7 | 7 | OK
+products | 4 | 4 | OK
+stores | 2 | 2 | OK
+tenants | 2 | 2 | OK
+
+Table	Checksum
+shopdb_full.tenants	3764306970
+shopdb_pitr.tenants	3764306970
+shopdb_full.stores	2854646771
+shopdb_pitr.stores	2854646771
+2026-12-19 14:10:14 UTC [drill] OK drill dump=shopdb_full-2026-12-19-1410.sql.gz target=shopdb_pitr restore=1s replay=0s binlog_growth=0 until='' stop='binlog.000003:1103' resume='binlog.000003:1478' keep=1
+PASS: shopdb_pitr prices 10/20/30 and 7 orders; shopdb_full untouched (prices still 0); binlog grew 0 bytes
+
+## 3. a statement naming shopdb_full explicitly (ALTER TABLE shopdb_full.orders ...)
+what --rewrite-db + --database alone would send to mysql:
+    use `shopdb_pitr`/*!*/;
+    ALTER TABLE shopdb_full.orders COMMENT='qualified ddl'
+2026-12-19 14:10:14 UTC [drill] FAIL replay range '3 file(s) from binlog.000002:4061 until '2030-01-01 00:00:00' UTC' still names shopdb_full on 1 line(s) after --rewrite-db, or could not be decoded: refusing
+PASS: refused before the restore started (shopdb_pitr unchanged: 7 orders)
+
+## 4. an undecodable binlog
+ERROR: Binlog has bad magic number;  It's not a binary log file that can be used by this version of MySQL
+2026-12-19 14:10:14 UTC [drill] FAIL replay range '4 file(s) from binlog.000002:4061 until '2030-01-01 00:00:00' UTC' still names shopdb_full on 2 line(s) after --rewrite-db, or could not be decoded: refusing
+PASS: refused
+
+ALL PASS

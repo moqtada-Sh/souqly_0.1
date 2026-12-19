@@ -41,3 +41,8 @@ ops/backups/
 # Frontend test output
 frontend/test-results/
 frontend/playwright-report/
+
+# T09 monitoring: generated credentials (souqly_monitor) and runtime data, never committed
+ops/monitoring/*.local.sql
+ops/monitoring/*.local.cnf
+ops/monitoring/data/

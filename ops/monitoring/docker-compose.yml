@@ -1,0 +1,79 @@
+# T09 monitoring stack. Runs on the laptop next to the API; nothing of it runs on the course server.
+#   Prometheus    127.0.0.1:9090  scrapes the API (/metrics), mysqld_exporter and node_exporter, evaluates alerts
+#   Alertmanager  127.0.0.1:9093  groups alerts and sends them to alert-log
+#   alert-log     (internal)      webhook receiver: one JSON line per notification in data/alert-log/alerts.jsonl
+#   mysqld_exporter 127.0.0.1:9104  reads MySQL through the SSH tunnel (127.0.0.1:13306) as souqly_monitor
+#   Grafana       127.0.0.1:3000  "Souqly Health" dashboard, provisioned from grafana/ (anonymous viewer)
+# node_exporter runs on the server (apt prometheus-node-exporter on 127.0.0.1:9100), reached through the same tunnel
+# with -L 19100:127.0.0.1:9100. See README.md.
+#
+#   cd ops/monitoring && docker compose up -d        (needs mysqld-exporter.local.cnf and .env, both git-ignored)
+#   docker compose down                              (keeps the volumes; down -v also deletes the stored series)
+name: souqly-monitoring
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    command: [--config.file=/etc/alertmanager/alertmanager.yml, --storage.path=/alertmanager]
+    ports: ["127.0.0.1:9093:9093"]
+    volumes:
+      - ./alertmanager:/etc/alertmanager:ro
+    restart: unless-stopped
+
+  alert-log:
+    image: python:3.13-alpine
+    command: [python, -u, /app/receiver.py]
+    volumes:
+      - ./alert-log:/app:ro
+      - ./data/alert-log:/data
+    restart: unless-stopped
+
+  mysqld-exporter:
+    image: prom/mysqld-exporter:v0.17.2
+    command:
+      - --config.my-cnf=/etc/mysqld-exporter/my.cnf
+      - --collect.global_status
+      - --collect.global_variables
+      - --collect.info_schema.innodb_metrics
+      - --collect.info_schema.processlist
+    ports: ["127.0.0.1:9104:9104"]
+    volumes:
+      - ./mysqld-exporter.local.cnf:/etc/mysqld-exporter/my.cnf:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in ops/monitoring/.env}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/souqly-health.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:

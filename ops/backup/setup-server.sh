@@ -14,7 +14,7 @@ set -euo pipefail
 }
 cd "$(dirname "$0")"
 CNF=/etc/mysql/souqly-backup.cnf
-BIN=(souqly-backup.sh souqly-binlog-copy.sh souqly-restore-drill.sh souqly-t07-evidence.sh)
+BIN=(souqly-backup.sh souqly-binlog-copy.sh souqly-restore-drill.sh souqly-pitr-find.sh souqly-backup-metrics.sh souqly-offsite-export.sh souqly-t07-evidence.sh)
 
 if [ "${1:-}" = "--uninstall" ]; then
   rm -f /etc/cron.d/souqly-backup "$CNF" /usr/local/lib/souqly-backup-lib.sh

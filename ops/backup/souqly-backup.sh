@@ -67,4 +67,9 @@ find "$DUMPS" -name "$DB-*.sql.gz*" -mtime +"$KEEP_DAYS" -delete
 
 /usr/local/bin/souqly-binlog-copy.sh || log "WARN binlog copy failed (see the next [binlog] line)"
 
+# T09: refresh the node_exporter textfile metrics (no-op until node_exporter is installed)
+if [ -x /usr/local/bin/souqly-backup-metrics.sh ]; then
+  /usr/local/bin/souqly-backup-metrics.sh || log "WARN backup metrics not written"
+fi
+
 log "OK $FILE $(du -h "$FILE" | cut -f1) in ${SECS}s binlog=$BINFILE:$BINPOS"

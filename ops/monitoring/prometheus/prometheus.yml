@@ -1,0 +1,37 @@
+# Prometheus config for the Souqly monitoring stack (T09). Targets are reached from the container through
+# host.docker.internal: the API runs on the laptop (:4000); MySQL (:13306) and node_exporter (:19100) come through
+# the SSH tunnel  ssh -N -L 13306:127.0.0.1:3306 -L 19100:127.0.0.1:9100 dbadmin@<server>
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    project: souqly
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  - job_name: souqly-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:4000"]
+        labels: { instance: souqly-api }
+
+  - job_name: mysqld
+    static_configs:
+      - targets: ["mysqld-exporter:9104"]
+        labels: { instance: db102-souqly }
+
+  - job_name: node
+    static_configs:
+      - targets: ["host.docker.internal:19100"]
+        labels: { instance: db102-souqly }
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

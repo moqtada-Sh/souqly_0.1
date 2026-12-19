@@ -1,0 +1,126 @@
+# Souqly alert rules (T09). Every alert names a runbook in docs/runbooks/. Thresholds come from the course targets
+# (store pages and checkout under 1 s) and from the backup policy (one dump per night, RPO 15 min).
+# Check:  docker compose exec prometheus promtool check rules /etc/prometheus/alerts.yml
+groups:
+  - name: souqly-api
+    rules:
+      - alert: SouqlyApiDown
+        expr: up{job="souqly-api"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: The API does not answer /metrics
+          runbook: docs/runbooks/api-down.md
+
+      - alert: SouqlyApiLatencyP95High
+        # p95 over all API routes (the scrape endpoints are not user traffic). No traffic gives no series: no alert.
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="souqly-api", route!~"/metrics|/health.*"}[5m]))
+          ) > 1
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "API p95 latency {{ $value | humanizeDuration }} over 5 min (target 1 s)"
+          runbook: docs/runbooks/api-latency.md
+
+      - alert: SouqlyApi5xxRatioHigh
+        expr: |
+          sum(rate(http_request_duration_seconds_count{job="souqly-api", status_code=~"5.."}[5m]))
+            / sum(rate(http_request_duration_seconds_count{job="souqly-api"}[5m])) > 0.01
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of API requests fail with 5xx (limit 1 %)"
+          runbook: docs/runbooks/api-5xx.md
+
+      - alert: SouqlyTxRetriesExhausted
+        # withTransaction gave up after TX_MAX_ATTEMPTS (deadlock / lock wait timeout): the caller got an error.
+        expr: sum by (label) (increase(db_tx_total{job="souqly-api", outcome="retries_exhausted"}[5m])) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.label }}: a transaction gave up after all retries"
+          runbook: docs/runbooks/deadlocks.md
+
+      - alert: SouqlyTenantViolationAttempt
+        expr: sum by (route, target) (increase(souqly_tenant_violation_attempts_total{job="souqly-api"}[5m])) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "Cross-tenant access attempt on {{ $labels.route }} ({{ $labels.target }})"
+          runbook: docs/runbooks/tenant-violation.md
+
+  - name: souqly-mysql
+    rules:
+      - alert: MySQLExporterDown
+        expr: up{job="mysqld"} == 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: mysqld_exporter is not running (monitoring blind spot, not a database outage)
+          runbook: docs/runbooks/mysql-down.md
+
+      - alert: MySQLDown
+        # The exporter runs but cannot connect: MySQL is down, or the SSH tunnel (:13306) is down.
+        expr: mysql_up{job="mysqld"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: MySQL on db102-souqly is unreachable (server or SSH tunnel down)
+          runbook: docs/runbooks/mysql-down.md
+
+      - alert: MySQLDeadlocks
+        # Server-wide InnoDB counter (information_schema.innodb_metrics lock_deadlocks): any client, not only the API.
+        expr: increase(mysql_info_schema_innodb_metrics_lock_lock_deadlocks_total{job="mysqld"}[1m]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanize }} InnoDB deadlock(s) in the last minute"
+          runbook: docs/runbooks/deadlocks.md
+
+      - alert: MySQLConnectionsHigh
+        expr: mysql_global_status_threads_connected{job="mysqld"} / mysql_global_variables_max_connections{job="mysqld"} > 0.8
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of max_connections in use"
+          runbook: docs/runbooks/mysql-down.md
+
+  - name: souqly-server
+    rules:
+      - alert: NodeExporterDown
+        # node_exporter on the server is reached through the tunnel (-L 19100:127.0.0.1:9100).
+        expr: up{job="node"} == 0
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: node_exporter on db102-souqly is unreachable (service stopped or tunnel without -L 19100)
+          runbook: docs/runbooks/disk-and-backup.md
+
+      - alert: ServerDiskFreeLow
+        expr: |
+          node_filesystem_avail_bytes{job="node", mountpoint="/", fstype!~"tmpfs|overlay"}
+            / node_filesystem_size_bytes{job="node", mountpoint="/", fstype!~"tmpfs|overlay"} < 0.20
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Free space on / is {{ $value | humanizePercentage }} (limit 20 %)"
+          runbook: docs/runbooks/disk-and-backup.md
+
+      - alert: BackupTooOld
+        # Written by souqly-backup-metrics.sh after every dump and every binlog copy (textfile collector).
+        expr: time() - souqly_backup_last_dump_timestamp_seconds{job="node"} > 26 * 3600
+        labels: { severity: critical }
+        annotations:
+          summary: "Last verified dump is {{ $value | humanizeDuration }} old (limit 26 h)"
+          runbook: docs/runbooks/disk-and-backup.md
+
+      - alert: BackupMetricsMissing
+        # node_exporter answers but the backup metrics file is missing or was not refreshed for 1 h
+        # (the binlog copy refreshes it every 15 min).
+        expr: |
+          (up{job="node"} == 1 unless on (instance) souqly_backup_last_dump_timestamp_seconds{job="node"})
+            or (time() - souqly_backup_metrics_timestamp_seconds{job="node"} > 3600)
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: Backup metrics are missing or stale (souqly-backup-metrics.sh not running)
+          runbook: docs/runbooks/disk-and-backup.md
