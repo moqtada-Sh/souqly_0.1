@@ -72,6 +72,9 @@ verified the same way. The 21.5 min RTO is a single-threaded `mysql` import on t
 
 ## Runbook
 
+`/backup` is `root:root 0700`: a glob such as `/backup/dumps/*.info` must be expanded by root, not by the admin's
+shell before `sudo` runs (it then matches nothing). Use `sudo sh -c 'cat "$(ls -1 /backup/dumps/*.info | sort | tail -1)"'`.
+
 ### Full restore drill (scratch schema, production untouched)
 
 ```bash

@@ -19,3 +19,22 @@ assertGapFree, S201-00000001 kept): `gtid_executed = 48b0c255-e6b7-11f1-94ec-920
 
 Rollback (not needed): the steps in reverse (ON → ON_PERMISSIVE → OFF_PERMISSIVE → OFF, enforce → OFF), then
 `RESET PERSIST` of both. Rehearsed first on a container: evidence/x2/pitr_rehearsal_gtid_online_2026-12-19.txt.
+
+## R1.7 · backup and binlog copy with GTID on (run by hand, 22:15 UTC)
+
+```
+2026-12-19 22:19:47 UTC [dump] OK /backup/dumps/shopdb_full-2026-12-19-2215.sql.gz 1.8G in 238s binlog=binlog.000336:198
+2026-12-19 22:19:52 UTC [binlog] OK copied=1 pruned=0 kept_from=binlog.000110 open=binlog.000338 total=3.2G
+```
+- `.info`: file=shopdb_full-2026-12-19-2215.sql.gz, seconds=238, bytes=1913556395, binlog_file=binlog.000336,
+  binlog_pos=198, ignored_tables=events_old (same size and time as before GTID: 239 s / 241 s).
+- The copied binlog.000335 (the test checkout) holds `GTID_NEXT='48b0c255-e6b7-11f1-94ec-92000a90608f:1'`, `:2`,
+  `:3` (GTID events, no longer ANONYMOUS); binlog.000337 is empty (only `GTID_NEXT='AUTOMATIC'`).
+- Lesson for the runbooks: `/backup` is root-only, so a glob in `$(ls /backup/dumps/*.info)` expanded by the admin's
+  shell before `sudo` matches nothing; the commands were re-run as `sudo sh -c '…'` (docs/backup-recovery.md).
+
+## R2 · restore drill v4 installed
+
+`sha256 0eb034f5bcffe133958c044f58bf5f0540347a32f45cbc7d37736348d0280192` = git; line 134
+`FILTER=(--rewrite-db="$DB->$TARGET" --database="$TARGET" --skip-gtids)` (without `--skip-gtids` a replay on a GTID
+server applies nothing, silently: evidence/x2/pitr_rehearsal_gtid_online_2026-12-19.txt).
