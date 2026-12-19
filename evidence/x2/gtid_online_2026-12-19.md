@@ -1,0 +1,21 @@
+# X2 · GTID switched on online in production (19 Dec 2026, db102-souqly, MySQL 8.4.13)
+
+Official order, each step `SET PERSIST` run by the server admin; after every step the error log (table
+`performance_schema.error_log` since the step's T0, and `grep -iE "gtid|enforce" /var/log/mysql/error.log`) was
+read and the next step started only when it was clean. No restart.
+
+| Step | T0 (UTC) | Result | Log since T0 |
+|---|---|---|---|
+| R0 checks | 19 Dec | gtid_mode OFF, enforce OFF, server_id 1, uuid 48b0c255-e6b7-11f1-94ec-92000a90608f, mysqld-auto.cnf empty, 0 anonymous | only older MY-014084 / MY-015116 from the PITR restore (14:52–14:54) |
+| R1.1 `enforce_gtid_consistency = WARN` | 21:39:55 | WARN; then 10 min of representative writes (21:41:41–21:51:58, 11 rounds: t05:race, t05:deadlock, checkout + restoreDemo, incremental ES sync, search via the API; ~500 checkouts on store 201, every run restored gap-free, 0 failures) | **empty** (no ER_GTID_UNSAFE_*) |
+| R1.2 `enforce_gtid_consistency = ON` | 22:00:49 | ON | empty |
+| R1.3 `gtid_mode = OFF_PERMISSIVE` | 22:01:51 | OFF_PERMISSIVE | `System MY-010035 Changed GTID_MODE from OFF to OFF_PERMISSIVE.` |
+| R1.4 `gtid_mode = ON_PERMISSIVE` | 22:02:59 | ON_PERMISSIVE | `System MY-010035 … OFF_PERMISSIVE to ON_PERMISSIVE.` |
+| R1.5 wait for anonymous transactions | 22:03:59 | Ongoing_anonymous_transaction_count = 0 at the first check | — |
+| R1.6 `gtid_mode = ON` | 22:04:46 | ON; mysqld-auto.cnf holds gtid_mode ON and enforce_gtid_consistency ON (survive a restart) | `System MY-010035 … ON_PERMISSIVE to ON.` |
+
+First transactions with GTIDs: a test checkout on demo store 201 at 22:05:41 (S201-00000002, then restoreDemo +
+assertGapFree, S201-00000001 kept): `gtid_executed = 48b0c255-e6b7-11f1-94ec-92000a90608f:1-8`, binlog.000335.
+
+Rollback (not needed): the steps in reverse (ON → ON_PERMISSIVE → OFF_PERMISSIVE → OFF, enforce → OFF), then
+`RESET PERSIST` of both. Rehearsed first on a container: evidence/x2/pitr_rehearsal_gtid_online_2026-12-19.txt.
