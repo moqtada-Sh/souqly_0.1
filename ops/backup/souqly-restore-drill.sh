@@ -128,7 +128,10 @@ binlogs_between() {
   done
 }
 # The replay of one range. FILTER is the same for the guard and for the apply, so what is checked is what runs.
-FILTER=(--rewrite-db="$DB->$TARGET" --database="$TARGET")
+# --skip-gtids (X2, GTID on): without it every replayed transaction carries its original GTID, which this server has
+# already executed, so MySQL would skip it SILENTLY and the copy would get nothing. Without the GTID the transaction
+# runs as new, and with sql_log_bin=0 it gets no GTID and is not logged. Harmless while gtid_mode is OFF.
+FILTER=(--rewrite-db="$DB->$TARGET" --database="$TARGET" --skip-gtids)
 replay() { # replay <opts...> -- <files...>
   local opts=() && while [ "$1" != "--" ]; do opts+=("$1") && shift; done && shift
   mysqlbinlog "${opts[@]}" "${FILTER[@]}" "$@" | "${SQLR[@]}"

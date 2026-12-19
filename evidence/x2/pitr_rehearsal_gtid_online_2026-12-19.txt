@@ -1,0 +1,83 @@
+# T07 PITR rehearsal, local container (mysql:8.4), GTID=online, 2026-12-19 18:35:12 UTC
+mysqld 8.4.11, mysqlbinlog 8.4.11, binlog_format=ROW
+setup-server.sh: setup OK. Next: sudo /usr/local/bin/souqly-backup.sh (first manual run)
+2026-12-19 18:36:49 UTC [binlog] OK copied=1 pruned=0 kept_from=binlog.000002 open=binlog.000003 total=12K
+2026-12-19 18:36:49 UTC [dump] OK /backup/dumps/shopdb_full-2026-12-19-1836.sql.gz 4.0K in 1s binlog=binlog.000002:4060
+
+## 0. textfile metrics written by the backup (node_exporter textfile collector)
+    souqly_backup_last_dump_timestamp_seconds 1797705409
+    souqly_backup_last_dump_bytes 1179
+    souqly_backup_last_dump_duration_seconds 1
+    souqly_backup_dumps 1
+    souqly_backup_last_binlog_copy_timestamp_seconds 1797705409
+    souqly_backup_metrics_timestamp_seconds 1797705409
+PASS: metrics file present
+
+
+## GTID on, online (the dump above was taken with gtid_mode OFF, as in production)
+    enforce_gtid_consistency     -> WARN            gtid_mode=OFF enforce=WARN anonymous_ongoing=0 gtid_warnings_in_log=0
+    enforce_gtid_consistency     -> ON              gtid_mode=OFF enforce=ON anonymous_ongoing=0 gtid_warnings_in_log=0
+    gtid_mode                    -> OFF_PERMISSIVE  gtid_mode=OFF_PERMISSIVE enforce=ON anonymous_ongoing=0 gtid_warnings_in_log=0
+    gtid_mode                    -> ON_PERMISSIVE   gtid_mode=ON_PERMISSIVE enforce=ON anonymous_ongoing=0 gtid_warnings_in_log=0
+    gtid_mode                    -> ON              gtid_mode=ON enforce=ON anonymous_ongoing=0 gtid_warnings_in_log=0
+    log: 2026-12-19 18:36:49.317009	System	MY-010035	Changed GTID_MODE from OFF to OFF_PERMISSIVE.
+    log: 2026-12-19 18:36:49.382372	System	MY-010035	Changed GTID_MODE from OFF_PERMISSIVE to ON_PERMISSIVE.
+    log: 2026-12-19 18:36:49.470037	System	MY-010035	Changed GTID_MODE from ON_PERMISSIVE to ON.
+    gtid_executed: ed550d54-fbda-11f1-9867-264a7ee2eec1:1-3
+mistake: UPDATE products SET price = 0 WHERE store_id = 201 at 18:36:49 UTC
+2026-12-19 18:36:49 UTC [binlog] OK copied=4 pruned=0 kept_from=binlog.000002 open=binlog.000007 total=28K
+
+## 1. find the bad transaction
+binlog.000006  STOP=1535  RESUME=1910  2026-12-19 18:36:49 UTC  UPDATE `shopdb_full`.`products`=3
+
+## 2. drill: --target shopdb_pitr --stop binlog.000006:1535 --resume binlog.000006:1910 --keep
+guard:   5 file(s) from binlog.000002:4060 to STOP binlog.000006:1535: 0 lines name shopdb_full after rewrite (11 row events, all on shopdb_pitr)
+guard:   1 file(s) from RESUME binlog.000006:1910 to the end of the copied binlogs: 0 lines name shopdb_full after rewrite (3 row events, all on shopdb_pitr)
+dump:    shopdb_full-2026-12-19-1836.sql.gz  (4.0K), binlog position binlog.000002:4060
+target:  shopdb_pitr   started 2026-12-19 18:36:49 UTC
+restore: 1 s
+replay:  5 file(s) from binlog.000002:4060 to STOP binlog.000006:1535
+skip:    binlog.000006:1535 .. binlog.000006:1910 (the bad transaction)
+replay:  1 file(s) from RESUME binlog.000006:1910 to the end of the copied binlogs
+replay:  0 s
+RTO (restore + replay): 1 s
+binlog:  grew by 0 bytes during restore + replay (the app's own traffic only; sql_log_bin=0)
+
+table | copy_rows | prod_rows_upto_copy_max_key | match
+orders | 7 | 7 | OK
+products | 4 | 4 | OK
+stores | 2 | 2 | OK
+tenants | 2 | 2 | OK
+
+Table	Checksum
+shopdb_full.tenants	3764306970
+shopdb_pitr.tenants	3764306970
+shopdb_full.stores	2854646771
+shopdb_pitr.stores	2854646771
+verify:  0 failure(s)
+2026-12-19 18:36:50 UTC [drill] OK drill dump=shopdb_full-2026-12-19-1836.sql.gz target=shopdb_pitr restore=1s replay=0s binlog_growth=0 until='' stop='binlog.000006:1535' resume='binlog.000006:1910' keep=1
+PASS: shopdb_pitr prices 10/20/30 and 7 orders; shopdb_full untouched (prices still 0); binlog grew 0 bytes
+
+## 3. a statement naming shopdb_full explicitly (ALTER TABLE shopdb_full.orders ...)
+what --rewrite-db + --database alone would send to mysql:
+    use `shopdb_pitr`/*!*/;
+    ALTER TABLE shopdb_full.orders COMMENT='qualified ddl'
+2026-12-19 18:36:50 UTC [drill] FAIL replay range '6 file(s) from binlog.000002:4060 until '2030-01-01 00:00:00' UTC' still names shopdb_full on 1 line(s) after --rewrite-db, or could not be decoded: refusing
+PASS: refused before the restore started (shopdb_pitr unchanged: 7 orders)
+
+## 4. an undecodable binlog
+ERROR: Binlog has bad magic number;  It's not a binary log file that can be used by this version of MySQL
+2026-12-19 18:36:50 UTC [drill] FAIL replay range '7 file(s) from binlog.000002:4060 until '2030-01-01 00:00:00' UTC' still names shopdb_full on 2 line(s) after --rewrite-db, or could not be decoded: refusing
+PASS: refused
+
+## 5. GTID: a replay WITHOUT --skip-gtids is skipped silently (what drill v4 fixes)
+    orders 05-07 re-applied: without --skip-gtids 0 of 3 (exit 0, no error), with --skip-gtids 3 of 3
+PASS: drill v4 replays with --skip-gtids; without it the same replay silently applies nothing
+
+## 6. backup and binlog copy with gtid_mode ON
+2026-12-19 18:36:50 UTC [dump] OK /backup/dumps/shopdb_full-2026-12-19-1836.sql.gz 4.0K in 0s binlog=binlog.000008:569
+    SET @@GLOBAL.GTID_PURGED lines in the dump (expected 0, --set-gtid-purged=OFF): 0
+2026-12-19 18:36:50 UTC [binlog] OK copied=1 pruned=0 kept_from=binlog.000008 open=binlog.000010 total=12K
+PASS: backup + binlog copy OK with GTID on
+
+ALL PASS

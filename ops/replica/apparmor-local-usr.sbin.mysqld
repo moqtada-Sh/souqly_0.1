@@ -1,0 +1,9 @@
+# Lines appended to /etc/apparmor.d/local/usr.sbin.mysqld (X2 replica): the Ubuntu mysqld profile only allows
+# /var/lib/mysql and /run/mysqld; the second instance needs its own datadir, run dir, log and config.
+  /etc/mysql/replica.cnf r,
+  /etc/mysql/replica-tuning.cnf r,
+  /var/lib/mysql-replica/ r,
+  /var/lib/mysql-replica/** rwk,
+  /run/mysqld-replica/ rw,
+  /run/mysqld-replica/** rwk,
+  /var/log/mysql/replica-error.log rw,

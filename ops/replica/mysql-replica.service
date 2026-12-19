@@ -1,0 +1,26 @@
+# /etc/systemd/system/mysql-replica.service - the X2 replica (second mysqld on the same host, port 3307).
+[Unit]
+Description=MySQL replica (X2, learning and lag measurement only)
+After=network.target mysql.service
+
+[Service]
+# notify (as Ubuntu's mysql.service): mysqld then knows it is supervised, so CLONE INSTANCE can restart it (exit 16);
+# with Type=simple the clone ends with ERROR 3707 and the server has to be started by hand (rehearsal, 19 Dec)
+Type=notify
+NotifyAccess=all
+User=mysql
+Group=mysql
+RuntimeDirectory=mysqld-replica
+RuntimeDirectoryMode=0755
+ExecStart=/usr/sbin/mysqld --defaults-file=/etc/mysql/replica.cnf
+# CLONE INSTANCE restarts the server by exiting with status 16: systemd must start it again
+Restart=on-failure
+RestartForceExitStatus=16
+TimeoutSec=600
+LimitNOFILE=10000
+# protect production: hard memory cap, and the first process the OOM killer picks
+MemoryMax=1200M
+OOMScoreAdjust=900
+
+[Install]
+WantedBy=multi-user.target

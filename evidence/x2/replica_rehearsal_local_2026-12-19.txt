@@ -1,0 +1,42 @@
+# X2 replica rehearsal, local mysql:8.4 containers, 2026-12-19 18:55:16 UTC
+source  8.4.11	OFF	1
+replica 8.4.11	ON	2	512.0000	20	1	0
+
+## 1. GTID on the source, online (official order)
+    SET PERSIST enforce_gtid_consistency = WARN -> gtid_mode=OFF, GTID warnings in error_log: 0
+    SET PERSIST enforce_gtid_consistency = ON -> gtid_mode=OFF, GTID warnings in error_log: 0
+    SET PERSIST gtid_mode = OFF_PERMISSIVE -> gtid_mode=OFF_PERMISSIVE, GTID warnings in error_log: 0
+    SET PERSIST gtid_mode = ON_PERMISSIVE -> gtid_mode=ON_PERMISSIVE, GTID warnings in error_log: 0
+    Ongoing_anonymous_transaction_count = 0
+    SET PERSIST gtid_mode = ON -> gtid_mode=ON, GTID warnings in error_log: 0
+
+## 2. users + clone plugin on the source (x2-users.local.sql)
+    GRANT REPLICATION SLAVE ON *.* TO `souqly_repl`@`%`
+    GRANT USAGE ON *.* TO `souqly_clone`@`%`
+    GRANT BACKUP_ADMIN ON *.* TO `souqly_clone`@`%`
+
+## 3. CLONE INSTANCE into the replica (x2-clone.local.sql)
+    ERROR 3707 (HY000) at line 10: Restart server failed (mysqld is not managed by supervisor process).
+    replica stopped after the clone: docker start
+    clone: Completed	0	5 (wall 7 s incl. restart)
+    replica gtid_executed after clone: bb3c3e7f-fbdd-11f1-9961-1e92446730a9:1-6
+
+## 4. replication with auto position over SSL (x2-source.local.sql)
+    IO=Yes SQL=Yes Source_SSL_Allowed=Yes Auto_Position=1
+    source side: souqly_repl session Ssl_cipher = TLS_AES_128_GCM_SHA256
+    write on the replica refused: ERROR 1290 (HY000) at line 1: The MySQL server is running with the --super-read-only option so it cannot execute this st
+
+## 5. write load on the source (checkout-like: order + stock, 4 writers x 500 transactions), lag sampled
+    15 samples: max lag of the last applied transaction 56.007 ms, max age of the transaction being applied 6.806 ms
+    orders: source 2006, replica 2006; stock: source 98000, replica 98000
+    CHECKSUM source: 3483875118 2537917907  replica: 3483875118 2537917907 
+    gtid_executed source: bb3c3e7f-fbdd-11f1-9961-1e92446730a9:1-2006  replica: bb3c3e7f-fbdd-11f1-9961-1e92446730a9:1-2006
+
+## 6. lag alert scenario: STOP REPLICA SQL_THREAD, writes go on, START REPLICA SQL_THREAD
+    SQL thread stopped 10 s: Seconds_Behind_Source=NULL (NULL while the applier is stopped; the alert uses the applier timestamps), received set present: 1
+    after START: Seconds_Behind_Source=0, orders equal: yes
+
+## 7. replica memory under the 1200M cap
+souqly-x2-rep 351.9MiB / 1.172GiB
+
+ALL PASS

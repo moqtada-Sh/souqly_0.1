@@ -1,0 +1,19 @@
+# /etc/mysql/replica.cnf - the X2 replica instance on db102-souqly (second mysqld, same 8.4.13 binaries).
+# Started by mysql-replica.service with --defaults-file=/etc/mysql/replica.cnf (it does NOT read /etc/mysql/my.cnf).
+!include /etc/mysql/replica-tuning.cnf
+
+[mysqld]
+user                = mysql
+port                = 3307
+bind_address        = 127.0.0.1
+socket              = /run/mysqld-replica/mysqld.sock
+pid_file            = /run/mysqld-replica/mysqld.pid
+datadir             = /var/lib/mysql-replica
+log_error           = /var/log/mysql/replica-error.log
+tmpdir              = /tmp
+# only for the first start before CLONE (root has no password then); removed at step R7
+skip_networking     = ON
+
+[client]
+socket              = /run/mysqld-replica/mysqld.sock
+port                = 3307

@@ -1,0 +1,39 @@
+# X2 replica: role and memory settings (the same file is used by the local rehearsal, ops/replica/test/).
+# On the server it is included by /etc/mysql/replica.cnf (paths, port). The replica shares a 7.6 GB host that has
+# no swap and ~2.1 GB free with the production mysqld (buffer pool 4 GB): everything here is sized small, and the
+# systemd unit caps the process (MemoryMax=1200M) and makes it the OOM killer's first choice (OOMScoreAdjust=900),
+# so under memory pressure the replica dies, never production.
+[mysqld]
+server_id                     = 2
+gtid_mode                     = ON
+enforce_gtid_consistency      = ON
+# a replica, never written by anyone but the replication applier
+read_only                     = ON
+super_read_only               = ON
+# not a source itself: no binary log (saves disk and I/O); gtid_executed is kept in mysql.gtid_executed
+skip_log_bin
+relay_log_recovery            = ON
+replica_parallel_workers      = 2
+replica_preserve_commit_order = ON
+
+# memory: buffer pool 512M (production: 4G), small per-connection buffers, few connections
+innodb_buffer_pool_size       = 512M
+innodb_log_buffer_size        = 8M
+max_connections               = 20
+table_open_cache              = 400
+table_definition_cache        = 400
+thread_cache_size             = 4
+tmp_table_size                = 16M
+max_heap_table_size           = 16M
+sort_buffer_size              = 256K
+join_buffer_size              = 256K
+read_buffer_size              = 128K
+read_rnd_buffer_size          = 256K
+key_buffer_size               = 8M
+# performance_schema stays on (replication_applier_status_* is how lag is measured) but lighter: fewer instruments
+# sized from the small limits above, no statement history
+performance_schema                                   = ON
+performance-schema-consumer-events-statements-history = OFF
+performance_schema_max_digest_length                 = 512
+performance_schema_max_sql_text_length               = 512
+mysqlx                        = OFF

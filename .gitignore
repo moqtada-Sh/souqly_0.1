@@ -46,3 +46,6 @@ frontend/playwright-report/
 ops/monitoring/*.local.sql
 ops/monitoring/*.local.cnf
 ops/monitoring/data/
+
+# X2 replica: generated SQL with passwords
+ops/replica/*.local.sql

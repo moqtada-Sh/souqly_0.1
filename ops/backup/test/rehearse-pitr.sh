@@ -8,7 +8,12 @@
 #   3. a statement that names shopdb_full.<table> explicitly makes the drill refuse before it writes anything
 #      (--rewrite-db alone would run it against production)
 #   4. an undecodable binlog makes the drill refuse
+#   5. (GTID=online) the X2 path: dump taken with gtid_mode OFF, then GTID switched on ONLINE with the official steps
+#      (enforce WARN -> ON, OFF_PERMISSIVE -> ON_PERMISSIVE -> wait for 0 anonymous transactions -> ON), the mistake
+#      made under GTID: drill + pitr-find work on the mixed binlogs; a replay WITHOUT --skip-gtids is skipped silently
+#      (proved); backup + binlog copy still OK with GTID on.
 # Usage (Git Bash or Linux, Docker running):  bash ops/backup/test/rehearse-pitr.sh > evidence/t07/pitr_rehearsal_local.txt
+#                                             GTID=online bash ops/backup/test/rehearse-pitr.sh > evidence/x2/...
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 HERE=$(cd "$(dirname "$0")/.." && { pwd -W 2>/dev/null || pwd; })
@@ -18,14 +23,15 @@ RPM=https://repo.mysql.com/yum/mysql-8.4-community/el/9/x86_64/mysql-community-c
 docker rm -fv "$C" >/dev/null 2>&1 || true
 trap 'docker rm -fv "$C" >/dev/null 2>&1 || true' EXIT
 
-echo "# T07 PITR rehearsal, local container ($IMG), $(date -u '+%F %T') UTC"
+GTID=${GTID:-off}
+echo "# T07 PITR rehearsal, local container ($IMG), GTID=$GTID, $(date -u '+%F %T') UTC"
 docker run -d --name "$C" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes -v "$HERE:/src:ro" "$IMG" --server-id=1 --binlog-format=ROW >/dev/null
 # wait for the real server (the entrypoint first runs a temporary one without networking)
 for _ in $(seq 90); do docker logs "$C" 2>&1 | grep -q "ready for connections.*port: 3306" && break; sleep 2; done
 # The server-minimal image has no mysqlbinlog/flock: take mysqlbinlog from the official client rpm of the same series.
 docker exec "$C" bash -c "microdnf install -y util-linux cpio >/dev/null 2>&1 && cd /tmp && curl -sfSLO $RPM &&
   rpm2cpio ${RPM##*/} | cpio -idm ./usr/bin/mysqlbinlog 2>/dev/null && cp usr/bin/mysqlbinlog /usr/bin/ && mkdir -p /run/lock"
-docker exec -i "$C" bash -s <<'INNER'
+docker exec -i -e GTID="$GTID" "$C" bash -s <<'INNER'
 set -euo pipefail
 fail() { echo "ASSERT FAILED: $*"; exit 1; }
 q() { mysql -NBe "$1"; }
@@ -51,7 +57,28 @@ grep -v '^#' /var/lib/prometheus/node-exporter/souqly_backup.prom | sed 's/^/   
 grep -q '^souqly_backup_last_dump_bytes [1-9]' /var/lib/prometheus/node-exporter/souqly_backup.prom || fail "metrics"
 echo "PASS: metrics file present"; echo
 order() { q "INSERT INTO shopdb_full.orders (store_id, number, total) VALUES (201,'$1',$2)"; }
-order S201-00000002 10; order S201-00000003 20; order S201-00000004 30
+order S201-00000002 10
+if [ "$GTID" = online ]; then
+  echo; echo "## GTID on, online (the dump above was taken with gtid_mode OFF, as in production)"
+  step() { # step <variable> <value>
+    q "SET PERSIST $1 = $2"
+    order "S201-G-$2" 1 >/dev/null 2>&1 || true   # normal traffic between the steps
+    printf '    %-28s -> %-15s gtid_mode=%s enforce=%s anonymous_ongoing=%s gtid_warnings_in_log=%s\n' "$1" "$2" \
+      "$(q 'SELECT @@gtid_mode')" "$(q 'SELECT @@enforce_gtid_consistency')" \
+      "$(q "SHOW STATUS LIKE 'Ongoing_anonymous_transaction_count'" | cut -f2)" "$(q "SELECT COUNT(*) FROM performance_schema.error_log WHERE PRIO IN ('Warning','Error') AND (DATA LIKE '%GTID%' OR DATA LIKE '%gtid%')")"
+  }
+  step enforce_gtid_consistency WARN
+  step enforce_gtid_consistency ON
+  step gtid_mode OFF_PERMISSIVE
+  step gtid_mode ON_PERMISSIVE
+  for _ in $(seq 30); do [ "$(q "SHOW STATUS LIKE 'Ongoing_anonymous_transaction_count'" | cut -f2)" = 0 ] && break; sleep 1; done
+  step gtid_mode ON
+  q "SELECT LOGGED, PRIO, ERROR_CODE, LEFT(DATA, 140) FROM performance_schema.error_log WHERE DATA LIKE '%GTID%' OR DATA LIKE '%gtid%' ORDER BY LOGGED" | sed 's/^/    log: /'
+  q "DELETE FROM shopdb_full.orders WHERE number LIKE 'S201-G-%'"
+  [ "$(q 'SELECT @@gtid_mode')" = ON ] || fail "gtid_mode not ON"
+  echo "    gtid_executed: $(q 'SELECT @@gtid_executed')"
+fi
+order S201-00000003 20; order S201-00000004 30
 q "UPDATE shopdb_full.products SET price = 0 WHERE store_id = 201"
 echo "mistake: UPDATE products SET price = 0 WHERE store_id = 201 at $(date -u '+%T') UTC"
 order S201-00000005 10; order S201-00000006 20; order S201-00000007 30
@@ -97,5 +124,24 @@ cat /tmp/neg2.txt
 grep -q 'refusing' /tmp/neg2.txt || fail "no refusal"
 rm -f /backup/binlog/binlog.000099
 echo "PASS: refused"
+if [ "$GTID" = online ]; then
+  echo; echo "## 5. GTID: a replay WITHOUT --skip-gtids is skipped silently (what drill v4 fixes)"
+  q "DELETE FROM shopdb_pitr.orders WHERE number IN ('S201-00000005','S201-00000006','S201-00000007')"
+  mysqlbinlog --rewrite-db='shopdb_full->shopdb_pitr' --database=shopdb_pitr --start-position="$RESUME" "/backup/binlog/$LAST" 2>/dev/null |
+    mysql --init-command="SET SESSION sql_log_bin=0"
+  n1=$(q "SELECT COUNT(*) FROM shopdb_pitr.orders WHERE number IN ('S201-00000005','S201-00000006','S201-00000007')")
+  mysqlbinlog --rewrite-db='shopdb_full->shopdb_pitr' --database=shopdb_pitr --skip-gtids --start-position="$RESUME" "/backup/binlog/$LAST" 2>/dev/null |
+    mysql --init-command="SET SESSION sql_log_bin=0"
+  n2=$(q "SELECT COUNT(*) FROM shopdb_pitr.orders WHERE number IN ('S201-00000005','S201-00000006','S201-00000007')")
+  echo "    orders 05-07 re-applied: without --skip-gtids $n1 of 3 (exit 0, no error), with --skip-gtids $n2 of 3"
+  [ "$n1" = 0 ] && [ "$n2" = 3 ] || fail "skip-gtids proof"
+  echo "PASS: drill v4 replays with --skip-gtids; without it the same replay silently applies nothing"
+  echo; echo "## 6. backup and binlog copy with gtid_mode ON"
+  /usr/local/bin/souqly-backup.sh | tail -n 1
+  grep -q '^binlog_file=' "$(ls -1 /backup/dumps/*.info | sort | tail -n 1)" || fail "dump .info"
+  { zcat "$(ls -1 /backup/dumps/*.sql.gz | sort | tail -n 1)" | grep -c 'GTID_PURGED' || true; } | sed 's/^/    SET @@GLOBAL.GTID_PURGED lines in the dump (expected 0, --set-gtid-purged=OFF): /'
+  /usr/local/bin/souqly-binlog-copy.sh | tail -n 1
+  echo "PASS: backup + binlog copy OK with GTID on"
+fi
 echo; echo "ALL PASS"
 INNER
