@@ -55,8 +55,8 @@ pressure the kernel kills the replica, never production. The local rehearsal mea
 Watching memory during the clone (a second SSH session):
 
 ```bash
-watch -n 2 'free -h; echo; systemctl status mysql-replica --no-pager | sed -n "1,5p"; echo;
-  sudo mysql -S /run/mysqld-replica/mysqld.sock -e "SELECT STAGE, STATE, ROUND(ESTIMATE/1048576) AS est_mb, ROUND(DATA/1048576) AS done_mb FROM performance_schema.clone_progress" 2>/dev/null'
+sudo watch -n 2 'free -h; echo; systemctl status mysql-replica --no-pager | sed -n "1,5p"; echo; df -h / | tail -1;
+  mysql -S /run/mysqld-replica/mysqld.sock -e "SELECT STAGE, STATE, ROUND(ESTIMATE/1048576) AS est_mb, ROUND(DATA/1048576) AS done_mb FROM performance_schema.clone_progress" 2>/dev/null'
 ```
 
 If `available` drops under ~300 MB: `sudo systemctl stop mysql-replica` (production is not touched; the clone can be
@@ -110,7 +110,7 @@ sudo journalctl -k --since '-15 min' --no-pager | grep -i 'apparmor="DENIED"' ||
 sudo grep -iE '\[(Warning|ERROR)\]' /var/log/mysql/replica-error.log
 rm -f /tmp/replica.cnf /tmp/replica-tuning.cnf /tmp/mysql-replica.service /tmp/apparmor-local-usr.sbin.mysqld
 ```
-Expected: active (running); MemoryMax=1258291200, OOMScoreAdjust=900, Type=notify; port 3307, server_id 2,
+Expected: active (running); MemoryMax=1258291200, OOMScoreAdjust=900, Type=notify; `@@port` 0 (skip_networking), server_id 2,
 gtid_mode ON, super_read_only 1, bp_mb 512, max_connections 20, skip_networking 1, log_bin 0,
 datadir /var/lib/mysql-replica/. Production untouched. `sudo tail /var/log/mysql/replica-error.log` if it fails.
 Rollback:
@@ -126,8 +126,8 @@ sudo rm -rf /var/lib/mysql-replica /var/log/mysql/replica-error.log
 # laptop
 scp -P 443 ops/replica/x2-clone.local.sql dbadmin@<server>:/tmp/x2-clone.sql
 # server, SSH session 2: memory and progress
-watch -n 2 'free -h; echo; systemctl status mysql-replica --no-pager | sed -n "1,5p"; echo;
-  sudo mysql -S /run/mysqld-replica/mysqld.sock -e "SELECT STAGE, STATE, ROUND(ESTIMATE/1048576) AS est_mb, ROUND(DATA/1048576) AS done_mb FROM performance_schema.clone_progress" 2>/dev/null'
+sudo watch -n 2 'free -h; echo; systemctl status mysql-replica --no-pager | sed -n "1,5p"; echo; df -h / | tail -1;
+  mysql -S /run/mysqld-replica/mysqld.sock -e "SELECT STAGE, STATE, ROUND(ESTIMATE/1048576) AS est_mb, ROUND(DATA/1048576) AS done_mb FROM performance_schema.clone_progress" 2>/dev/null'
 # server, SSH session 1, inside tmux
 tmux new -s clone
 sudo mysql -S /run/mysqld-replica/mysqld.sock < /tmp/x2-clone.sql; shred -u /tmp/x2-clone.sql
