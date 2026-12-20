@@ -27,7 +27,7 @@ main()
         'The tunnel works; the server rejected the credentials: check DB_USER / DB_PASSWORD in backend/.env',
       );
     } else {
-      console.error('Is the SSH tunnel open?  ssh -N -L 13306:127.0.0.1:3306 dbadmin@<server>');
+      console.error('Is the SSH tunnel open?  ssh -p 443 -N -L 13306:127.0.0.1:3306 dbadmin@<server>');
     }
     process.exitCode = 1;
   })

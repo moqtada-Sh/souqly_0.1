@@ -11,7 +11,7 @@ API contract: [docs/api.md](../docs/api.md) · transactions (T04): [docs/transac
 2. `copy .env.example .env` and fill in `DB_PASSWORD` (souqly_app) and `JWT_SECRET` (≥ 32 chars:
    `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`), and `DEMO_PASSWORD`
    (password of the seeded demo accounts; tests and `proof:isolation` log in with it).
-3. Open the SSH tunnel (keep the window open): `ssh -N -L 13306:127.0.0.1:3306 dbadmin@<server>`.
+3. Open the SSH tunnel (keep the window open): `ssh -p 443 -N -L 13306:127.0.0.1:3306 dbadmin@<server>`.
 4. Start Docker Desktop, then from the repo root: `docker compose -f ops/docker-compose.yml up -d` (Redis).
 
 ## Commands

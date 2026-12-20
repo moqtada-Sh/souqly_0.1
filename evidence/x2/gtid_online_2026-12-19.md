@@ -48,9 +48,33 @@ From Prometheus (node_exporter textfile collector on the server, read through th
 | `souqly_backup_last_dump_timestamp_seconds` | 1797726838 = 2026-12-20 00:33:58 UTC |
 | `souqly_backup_last_dump_duration_seconds` | 237 (R1.7 manual dump, GTID already ON: 238; before GTID: ~240) |
 | `souqly_backup_last_dump_bytes` | 1,913,556,409 (1.8 GiB, same as R1.7) |
-| `souqly_backup_last_binlog_copy_timestamp_seconds` | 2026-12-20 07:00:01 UTC (hourly copy runs) |
+| `souqly_backup_last_binlog_copy_timestamp_seconds` | 2026-12-20 07:00:01 UTC (the copy runs every 15 min) |
 | `souqly_backup_dumps` | 5 |
 | alerts | only Watchdog (heartbeat) and SouqlyApiDown (the laptop API was not running; unrelated) |
 
 The dump keeps `--set-gtid-purged=OFF`, so it has no `SET @@GLOBAL.GTID_PURGED` and still restores into a scratch
 schema on this server (the drill v4 path).
+
+Server side (`/var/log/souqly-backup.log` and the newest `.info`, read by Moqtada at ~07:20 UTC):
+- binlog copy OK every 15 minutes all night; last 07:15:06 UTC, `open=binlog.000376`, total 3.2G. Each copy runs
+  `FLUSH BINARY LOGS`, so the server makes 4 small binlogs an hour (348 → 376 overnight); that is the file count, not
+  extra data.
+- `.info`: `file=shopdb_full-2026-12-20-0030.sql.gz`, `seconds=237`, `bytes=1913556409`, `binlog_file=binlog.000348`,
+  `binlog_pos=198`, `ignored_tables=events_old`.
+- `zcat … | head -n 60 | grep -c GTID_PURGED` = 0.
+
+Verdict: the nightly backup and the binlog copy work unchanged with GTID ON.
+
+## R3 · replication users and the clone plugin on the source (20 Dec 2026, morning)
+
+`sudo mysql --table < /tmp/x2-users.sql && shred -u /tmp/x2-users.sql` (file from `ops/replica/make-sql.py`,
+passwords never displayed):
+
+| Check | Result |
+|---|---|
+| `SHOW GRANTS` souqly_repl | `REPLICATION SLAVE ON *.*` |
+| `SHOW GRANTS` souqly_clone | `USAGE` + `BACKUP_ADMIN ON *.*` |
+| `information_schema.plugins` | `clone ACTIVE` |
+| `mysql.user` | both `@localhost`, `ssl_type ANY` (REQUIRE SSL), `max_user_connections 2` |
+| `performance_schema.error_log`, last 5 min | empty |
+| `/tmp/x2-users.sql` | gone (shred) |
