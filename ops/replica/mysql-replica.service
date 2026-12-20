@@ -4,8 +4,9 @@ Description=MySQL replica (X2, learning and lag measurement only)
 After=network.target mysql.service
 
 [Service]
-# notify (as Ubuntu's mysql.service): mysqld then knows it is supervised, so CLONE INSTANCE can restart it (exit 16);
-# with Type=simple the clone ends with ERROR 3707 and the server has to be started by hand (rehearsal, 19 Dec)
+# notify (as Ubuntu's mysql.service). On the server CLONE INSTANCE still ended with ERROR 3707 (20 Dec): mysqld
+# decides it is supervised from MYSQLD_PARENT_PID, not from the unit type, so after a clone run
+# `systemctl start mysql-replica` (docs/replication.md, R5).
 Type=notify
 NotifyAccess=all
 User=mysql

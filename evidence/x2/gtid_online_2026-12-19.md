@@ -96,7 +96,4 @@ Pre-checks: AppArmor local file 0 bytes (copied to `/root/apparmor-local-usr.sbi
 | replica-error.log | MY-010453 and MY-010068 (auto-generated CA is self-signed) warnings only, no ERROR |
 | production | `mysql` active, 3306 on 127.0.0.1 only |
 
-Incident during R5 preparation: a masking script displayed the `souqly_clone` password (an apostrophe in a comment
-shifted the quote pairing). The user is `@localhost`, REQUIRE SSL, BACKUP_ADMIN only; its password was replaced
-before the clone (`ops/replica/x2-rotate-clone.local.sql`, ALTER USER), and masking now hides every 32-character
-token without parsing quotes, then asserts none is left.
+R5 onwards: `evidence/x2/replica_server_2026-12-20.md`.

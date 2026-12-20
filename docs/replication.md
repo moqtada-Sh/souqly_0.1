@@ -26,7 +26,8 @@ pressure the kernel kills the replica, never production. The local rehearsal mea
   **nothing, silently** (the GTIDs are already executed); `souqly-pitr-find.sh`, backup and binlog copy work with GTID.
 - `ops/replica/test/rehearse-replica.sh`: GTID online on a source, users from `make-sql.py`, CLONE, replication over
   SSL, super_read_only, a 2,000-transaction write load (max lag 56 ms, CHECKSUM equal), applier stop/start.
-  It found three things before the server did: CLONE cannot restart a server that is not `Type=notify` (ERROR 3707),
+  It found three things before the server did: CLONE cannot restart a server that is not `Type=notify` (ERROR 3707;
+  on the server it still ended with 3707, see R5),
   `super_read_only` blocks the plugin install and the clone on the empty replica, and a replication password longer
   than 32 characters is refused (ERROR 3056).
 
@@ -121,7 +122,7 @@ sudo cp -p /root/apparmor-local-usr.sbin.mysqld.before-x2 /etc/apparmor.d/local/
 sudo rm -rf /var/lib/mysql-replica /var/log/mysql/replica-error.log
 ```
 
-### R5 · CLONE (heavy disk I/O for ~10–20 min; not 00:15–01:00 UTC)
+### R5 · CLONE (heavy disk I/O; took 53 s for 20.4 GB on 20 Dec; not 00:15–01:00 UTC)
 ```bash
 # laptop
 scp -P 443 ops/replica/x2-clone.local.sql dbadmin@<server>:/tmp/x2-clone.sql
@@ -132,8 +133,11 @@ sudo watch -n 2 'free -h; echo; systemctl status mysql-replica --no-pager | sed 
 tmux new -s clone
 sudo mysql -S /run/mysqld-replica/mysqld.sock < /tmp/x2-clone.sql; shred -u /tmp/x2-clone.sql
 ```
-The session ends with a lost connection when the replica restarts itself (exit 16, systemd starts it again). If it
-reports ERROR 3707 instead, start it by hand: `sudo systemctl start mysql-replica`. If `available` in `free -h`
+On the server (20 Dec) the session ended with **ERROR 3707** "Restart server failed (mysqld is not managed by
+supervisor process)" and MY-013462 in replica-error.log: the clone itself is complete; the replica has shut down and
+must be started by hand: `sudo systemctl start mysql-replica` (then the checks below; all stages `Completed`).
+mysqld trusts the `MYSQLD_PARENT_PID` environment variable, not `Type=notify`, to know it is supervised. If the
+session instead ends with a lost connection, the replica restarted by itself (exit 16). If `available` in `free -h`
 drops under ~300 MB: `sudo systemctl stop mysql-replica` (production is not touched; the clone can run again).
 ```bash
 sudo mysql -S /run/mysqld-replica/mysqld.sock -e "SELECT STATE, ERROR_NO, BEGIN_TIME, END_TIME, BINLOG_FILE, BINLOG_POSITION FROM performance_schema.clone_status\G
