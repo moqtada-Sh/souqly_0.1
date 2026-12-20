@@ -91,17 +91,23 @@ Rollback: `sudo mysql -e "DROP USER 'souqly_repl'@'localhost', 'souqly_clone'@'l
 # laptop
 scp -P 443 ops/replica/replica.cnf ops/replica/replica-tuning.cnf ops/replica/mysql-replica.service \
     ops/replica/apparmor-local-usr.sbin.mysqld dbadmin@<server>:/tmp/
-# server
+# server: pre-checks (expected: 0 bytes, no such directory, nothing on 3307, available > 1.5Gi)
+sudo wc -c /etc/apparmor.d/local/usr.sbin.mysqld; sudo ls -d /var/lib/mysql-replica; sudo ss -ltnp | grep ':3307 '; free -h
+sudo cp -p /etc/apparmor.d/local/usr.sbin.mysqld /root/apparmor-local-usr.sbin.mysqld.before-x2
 sudo install -m 644 -o root -g root /tmp/replica.cnf /tmp/replica-tuning.cnf /etc/mysql/
 sudo install -m 644 -o root -g root /tmp/mysql-replica.service /etc/systemd/system/
 sudo sh -c 'cat /tmp/apparmor-local-usr.sbin.mysqld >> /etc/apparmor.d/local/usr.sbin.mysqld' && sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.mysqld
 sudo install -d -o mysql -g mysql -m 750 /var/lib/mysql-replica
-sudo -u mysql /usr/sbin/mysqld --defaults-file=/etc/mysql/replica.cnf --initialize-insecure
+# read_only off for the initialize only (it writes the system tables; the cnf says super_read_only=ON)
+sudo -u mysql /usr/sbin/mysqld --defaults-file=/etc/mysql/replica.cnf --initialize-insecure --read-only=OFF --super-read-only=OFF
+sudo tail -5 /var/log/mysql/replica-error.log
 sudo systemctl daemon-reload && sudo systemctl start mysql-replica
 systemctl status mysql-replica --no-pager | sed -n '1,6p'
 sudo systemctl show mysql-replica -p MemoryMax -p OOMScoreAdjust -p Type
 sudo mysql -S /run/mysqld-replica/mysqld.sock -e "SELECT @@port, @@server_id, @@gtid_mode, @@super_read_only, @@innodb_buffer_pool_size/1048576 AS bp_mb, @@max_connections, @@skip_networking, @@log_bin, @@datadir"
 free -h
+sudo journalctl -k --since '-15 min' --no-pager | grep -i 'apparmor="DENIED"' || echo 'no AppArmor denials'
+sudo grep -iE '\[(Warning|ERROR)\]' /var/log/mysql/replica-error.log
 rm -f /tmp/replica.cnf /tmp/replica-tuning.cnf /tmp/mysql-replica.service /tmp/apparmor-local-usr.sbin.mysqld
 ```
 Expected: active (running); MemoryMax=1258291200, OOMScoreAdjust=900, Type=notify; port 3307, server_id 2,
@@ -111,7 +117,7 @@ Rollback:
 ```bash
 sudo systemctl disable --now mysql-replica
 sudo rm -f /etc/systemd/system/mysql-replica.service /etc/mysql/replica.cnf /etc/mysql/replica-tuning.cnf && sudo systemctl daemon-reload
-sudo truncate -s 0 /etc/apparmor.d/local/usr.sbin.mysqld && sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.mysqld   # it was empty before
+sudo cp -p /root/apparmor-local-usr.sbin.mysqld.before-x2 /etc/apparmor.d/local/usr.sbin.mysqld && sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.mysqld   # it was empty before
 sudo rm -rf /var/lib/mysql-replica /var/log/mysql/replica-error.log
 ```
 
