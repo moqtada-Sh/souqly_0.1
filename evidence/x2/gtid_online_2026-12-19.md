@@ -78,3 +78,25 @@ passwords never displayed):
 | `mysql.user` | both `@localhost`, `ssl_type ANY` (REQUIRE SSL), `max_user_connections 2` |
 | `performance_schema.error_log`, last 5 min | empty |
 | `/tmp/x2-users.sql` | gone (shred) |
+
+## R4 · the replica instance, empty, networking off (20 Dec 2026, 07:22–07:23 UTC)
+
+Pre-checks: AppArmor local file 0 bytes (copied to `/root/apparmor-local-usr.sbin.mysqld.before-x2`), no
+`/var/lib/mysql-replica`, nothing on 3307, `available` 2.1Gi.
+
+| Check | Result |
+|---|---|
+| `apparmor_parser -r` | no errors |
+| `--initialize-insecure` | 8.4.13-0ubuntu0.26.04.1, InnoDB init started/ended, MY-010453 (root empty password, expected), "Initialization - end" 07:22:48 |
+| `systemctl status` | active (running) since 07:23:18, "Server is operational" |
+| unit | Type=notify, MemoryMax=1258291200, OOMScoreAdjust=900 |
+| variables | `@@port` 0 (skip_networking reports 0), server_id 2, gtid_mode ON, super_read_only 1, bp 512 MB, max_connections 20, log_bin 0, datadir /var/lib/mysql-replica/ |
+| memory | `available` 2.1Gi → 1.7Gi |
+| AppArmor | no denial for mysqld (the only DENIED lines are profile="who", the login motd, 07:08–07:21) |
+| replica-error.log | MY-010453 and MY-010068 (auto-generated CA is self-signed) warnings only, no ERROR |
+| production | `mysql` active, 3306 on 127.0.0.1 only |
+
+Incident during R5 preparation: a masking script displayed the `souqly_clone` password (an apostrophe in a comment
+shifted the quote pairing). The user is `@localhost`, REQUIRE SSL, BACKUP_ADMIN only; its password was replaced
+before the clone (`ops/replica/x2-rotate-clone.local.sql`, ALTER USER), and masking now hides every 32-character
+token without parsing quotes, then asserts none is left.
