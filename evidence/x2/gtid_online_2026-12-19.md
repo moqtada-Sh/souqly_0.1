@@ -38,3 +38,19 @@ Rollback (not needed): the steps in reverse (ON → ON_PERMISSIVE → OFF_PERMIS
 `sha256 0eb034f5bcffe133958c044f58bf5f0540347a32f45cbc7d37736348d0280192` = git; line 134
 `FILTER=(--rewrite-db="$DB->$TARGET" --database="$TARGET" --skip-gtids)` (without `--skip-gtids` a replay on a GTID
 server applies nothing, silently: evidence/x2/pitr_rehearsal_gtid_online_2026-12-19.txt).
+
+## First nightly backup with GTID ON (20 Dec 2026, cron 00:30 UTC)
+
+From Prometheus (node_exporter textfile collector on the server, read through the tunnel at 07:13 UTC):
+
+| Metric | Value |
+|---|---|
+| `souqly_backup_last_dump_timestamp_seconds` | 1797726838 = 2026-12-20 00:33:58 UTC |
+| `souqly_backup_last_dump_duration_seconds` | 237 (R1.7 manual dump, GTID already ON: 238; before GTID: ~240) |
+| `souqly_backup_last_dump_bytes` | 1,913,556,409 (1.8 GiB, same as R1.7) |
+| `souqly_backup_last_binlog_copy_timestamp_seconds` | 2026-12-20 07:00:01 UTC (hourly copy runs) |
+| `souqly_backup_dumps` | 5 |
+| alerts | only Watchdog (heartbeat) and SouqlyApiDown (the laptop API was not running; unrelated) |
+
+The dump keeps `--set-gtid-purged=OFF`, so it has no `SET @@GLOBAL.GTID_PURGED` and still restores into a scratch
+schema on this server (the drill v4 path).

@@ -19,7 +19,8 @@ A multi-vendor marketplace on the course's multi-tenant MySQL database `shopdb_f
 
 ## Database access
 The server is reached through an SSH tunnel:
-`ssh -N -L 13306:127.0.0.1:3306 dbadmin@<server>` → MySQL on `127.0.0.1:13306`.
+`ssh -p 443 -N -L 13306:127.0.0.1:3306 dbadmin@<server>` → MySQL on `127.0.0.1:13306`.
+SSH listens on 22 and 443 (443 for networks that block 22): `docs/server-access.md`.
 - `souqly_app`: the web app's user, `shopdb_full` only (least privilege).
 - `souqly_dba`: measurement and operations (performance_schema, SET GLOBAL, backups).
 

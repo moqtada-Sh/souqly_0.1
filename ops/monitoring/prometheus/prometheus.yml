@@ -1,6 +1,6 @@
 # Prometheus config for the Souqly monitoring stack (T09). Targets are reached from the container through
 # host.docker.internal: the API runs on the laptop (:4000); MySQL (:13306) and node_exporter (:19100) come through
-# the SSH tunnel  ssh -N -L 13306:127.0.0.1:3306 -L 19100:127.0.0.1:9100 dbadmin@<server>
+# the SSH tunnel  ssh -p 443 -N -L 13306:127.0.0.1:3306 -L 19100:127.0.0.1:9100 dbadmin@<server>
 global:
   scrape_interval: 15s
   evaluation_interval: 15s

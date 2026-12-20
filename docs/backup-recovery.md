@@ -200,7 +200,7 @@ metrics for its textfile collector. Run once, in this order:
 
 ```bash
 # from the laptop (repo root)
-scp ops/monitoring/node-exporter/souqly.conf ops/backup/souqly-backup-metrics.sh \
+scp -P 443 ops/monitoring/node-exporter/souqly.conf ops/backup/souqly-backup-metrics.sh \
     ops/backup/souqly-backup.sh ops/backup/souqly-binlog-copy.sh dbadmin@<server>:/tmp/
 # on the server
 sudo install -D -m 644 /tmp/souqly.conf /etc/systemd/system/prometheus-node-exporter.service.d/souqly.conf

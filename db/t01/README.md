@@ -6,7 +6,7 @@ EXPLAIN ANALYZE read for each; root cause named."
 This is the **before** measurement for T02. Do **not** add any index until it is saved.
 
 ## Prerequisites
-- SSH tunnel open: `ssh -N -L 13306:127.0.0.1:3306 dbadmin@<server>`
+- SSH tunnel open: `ssh -p 443 -N -L 13306:127.0.0.1:3306 dbadmin@<server>`
 - MySQL user `souqly_dba` on the server (performance_schema SELECT/DROP, SYSTEM_VARIABLES_ADMIN).
 - Node 18+, then in `db/`: `npm install` and `cp .env.example .env` (fill `DBA_PASSWORD`).
 

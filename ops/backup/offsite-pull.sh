@@ -4,7 +4,7 @@
 # sha256 against the server's manifest, and keeps only what the manifest lists (older dumps and binlogs are deleted
 # locally). Files already present with the right sha256 are not downloaded again.
 #
-#   SOUQLY_SSH=dbadmin@<server> bash ops/backup/offsite-pull.sh       (Git Bash or Linux; ssh and tar on PATH)
+#   SOUQLY_SSH="-p 443 dbadmin@<server>" bash ops/backup/offsite-pull.sh       (Git Bash or Linux; ssh and tar on PATH)
 #   SOUQLY_OFFSITE_DIR=...   destination (default: $HOME/souqly-offsite, outside the repo)
 #   Run it from WSL (Ubuntu), where the SSH key and the tunnel live: the copy then sits in WSL's ~/souqly-offsite
 #   (/home/moqtada/souqly-offsite, inside WSL's virtual disk, i.e. on the laptop's own disk, off the server). That is
