@@ -5,7 +5,8 @@ Prometheus + Alertmanager + Grafana + mysqld_exporter run on the laptop in Docke
 `souqly_monitor`. Both are reached through the SSH tunnel that the app already uses:
 
 ```bash
-ssh -p 443 -N -L 13306:127.0.0.1:3306 -L 19100:127.0.0.1:9100 dbadmin@<server>
+ssh -p 443 -N -L 13306:127.0.0.1:3306 -L 19100:127.0.0.1:9100 -L 13307:127.0.0.1:3307 dbadmin@<server>
+# 13307: the X2 replica (mysqld-exporter-replica, the admin report's read/write split)
 ```
 
 | Piece | Where | Reads | Port |

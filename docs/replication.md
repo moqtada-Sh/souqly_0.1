@@ -162,5 +162,42 @@ Expected: IO Yes, SQL Yes, Source_SSL_Allowed Yes, Auto_Position 1, Seconds_Behi
 on the source side, Executed_Gtid_Set = the source's gtid_executed.
 Rollback: `sudo mysql -S /run/mysqld-replica/mysqld.sock -e "STOP REPLICA; RESET REPLICA ALL"`
 
-R7 (networking on, tunnel `-L 13307:127.0.0.1:3307`, second mysqld_exporter, lag alerts, lag measurement and the
-admin-report read/write split) follows once R6 is verified.
+### R7.1 · replica on the network (loopback only) and its relay log renamed
+`replica.cnf` drops `skip_networking` (after the CLONE the accounts are the source's, none without a password) and
+names the relay log `replica-relay-bin` (MY-010604). `RESET REPLICA` first empties the old relay logs; it keeps the
+connection settings (source, user, auto position, SSL), and GTID auto position resumes exactly where the replica is.
+```bash
+# laptop
+scp -P 443 ops/replica/replica.cnf dbadmin@<server>:/tmp/
+# server
+sudo mysql -S /run/mysqld-replica/mysqld.sock -e "STOP REPLICA; RESET REPLICA"
+sudo install -m 644 -o root -g root /tmp/replica.cnf /etc/mysql/ && rm -f /tmp/replica.cnf
+sudo systemctl restart mysql-replica && sleep 5
+sudo ss -ltnp | grep -E ':(3306|3307) '                # both on 127.0.0.1 only
+sudo mysql -S /run/mysqld-replica/mysqld.sock -e "SELECT @@port, @@skip_networking, @@relay_log_basename; SHOW REPLICA STATUS\G" | grep -E "@@|^[0-9]|Running:|Seconds_Behind|Last_(IO|SQL)_Error:|Relay_Log_File|Executed_Gtid_Set"
+sudo sh -c 'ls -la /var/lib/mysql-replica/*relay-bin*'
+sudo grep -iE '\[(Warning|ERROR)\]' /var/log/mysql/replica-error.log | tail -5
+```
+Expected: 3307 on 127.0.0.1; port 3307, skip_networking 0, relay_log_basename `/var/lib/mysql-replica/replica-relay-bin`;
+IO/SQL Yes, lag 0, no errors, `Relay_Log_File replica-relay-bin.00000N`; old `db102-souqly-relay-bin.*` files may
+remain from before the rename: remove them once the replica runs (`sudo sh -c 'rm /var/lib/mysql-replica/db102-souqly-relay-bin.*'`).
+Rollback: the previous `replica.cnf` from git (`skip_networking = ON`, no relay_log line), restart.
+
+### R7.2 · tunnel with the replica (WSL)
+`ssh -p 443 -N -L 13306:127.0.0.1:3306 -L 19100:127.0.0.1:9100 -L 13307:127.0.0.1:3307 dbadmin@<server>`
+
+### R7.3 · laptop: exporter, lag measurement, read/write split
+- `docker compose up -d mysqld-exporter-replica` (ops/monitoring; `mysqld-exporter-replica.local.cnf` = the
+  monitoring cnf with port 13307, git-ignored), reload Prometheus: job `mysqld-replica`, alerts ReplicaDown,
+  ReplicaNotRunning, ReplicaLagHigh (`ops/monitoring/prometheus/alerts.yml`, runbook `docs/runbooks/replica.md`),
+  Grafana row "Replica".
+- `npx tsx ../db/x2/lag.mts` (from backend/): 40 sequential checkouts and 3 bursts on store 201, lag of each GTID
+  from the replica's own timestamps → `evidence/x2/lag_<stamp>.md`.
+- API with `DB_REPLICA_PORT=13307`: `GET /api/admin/reports/daily` answers with
+  `readFrom: { target: replica | primary, reason, waitMs }` (backend/src/db/replica.ts).
+
+### R7.4 · alert proofs (with `lag.mts --load` writing on store 201)
+1. ReplicaNotRunning: `sudo mysql -S /run/mysqld-replica/mysqld.sock -e "STOP REPLICA SQL_THREAD"`, ~3 min, then
+   `START REPLICA SQL_THREAD`. While stopped, the report answers from the primary (`reason lag_guard`).
+2. ReplicaLagHigh: `STOP REPLICA SQL_THREAD; CHANGE REPLICATION SOURCE TO SOURCE_DELAY = 60; START REPLICA SQL_THREAD`,
+   ~4 min of load, then `STOP REPLICA SQL_THREAD; CHANGE REPLICATION SOURCE TO SOURCE_DELAY = 0; START REPLICA SQL_THREAD`.

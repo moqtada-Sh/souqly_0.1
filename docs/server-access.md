@@ -1,7 +1,7 @@
 # Server access (SSH)
 
 The course server is reached only over SSH (key login, user `dbadmin`). MySQL (3306), node_exporter (9100) and the
-replica (3307) listen on 127.0.0.1 only; the laptop reaches them through local forwards in the tunnel.
+X2 replica (3307, from 20 Dec) listen on 127.0.0.1 only; the laptop reaches them through local forwards in the tunnel.
 
 ## Ports
 
@@ -15,7 +15,7 @@ capital P for scp). From a network that allows 22 the same commands work without
 
 ```bash
 # the tunnel (WSL Ubuntu, where the key lives)
-ssh -p 443 -N -L 13306:127.0.0.1:3306 -L 19100:127.0.0.1:9100 dbadmin@<server>
+ssh -p 443 -N -L 13306:127.0.0.1:3306 -L 19100:127.0.0.1:9100 -L 13307:127.0.0.1:3307 dbadmin@<server>
 # copying a file
 scp -P 443 <file> dbadmin@<server>:/tmp/
 ```

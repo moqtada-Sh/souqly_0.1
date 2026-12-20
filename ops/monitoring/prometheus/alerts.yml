@@ -108,6 +108,39 @@ groups:
           summary: "{{ $value | humanizePercentage }} of max_connections in use"
           runbook: docs/runbooks/mysql-down.md
 
+  - name: souqly-replica
+    # X2: the replica on the same host (port 3307), learning and lag measurement only (docs/replication.md).
+    # mysqld_exporter turns SHOW REPLICA STATUS columns into mysql_slave_status_<column> (MySQL 8.4 names).
+    rules:
+      - alert: ReplicaDown
+        expr: up{job="mysqld-replica"} == 0 or mysql_up{job="mysqld-replica"} == 0
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: The replica (3307) or its exporter is unreachable
+          runbook: docs/runbooks/replica.md
+
+      - alert: ReplicaNotRunning
+        # IO thread (receives the binlog) or SQL thread (applies it) stopped: the replica stops following the source.
+        expr: |
+          mysql_slave_status_replica_io_running{job="mysqld-replica"} == 0
+            or mysql_slave_status_replica_sql_running{job="mysqld-replica"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: Replication thread stopped on the replica
+          runbook: docs/runbooks/replica.md
+
+      - alert: ReplicaLagHigh
+        # Seconds_Behind_Source (NULL, so absent, while the SQL thread is stopped: ReplicaNotRunning covers that).
+        # 30 s: far above the measured lag (milliseconds) and above the 5 s guard of the read/write split.
+        expr: mysql_slave_status_seconds_behind_source{job="mysqld-replica"} > 30
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Replica {{ $value | humanizeDuration }} behind the source"
+          runbook: docs/runbooks/replica.md
+
   - name: souqly-server
     rules:
       - alert: NodeExporterDown

@@ -11,8 +11,10 @@ pid_file            = /run/mysqld-replica/mysqld.pid
 datadir             = /var/lib/mysql-replica
 log_error           = /var/log/mysql/replica-error.log
 tmpdir              = /tmp
-# only for the first start before CLONE (root has no password then); removed at step R7
-skip_networking     = ON
+# relay log named after the instance, not the host (MY-010604; R7)
+relay_log           = replica-relay-bin
+# skip_networking was ON until R7 (the empty instance had a root without password); after the CLONE the accounts are
+# the source's, and the replica listens on loopback only
 
 [client]
 socket              = /run/mysqld-replica/mysqld.sock

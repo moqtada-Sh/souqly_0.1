@@ -180,6 +180,23 @@ ts("Fallbacks and write-through per minute", 16, 8, 7,
    "short", "Fallback reasons: timeout, error, breaker_open.", bars=True)
 y += 7
 
+# ---- replica (X2) --------------------------------------------------------------------------------------------------
+REP = 'job="mysqld-replica"'
+row("Replica (X2: same host, port 3307; learning and lag measurement, not HA)")
+stat("Replica IO thread", 0, 3, 7, f'mysql_slave_status_replica_io_running{{{REP}}}', "none",
+     steps((None, "red"), (1, "green")), "Receives the source's binlog over SSL (souqly_repl).", ok_map)
+stat("Replica SQL thread", 3, 3, 7, f'mysql_slave_status_replica_sql_running{{{REP}}}', "none",
+     steps((None, "red"), (1, "green")), "Applies the received transactions (2 parallel workers).", ok_map)
+ts("Replica lag (Seconds_Behind_Source)", 6, 10, 7,
+   [target(f'mysql_slave_status_seconds_behind_source{{{REP}}}', "lag")], "s",
+   "Orange line: the 5 s guard of the admin report's read/write split. ReplicaLagHigh fires above 30 s for 1 min.",
+   steps((None, "transparent"), (5, "orange"), (30, "red")))
+ts("Admin report reads by target", 16, 8, 7,
+   [target('sum by (target, reason) (increase(souqly_replica_reads_total{job="souqly-api"}[5m]))', "{{target}} {{reason}}")],
+   "short", "replica = served by the replica; primary = fallback (lag guard, replica error, or no replica configured).",
+   bars=True)
+y += 7
+
 # ---- security and alerts -------------------------------------------------------------------------------------------
 row("Security and alerts")
 ts("Tenant violation attempts", 0, 8, 7,

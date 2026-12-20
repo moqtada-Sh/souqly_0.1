@@ -45,3 +45,34 @@ variable (set by mysqld_safe; MySQL's own systemd units set `MYSQLD_PARENT_PID=1
 rehearsal container most likely passed for another reason. Effect: none on the data (the clone is complete and
 recovered); the replica only needs `systemctl start` after the clone. The runbook now says so. Adding
 `Environment=MYSQLD_PARENT_PID=1` to `mysql-replica.service` is the likely fix, to be proved before it is relied on.
+
+## R6 · replication on (auto position, SSL)
+
+`CHANGE REPLICATION SOURCE TO … SOURCE_AUTO_POSITION = 1, SOURCE_SSL = 1; START REPLICA` from
+`ops/replica/x2-source.local.sql` (password not displayed; file shredded on the server).
+
+| Check | Result |
+|---|---|
+| `Replica_IO_Running` / `Replica_SQL_Running` | Yes / Yes |
+| `Source_SSL_Allowed` | Yes |
+| `Auto_Position` | 1 |
+| `Seconds_Behind_Source` | 0 |
+| `Last_IO_Error` / `Last_SQL_Error` | empty |
+| `Replica_SQL_Running_State` | Replica has read all relay log; waiting for more updates |
+| GTID | `Retrieved_Gtid_Set` empty (nothing written since the clone); `Executed_Gtid_Set` `48b0c255-…:1-13` = source `gtid_executed` |
+| `SHOW REPLICAS` (source) | Server_Id 2, Port 0 (the replica has skip_networking until R7), Source_Id 1, Replica_UUID `26e9de14-fc46-11f1-8da5-92000a90608f` |
+| TLS of the `souqly_repl` session (source) | host localhost, TLSv1.3, TLS_AES_128_GCM_SHA256 |
+| memory | `available` 1.7Gi; `mysql` and `mysql-replica` both active |
+
+Warnings in replica-error.log, both understood:
+- **MY-010604**: relay log name derived from the host name (`db102-souqly-relay-bin`); a host rename would break it.
+  Fixed in R7 with `relay_log = replica-relay-bin` in `replica.cnf` (safe: `relay_log_recovery = ON` and GTID auto
+  position refetch whatever the old relay logs held).
+- **MY-010897**: the replication user and password are stored in the connection metadata repository
+  (`mysql.slave_master_info`, inside the replica's datadir, readable only by mysql/root). Expected with
+  `CHANGE REPLICATION SOURCE … SOURCE_PASSWORD`; the alternative is `START REPLICA USER=… PASSWORD=…` on every start,
+  which would break unattended restarts. In production: same, with the datadir encrypted at rest.
+
+`SOURCE_SSL_VERIFY_SERVER_CERT` stays off: the certificate is the auto-generated self-signed one and the link is
+127.0.0.1 on the same host. Between two hosts this needs a CA-signed certificate and verification (docs/replication.md,
+"not HA").
