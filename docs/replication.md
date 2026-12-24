@@ -195,6 +195,12 @@ Rollback: the previous `replica.cnf` from git (`skip_networking = ON`, no relay_
   from the replica's own timestamps → `evidence/x2/lag_<stamp>.md`.
 - API with `DB_REPLICA_PORT=13307`: `GET /api/admin/reports/daily` answers with
   `readFrom: { target: replica | primary, reason, waitMs }` (backend/src/db/replica.ts).
+- Lag guard: the primary's `gtid_executed`, then `WAIT_FOR_EXECUTED_GTID_SET(gtid, REPLICA_LAG_GUARD_S)` on the
+  replica; caught up → the replica answers (nothing stale: it has every transaction the primary had when the request
+  started), else the primary. No extra privilege for souqly_app. **Guard 1 s** (decision 24 Dec): the admin report's
+  target is under 2 s, and a lagging replica costs the full wait before the primary answers; 5 s would break the
+  target by itself. Measured apply lag is milliseconds, so 1 s never rejects a healthy replica.
+- After `STOP REPLICA; RESET REPLICA` and a restart the threads stay stopped: `START REPLICA` by hand (R7.1).
 
 ### R7.4 · alert proofs (with `lag.mts --load` writing on store 201)
 1. ReplicaNotRunning: `sudo mysql -S /run/mysqld-replica/mysqld.sock -e "STOP REPLICA SQL_THREAD"`, ~3 min, then

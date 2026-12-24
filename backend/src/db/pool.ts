@@ -11,17 +11,23 @@ import { registry } from '../lib/metrics.js';
 let pool: mysql.Pool | null = null;
 let batchPool: mysql.Pool | null = null;
 
-function createAppPool(kind: 'main' | 'batch'): mysql.Pool {
+/** main and batch: the primary. replica: the X2 replica (db/replica.ts), same user, DB_REPLICA_PORT. */
+export function createAppPool(kind: 'main' | 'batch' | 'replica'): mysql.Pool {
   if (!config.DB_PASSWORD) {
     throw new AppError(503, 'DB_NOT_CONFIGURED', 'Database password is not configured (backend/.env)');
   }
   const p = mysql.createPool({
     host: config.DB_HOST,
-    port: config.DB_PORT,
+    port: kind === 'replica' ? (config.DB_REPLICA_PORT ?? config.DB_PORT) : config.DB_PORT,
     user: config.DB_USER,
     password: config.DB_PASSWORD,
     database: config.DB_NAME,
-    connectionLimit: kind === 'main' ? config.DB_POOL_SIZE : config.DB_BATCH_POOL_SIZE,
+    connectionLimit:
+      kind === 'main'
+        ? config.DB_POOL_SIZE
+        : kind === 'batch'
+          ? config.DB_BATCH_POOL_SIZE
+          : config.DB_REPLICA_POOL_SIZE,
     waitForConnections: true,
     queueLimit: 500,
     connectTimeout: 10_000,
@@ -43,7 +49,7 @@ function createAppPool(kind: 'main' | 'batch'): mysql.Pool {
   });
   p.on('connection', (conn) => {
     conn.query(
-      kind === 'main'
+      kind !== 'batch'
         ? "SET time_zone = '+00:00'"
         : // A checkout waits at most DB_TX_LOCK_WAIT_S for a row lock (server default 50 s), then 1205 → retry.
           `SET time_zone = '+00:00', innodb_lock_wait_timeout = ${config.DB_TX_LOCK_WAIT_S}`,
@@ -55,7 +61,13 @@ function createAppPool(kind: 'main' | 'batch'): mysql.Pool {
   const getConnection = p.getConnection.bind(p);
   p.getConnection = async () => timeQueries(await getConnection());
   logger.info(
-    { host: config.DB_HOST, port: config.DB_PORT, db: config.DB_NAME, user: config.DB_USER, kind },
+    {
+      host: config.DB_HOST,
+      port: kind === 'replica' ? config.DB_REPLICA_PORT : config.DB_PORT,
+      db: config.DB_NAME,
+      user: config.DB_USER,
+      kind,
+    },
     'mysql pool created',
   );
   return p;

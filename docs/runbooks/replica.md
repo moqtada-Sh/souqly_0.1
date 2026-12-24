@@ -23,6 +23,10 @@ free -h
 **Fix**
 - Service stopped (OOM kill, crash, a CLONE that ended with ERROR 3707): `sudo systemctl start mysql-replica`.
   It resumes from its GTID position by itself (auto position, `relay_log_recovery`).
+- **After any restart of the replica, check the threads** (`SHOW REPLICA STATUS`: IO/SQL Yes). They start by
+  themselves because `skip_replica_start` is OFF (the default; kept on purpose so an OOM kill or a reboot heals
+  without a person). They do **not** after `STOP REPLICA; RESET REPLICA` followed by a restart (R7.1, 24 Dec): then
+  run `START REPLICA` by hand. ReplicaNotRunning catches a forgotten start within a minute.
 - Threads stopped by hand (`STOP REPLICA`): `START REPLICA`.
 - `Last_IO_Error` 2061/1045 (SSL or password): the `souqly_repl` account on the source; `SHOW GRANTS` there.
 - `Last_SQL_Error` (a transaction failed on the replica): never skip it blindly. The replica is a copy; re-clone it

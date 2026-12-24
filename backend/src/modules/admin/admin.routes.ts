@@ -3,6 +3,7 @@ import type { RowDataPacket } from 'mysql2/promise';
 import { z } from 'zod';
 import { config } from '../../config.js';
 import { getPool, poolStats } from '../../db/pool.js';
+import { readPreferReplica } from '../../db/replica.js';
 import { ah } from '../../lib/asyncHandler.js';
 import { windowStart } from '../../lib/dates.js';
 import { registry } from '../../lib/metrics.js';
@@ -67,7 +68,8 @@ export function adminRouter(): Router {
 
   // Daily GMV of one currency, 30 whole UTC days ending with ?until= (YYYY-MM-DD), else REPORT_ANCHOR, else the
   // newest order. ?currency= picks the currency (ISO code); default: the one with the most stores. GMV is never
-  // summed across currencies (10 on the platform).
+  // summed across currencies (10 on the platform). The GMV statement reads the X2 replica when it is caught up with
+  // the primary (db/replica.ts); readFrom says which server answered and why.
   r.get(
     '/reports/daily',
     ...guard,
@@ -92,8 +94,16 @@ export function adminRouter(): Router {
       const currencies = (await rows(SQL.ADMIN_CURRENCIES)) as { currency: string; stores: number }[];
       const cur = currency ?? currencies[0]?.currency ?? 'USD';
       const t0 = performance.now();
-      const days = await rows(SQL.ADMIN_DAILY_GMV_CURRENCY, [since, cur]);
-      res.json({ since, until: end, currency: cur, currencies, days, ms: round1(performance.now() - t0) });
+      const read = await readPreferReplica(SQL.ADMIN_DAILY_GMV_CURRENCY, [since, cur]);
+      res.json({
+        since,
+        until: end,
+        currency: cur,
+        currencies,
+        days: read.rows,
+        ms: round1(performance.now() - t0),
+        readFrom: { target: read.target, reason: read.reason, waitMs: read.waitMs },
+      });
     }),
   );
 

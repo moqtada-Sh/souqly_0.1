@@ -33,6 +33,12 @@ const EnvSchema = z.object({
   DB_POOL_SIZE: z.coerce.number().int().min(1).max(100).default(10),
   DB_ALLOW_PUBLIC_KEY_RETRIEVAL: bool.default(true),
   DB_MAX_EXECUTION_MS: z.coerce.number().int().min(100).max(600_000).default(120_000),
+  // X2 replica (read/write split for the admin GMV report only, db/replica.ts). Unset: everything reads the primary.
+  DB_REPLICA_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  DB_REPLICA_POOL_SIZE: z.coerce.number().int().min(1).max(10).default(2),
+  // Longest wait for the replica to reach the primary's GTID set before the primary answers instead (seconds).
+  // 1 s: the admin report's target is < 2 s and the wait is paid in full when the replica lags (db/replica.ts).
+  REPLICA_LAG_GUARD_S: z.coerce.number().min(0).max(30).default(1),
 
   REDIS_URL: z.string().url().default('redis://127.0.0.1:6379'),
 

@@ -93,3 +93,55 @@ No restart, no intervention since R6 (20 Dec). Read by Moqtada on the server:
 The IO thread stayed connected for 4 days over TLS on loopback; the replica's 512M buffer pool and the 1200M
 MemoryMax held (no OOM, `available` unchanged). The binlog count (825) grows by 4 an hour from the copy's
 `FLUSH BINARY LOGS`; the total stays 3.2G because the copied binlogs are small and old ones are pruned by retention.
+
+## R7.1 · replica on loopback, relay log renamed (24 Dec 2026, 21:50 UTC)
+
+`STOP REPLICA; RESET REPLICA`, new `replica.cnf` (no `skip_networking`, `relay_log = replica-relay-bin`), restart.
+
+| Check | Result |
+|---|---|
+| `ss -ltnp` | 3306 on 127.0.0.1 (mysqld pid 157508), 3307 on 127.0.0.1 (mysqld pid 1611658, backlog 20) |
+| variables | `@@port` 3307, `@@skip_networking` 0, `@@relay_log_basename` /var/lib/mysql-replica/replica-relay-bin |
+| after the restart | IO/SQL **No/No**, `Seconds_Behind_Source` NULL, no error, `Executed_Gtid_Set` :1-13 |
+| `START REPLICA` (21:53 UTC, by hand) | `Relay_Log_File` replica-relay-bin.000002, IO/SQL Yes/Yes, lag 0, no error, :1-13 |
+| relay files | old `db102-souqly-relay-bin.000001` + `.index` removed; `replica-relay-bin.000001`, `.000002`, `.index` |
+| replica-error.log | only MY-010068 (self-signed CA) at each start |
+
+Why the threads did not start: `skip_replica_start` is OFF (read on the replica: `VARIABLE_SOURCE = COMPILED`, the
+default, which starts them at boot), so the stop came from this sequence: `STOP REPLICA; RESET REPLICA` before the
+restart. Proved separately in R7.4 with a plain `systemctl restart` (threads expected to come back by themselves).
+
+## R7.2 · tunnel with the replica
+
+`ssh -p 443 -N -L 13306:… -L 19100:… -L 13307:127.0.0.1:3307`. First logins to the replica need TLS (or an RSA key
+exchange): it is a fresh server with no cached `caching_sha2_password` hashes. The scripts connect with TLS
+(`TLSv1.3`, MySQL's self-generated certificate, verification off on the loopback tunnel); the API pool keeps
+`DB_ALLOW_PUBLIC_KEY_RETRIEVAL`, as for the primary.
+
+## R7.3 · exporter, alerts, lag, read/write split (24 Dec 2026, 21:56–22:00 UTC)
+
+**Exporter:** `mysqld-exporter-replica` (127.0.0.1:9105) `mysql_up 1`; metric names as the alert rules expect:
+`mysql_slave_status_replica_io_running 1`, `…_replica_sql_running 1`, `…_seconds_behind_source 0`,
+`…_sql_delay 0` (labels `master_host="127.0.0.1"`, `master_uuid="48b0c255-…"`). Prometheus reloaded: targets
+node, mysqld, mysqld-replica `up 1`; rules ReplicaDown, ReplicaNotRunning, ReplicaLagHigh `inactive`, `health ok`.
+
+**Lag** (`db/x2/lag.mts`, 40 sequential + 3 bursts of 5 checkouts on store 201, restored gap-free, S201-00000001
+kept): `evidence/x2/lag_2026-12-24T21-58-02.md`.
+
+| | p50 | p95 | max | min |
+|---|---|---|---|---|
+| commit on source → end of apply on replica (one host clock) | **3.6 ms** | 7.9 ms | 53.4 ms | 2.4 ms |
+
+Bursts: 5/5 committed each, last transaction 3.0–4.2 ms behind, `Seconds_Behind_Source` 0 after. Only worker 1 was
+used: the 5 checkouts of a burst queue on the same product row, so they commit one after the other and
+`replica_preserve_commit_order` gives them no parallelism to exploit.
+
+**Read/write split** (API with `DB_REPLICA_PORT=13307`, `REPLICA_LAG_GUARD_S` default 1):
+`GET /api/admin/reports/daily?until=2026-09-12&currency=USD` → `readFrom {"target":"replica","reason":"ok"}`, HTTP
+1268 ms on the first call (replica pool connecting), then 480 and 495 ms; `waitMs` ≈ 100 ms = one tunnel round trip
+for `WAIT_FOR_EXECUTED_GTID_SET`.
+Same statement on both servers (`db/x2/compare-report.mts`): primary 398 ms, replica 201 ms, 31 rows each,
+**identical**, both at GTID `48b0c255-…:1-76` (the 63 checkout/restore transactions of the lag run replicated).
+
+Finding (not X2, pre-existing): the report window has no upper bound in `ADMIN_DAILY_GMV_CURRENCY`
+(`created_at >= ?` only), so a demo order of 2026-12-18 shows as a 31st day in a window that ends 2026-09-12.

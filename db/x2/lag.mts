@@ -22,9 +22,11 @@ const env = Object.fromEntries(
   fs.readFileSync(path.join(ROOT, "db/.env"), "utf8").split(/\r?\n/).filter((l) => /^[A-Z_0-9]+=/.test(l))
     .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
 );
+// TLS to both: a fresh server (the replica) has no cached caching_sha2 hash, so the first login needs TLS or an RSA key
+// exchange. The certificates are MySQL's self-generated ones; the link is the SSH tunnel to 127.0.0.1.
 const conn = (port: number) => mysql.createConnection({
   host: env.DB_HOST || "127.0.0.1", port, user: env.DBA_USER, password: env.DBA_PASSWORD,
-  database: env.DB_NAME || "shopdb_full", dateStrings: true,
+  database: env.DB_NAME || "shopdb_full", dateStrings: true, ssl: { rejectUnauthorized: false },
 });
 const source = await conn(Number(env.DB_PORT || 13306));
 const replica = await conn(Number(process.env.REPLICA_PORT || 13307));

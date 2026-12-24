@@ -1,6 +1,7 @@
 import { config } from './config.js';
 import { createApp } from './app.js';
 import { closePool } from './db/pool.js';
+import { closeReplicaPool } from './db/replica.js';
 import { logger } from './lib/logger.js';
 import { closeRedis } from './redis.js';
 
@@ -17,7 +18,7 @@ async function shutdown(signal: string): Promise<void> {
   const force = setTimeout(() => process.exit(1), 10_000);
   force.unref();
   server.close();
-  await Promise.allSettled([closePool(), closeRedis()]);
+  await Promise.allSettled([closePool(), closeReplicaPool(), closeRedis()]);
   process.exit(0);
 }
 
