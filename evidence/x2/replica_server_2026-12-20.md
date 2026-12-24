@@ -145,3 +145,76 @@ Same statement on both servers (`db/x2/compare-report.mts`): primary 398 ms, rep
 
 Finding (not X2, pre-existing): the report window has no upper bound in `ADMIN_DAILY_GMV_CURRENCY`
 (`created_at >= ?` only), so a demo order of 2026-12-18 shows as a 31st day in a window that ends 2026-09-12.
+
+## R7.4 · auto start and alert proofs (24 Dec 2026, 22:13–22:28 UTC)
+
+Load: `db/x2/lag.mts --load 6 5` (a checkout every 5 s on store 201, restored gap-free after each run:
+`lag_load_2026-12-24T22-19-59.md`, `lag_load_2026-12-24T22-26-18.md`). Report: `GET /api/admin/reports/daily` every
+10 s as admin (API on the laptop with `DB_REPLICA_PORT=13307`, guard 1 s). Alert times from Prometheus and from the
+Alertmanager notifications in `ops/monitoring/data/alert-log/alerts.jsonl` (`startsAt`/`endsAt`).
+
+**Step 0, auto start.** `sudo systemctl restart mysql-replica` (no `START REPLICA`), read through 13307 at 22:13:43:
+uptime 19 s, IO/SQL **Yes/Yes**, lag 0, `Relay_Log_File` replica-relay-bin.000006, `:1-76`. The threads start by
+themselves (`skip_replica_start` OFF); they stayed stopped in R7.1 only because of `STOP REPLICA; RESET REPLICA`.
+
+**Step 1, ReplicaNotRunning** (`STOP REPLICA SQL_THREAD`)
+
+| UTC | Event |
+|---|---|
+| 22:15:09 | `STOP REPLICA SQL_THREAD` (server) |
+| 22:15:17 | first report from the primary: `reason lag_guard` |
+| 22:15:29 | alert pending (first evaluation with `replica_sql_running 0`) |
+| 22:16:44 | **firing** (`for: 1m`); notification in alert-log, `startsAt` 22:16:29 |
+| 22:17:32 | `START REPLICA SQL_THREAD`: Yes/Yes, lag 0 |
+| 22:17:35 | first report from the replica again (`reason ok`) |
+| 22:17:44 | **resolved** (alert-log `endsAt`) |
+
+Reports during the run: 24 from the replica (HTTP median 515 ms), 12 from the primary while the applier was
+stopped (median 1552 ms, max 1799 ms = the 1 s guard + the statement on the primary; under the 2 s target).
+
+**Step 2, ReplicaLagHigh** (`SOURCE_DELAY = 60`, a delayed replica)
+
+| UTC | Event |
+|---|---|
+| 22:22:00 | `STOP REPLICA SQL_THREAD; CHANGE REPLICATION SOURCE TO SOURCE_DELAY = 60; START REPLICA SQL_THREAD` |
+| 22:22:14 | first report from the primary (`lag_guard`) |
+| 22:22:29 → 22:23:17 | `mysql_slave_status_seconds_behind_source` 11 → 39 → 53 → 67, then 64–67 |
+| 22:22:44 | pending (lag > 30) |
+| 22:24:05 | **firing**; alert-log `startsAt` 22:23:44 |
+| 22:26:38 | `SOURCE_DELAY = 0`: Yes/Yes, `SQL_Delay` 0, lag 0 |
+| 22:26:41 | report from the replica again |
+| 22:26:44 | **resolved** (alert-log `endsAt`) |
+
+Reports: 13 from the replica (median 536 ms), 23 from the primary (median 1562 ms, max 3113 ms). The 3113 ms request
+(22:23:37): API log `ms 2900`, `dbMs 1851.6` over 4 queries, so ~1.05 s was outside the database; Prometheus shows
+`nodejs_eventloop_lag_max_seconds` **1.24 s** for the scrape covering it (0.03 s before and after), no GC growth: a
+one-off stall of the local API process (tsx, on the laptop), not the replica or the primary. Every other fallback
+request stayed between 1493 and 1799 ms.
+
+**ReplicaDown, proved by accident.** alert-log also holds ReplicaDown firing from 21:42:59 to 21:56:44: Prometheus
+(restarted with the laptop) already had the `mysqld-replica` job from the R7 preparation, and the exporter
+container did not exist until R7.3 started it at 21:56. Ops note: the replica exporter is part of the monitoring
+stack now (`docker compose up -d` starts it).
+
+**After the proofs, the restore reached the replica** (`db/x2/compare-demo.mts`, 22:28 UTC, read-only):
+
+| check | primary | replica | equal |
+|---|---|---|---|
+| gtid_executed | `48b0c255-…:1-220` | `48b0c255-…:1-220` | yes |
+| orders of 201 (count, max number) | 1 / S201-00000001 | 1 / S201-00000001 | yes |
+| store_order_seq.next_seq | 2 | 2 | yes |
+| products of 201 (count / CRC32 sum of id, stock, price, active) | 12 / 26998300113 | 12 / 26998300113 | yes |
+| S201-00000001 | 6001794 fulfilled | 6001794 fulfilled | yes |
+| max(orders.id) global | 6001794 | 6001794 | yes |
+
+`assertGapFree` on the primary: passed. 144 transactions (:77–:220) of checkouts and restores went through the
+stopped applier and the 60 s delay and arrived complete.
+
+## X2 result
+
+GTID switched on online without a restart (R1); nightly backup, binlog copy and PITR drill work under GTID (R1.7, R2);
+a replica on the same host (learning and lag measurement only, not HA) cloned in 53 s and replicating over TLS
+(R3–R6), healthy for 4 days unattended; measured apply lag p50 3.6 ms; the admin GMV report reads the replica only
+when it holds every transaction the primary had (GTID guard, 1 s), else the primary; three alerts proved firing and
+resolving. Open items, after X2: `PURGE BINARY LOGS` + `binlog_expire_logs_seconds`; the report window's missing
+upper bound (B8); `MYSQLD_PARENT_PID` for an automatic restart after a future CLONE (to prove).

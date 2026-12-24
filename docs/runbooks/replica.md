@@ -36,5 +36,7 @@ free -h
   source (bulk job, migration): lag falls once it ends; the split already sends the report to the primary.
 - Tunnel: restart it with `-L 13307:127.0.0.1:3307` (docs/server-access.md).
 
-**Proof plan** (R7, evidence/x2/replica_server_2026-12-20.md): ReplicaNotRunning with `STOP REPLICA SQL_THREAD`,
-ReplicaLagHigh with `SOURCE_DELAY = 60` and writes on store 201; each must fire, then resolve.
+**Proved** (24 Dec, evidence/x2/replica_server_2026-12-20.md R7.4): ReplicaNotRunning with `STOP REPLICA SQL_THREAD`
+(firing 22:16:29, resolved 22:17:44), ReplicaLagHigh with `SOURCE_DELAY = 60` under checkout load on store 201 (lag
+up to 67 s; firing 22:23:44, resolved 22:26:44), ReplicaDown while the exporter container was missing (21:42–21:56).
+Meanwhile the admin report fell back to the primary within one request (`reason lag_guard`, 1.5–1.8 s).
