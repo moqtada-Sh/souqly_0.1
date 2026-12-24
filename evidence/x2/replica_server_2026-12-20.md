@@ -76,3 +76,20 @@ Warnings in replica-error.log, both understood:
 `SOURCE_SSL_VERIFY_SERVER_CERT` stays off: the certificate is the auto-generated self-signed one and the link is
 127.0.0.1 on the same host. Between two hosts this needs a CA-signed certificate and verification (docs/replication.md,
 "not HA").
+
+## Health check after 4 days (24 Dec 2026, 21:40 UTC)
+
+No restart, no intervention since R6 (20 Dec). Read by Moqtada on the server:
+
+| Check | Result |
+|---|---|
+| services | `mysql` and `mysql-replica` both active |
+| memory | `available` 1.7Gi (same as right after R6) |
+| disk | 74G used, 71G available |
+| replication | `Replica_IO_Running` Yes, `Replica_SQL_Running` Yes, `Seconds_Behind_Source` 0, no IO/SQL error |
+| GTID | replica `Executed_Gtid_Set` = source `gtid_executed` = `48b0c255-…:1-13` (no application writes in 4 days) |
+| backups | binlog copy OK every 15 min; last 21:30:14 UTC, `open=binlog.000825`, total 3.2G |
+
+The IO thread stayed connected for 4 days over TLS on loopback; the replica's 512M buffer pool and the 1200M
+MemoryMax held (no OOM, `available` unchanged). The binlog count (825) grows by 4 an hour from the copy's
+`FLUSH BINARY LOGS`; the total stays 3.2G because the copied binlogs are small and old ones are pruned by retention.
