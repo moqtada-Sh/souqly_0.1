@@ -112,26 +112,6 @@ INSERT INTO shard_map (store_id, shard_id) SELECT id, 0 FROM stores;   -- 201 ro
 - The cache is a speed-up only. Correctness comes from the fence (§2.3): a stale cache costs one retry, never a write
   to the wrong shard.
 
-### 2.4 Login: which shard holds the account?
-Login already names the store: the body carries `storeSlug` and `email`, and `LOGIN_LOOKUP` reads
-`… FROM stores s LEFT JOIN users u ON u.store_id = s.id AND u.email = ? WHERE s.slug = ?`. An email is unique **per
-store** (`uq_users_store_email (store_id, email)`), not platform-wide: the same address can be a customer in several
-stores, each with its own account. So the route is:
-1. `slug → store_id` on the global `stores` (shard 0; cached with the directory);
-2. `store_id → shard` from the directory;
-3. the unchanged `LOGIN_LOOKUP` on that shard (it has the `stores` reference copy).
-
-A move changes nothing here: neither the slug nor the store id changes, only `shard_map`. Admin login
-(`ADMIN_BY_EMAIL`, no store) stays on the global DB. `/me` (`USER_BY_ID … AND u.store_id <=> ?`) runs on the token
-store's shard; for the admin, on the global DB.
-
-If Souqly ever offered a login **without** a store (email only), the answer would be a global
-`login_directory (email_hash BINARY(32), store_id, PRIMARY KEY (email_hash, store_id))`, one row per account,
-`email_hash = SHA-256(lower(email))` (no address in the directory). It maps to `store_id`, not to a shard, so a store
-move never touches it; only registration and an email change write it (an outbox row in the shard's transaction,
-applied to the directory, so the two databases never need a distributed transaction). Several rows for one email
-→ the client picks the store. Not built: today's login does not need it.
-
 ### 2.3 The fence (on every shard)
 ```sql
 -- migration 021, on every shard (shown for approval; not run)
@@ -160,6 +140,26 @@ INSERT INTO store_shard_state (store_id, state, version) SELECT id, 'active', 1 
   and dropped at once by the Redis invalidation). `moved` → the cache entry is refreshed and the request goes to
   `moved_to`. Nothing for that store is ever served from shard 0 again, although its rows stay there until the
   post-submission cleanup (§4). Admin reads honour ownership the same way (§8), and so does the ES sync.
+
+### 2.4 Login: which shard holds the account?
+Login already names the store: the body carries `storeSlug` and `email`, and `LOGIN_LOOKUP` reads
+`… FROM stores s LEFT JOIN users u ON u.store_id = s.id AND u.email = ? WHERE s.slug = ?`. An email is unique **per
+store** (`uq_users_store_email (store_id, email)`), not platform-wide: the same address can be a customer in several
+stores, each with its own account. So the route is:
+1. `slug → store_id` on the global `stores` (shard 0; cached with the directory);
+2. `store_id → shard` from the directory;
+3. the unchanged `LOGIN_LOOKUP` on that shard (it has the `stores` reference copy).
+
+A move changes nothing here: neither the slug nor the store id changes, only `shard_map`. Admin login
+(`ADMIN_BY_EMAIL`, no store) stays on the global DB. `/me` (`USER_BY_ID … AND u.store_id <=> ?`) runs on the token
+store's shard; for the admin, on the global DB.
+
+If Souqly ever offered a login **without** a store (email only), the answer would be a global
+`login_directory (email_hash BINARY(32), store_id, PRIMARY KEY (email_hash, store_id))`, one row per account,
+`email_hash = SHA-256(lower(email))` (no address in the directory). It maps to `store_id`, not to a shard, so a store
+move never touches it; only registration and an email change write it (an outbox row in the shard's transaction,
+applied to the directory, so the two databases never need a distributed transaction). Several rows for one email
+→ the client picks the store. Not built: today's login does not need it.
 
 ## 3. Shard 1: a mysqld on port 3308
 
