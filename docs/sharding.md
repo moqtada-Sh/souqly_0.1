@@ -1,0 +1,341 @@
+# X1 · Sharding by tenant (design, 28 Dec 2026)
+
+Status: **design only**. Nothing here has run. Every DDL statement and server command is shown and approved
+before it runs (project rules). Writes during tests: store 201 only, `restoreDemo` + `assertGapFree` after.
+
+## 0. Summary
+
+| Decision | Choice |
+|---|---|
+| Shard key | `store_id` (a store and everything it owns live on exactly one shard) |
+| Routing | directory: `shard_map(store_id → shard_id, state, version)` in the global DB, cached in the API (Redis pub/sub invalidation + 5 s TTL), and a **fence row on every shard** that is the final authority for writes |
+| Shard 0 | the current primary (`127.0.0.1:3306`), all stores today; also the global DB |
+| Shard 1 | new mysqld on the same server, port 3308 (`mysql-shard1.service`), its own binlog, GTID, TLS, least-privilege users |
+| Move | online per store: bulk copy while the store works, short write freeze, chunk-checksum delta, verify, flip, delayed cleanup; rollback at every step |
+| IDs | per-shard AUTO_INCREMENT ranges (shard k starts at k × 10¹² for BIGINT ids); moved rows keep their ids |
+| Checkout | always one shard: a cart is per store by construction (`cart:<storeId>:<userId>`) |
+| Admin GMV | scatter-gather in parallel, exact merge in integer cents; shard 0 part keeps the replica + GTID guard |
+| Search | Elasticsearch index unchanged (global); MySQL hydration grouped by shard |
+
+What is not claimed: this is not HA (both shards on one host, one failure domain), and the demo moves a few stores,
+not a rebalancing of the whole platform. §3.4 says what changes with a second server.
+
+## 1. Tables: global vs tenant-scoped
+
+From the repo (migrations 001–019, `backend/src/sql/*`, the T03 guard test). The base tables came with the dataset and
+are not in the repo, so step 1 of the plan (§11) reads their real columns, id types and foreign keys read-only:
+
+```sql
+-- read-only, information_schema only (no table data)
+SELECT table_name, column_name, column_type, extra FROM information_schema.columns
+ WHERE table_schema = 'shopdb_full' AND (column_name IN ('id','store_id','tenant_id','customer_id','order_id','product_id','user_id') OR extra LIKE '%auto_increment%')
+ ORDER BY table_name, ordinal_position;
+SELECT table_name, constraint_name, column_name, referenced_table_name, referenced_column_name
+  FROM information_schema.key_column_usage
+ WHERE table_schema = 'shopdb_full' AND referenced_table_name IS NOT NULL ORDER BY table_name;
+SELECT table_name, table_rows, ROUND((data_length + index_length) / 1048576) AS mb, auto_increment
+  FROM information_schema.tables WHERE table_schema = 'shopdb_full' ORDER BY mb DESC;
+```
+
+| Table | Kind | Lives on | Why |
+|---|---|---|---|
+| `tenants` | global | shard 0 (master), **reference copy** on every shard | FK target of `stores`; 180 rows, changes rarely |
+| `stores` | global | shard 0 (master), **reference copy** on every shard | FK target of every tenant table; login resolves the slug here |
+| `shard_map`, `shards` | global (new) | shard 0 only | the directory (§2) |
+| `users` (role `admin`, `store_id IS NULL`) | global | shard 0 | the platform admin has no store |
+| `users` (merchant, customer) | tenant | the store's shard | `store_id NOT NULL`, FK to `customers` (`fk_users_customer`) must stay local |
+| `customers` | tenant | the store's shard | `store_id` (idx_customers_store_created, migration 010) |
+| `products` | tenant | the store's shard | `store_id`; `updated_at` (019) feeds the ES sync |
+| `orders` | tenant | the store's shard | `store_id`, `UNIQUE (store_id, order_number)` (011) |
+| `order_items` | tenant | the store's shard | `store_id` (guard test); FK to orders dropped in 013 |
+| `payments` | tenant | the store's shard | `store_id` |
+| `events` | tenant | the store's shard | `store_id`, partitioned by month (015–018); no FK |
+| `store_order_seq` | tenant | the store's shard | one row per store; gap-free numbering must move with the orders |
+| `idempotency_keys` | tenant | the store's shard | PK `(store_id, idem_key)`, FKs to users and orders (local) |
+| `store_shard_state` | per shard (new) | every shard | the fence (§2.3) |
+| `schema_migrations` | per shard | every shard | each shard has its own migration history |
+
+Foreign keys therefore never cross a shard: tenant → tenant (same store, same shard), tenant → `stores`/`tenants`
+(reference copy on the same shard). The reference copies are written only by the shard tool (`db/x1/sync-ref.mts`:
+upsert all rows from shard 0, compare a checksum); the app never writes `stores` or `tenants` today.
+
+## 2. Routing
+
+### 2.1 Directory (global DB, shard 0)
+```sql
+-- migration 020 (shown for approval; not run)
+CREATE TABLE shards (
+  shard_id   TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+  name       VARCHAR(32) NOT NULL UNIQUE,          -- 'shard0', 'shard1'; host/port/credentials are in .env, not here
+  status     ENUM('active','draining','down') NOT NULL DEFAULT 'active',
+  id_base    BIGINT UNSIGNED NOT NULL              -- first AUTO_INCREMENT value of this shard (§7)
+) ENGINE=InnoDB;
+CREATE TABLE shard_map (
+  store_id   INT UNSIGNED NOT NULL PRIMARY KEY,
+  shard_id   TINYINT UNSIGNED NOT NULL,
+  state      ENUM('active','migrating','readonly') NOT NULL DEFAULT 'active',
+  version    INT UNSIGNED NOT NULL DEFAULT 1,      -- bumped on every change; compare-and-set by the mover
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  CONSTRAINT fk_shard_map_store FOREIGN KEY (store_id) REFERENCES stores (id),
+  CONSTRAINT fk_shard_map_shard FOREIGN KEY (shard_id) REFERENCES shards (shard_id)
+) ENGINE=InnoDB;
+INSERT INTO shards VALUES (0, 'shard0', 'active', 0), (1, 'shard1', 'active', 1000000000000);
+INSERT INTO shard_map (store_id, shard_id) SELECT id, 0 FROM stores;   -- 201 rows
+```
+
+### 2.2 Cache in the API
+- `ShardDirectory` (`backend/src/db/shards.ts`): loads `shard_map` (201 rows) at start, keeps `{shardId, state,
+  version}` per store; refresh on a 5 s TTL and immediately on a Redis pub/sub message `souqly:shard_map` (the mover
+  publishes `{storeId, version}` after every change). A message with a lower version than the cached one is ignored.
+- A cache miss or a down Redis never blocks: the directory is read from shard 0 (indexed PK, one row).
+- The cache is a speed-up only. Correctness comes from the fence (§2.3): a stale cache costs one retry, never a write
+  to the wrong shard.
+
+### 2.3 The fence (on every shard)
+```sql
+-- migration 021, on every shard (shown for approval; not run)
+CREATE TABLE store_shard_state (
+  store_id INT UNSIGNED NOT NULL PRIMARY KEY,
+  state    ENUM('active','migrating','incoming','moved') NOT NULL,
+  version  INT UNSIGNED NOT NULL,
+  moved_to TINYINT UNSIGNED NULL,
+  CONSTRAINT fk_sss_store FOREIGN KEY (store_id) REFERENCES stores (id)
+) ENGINE=InnoDB;
+INSERT INTO store_shard_state (store_id, state, version) SELECT id, 'active', 1 FROM stores;   -- shard 0 only
+```
+- **Every write transaction** on tenant data starts with
+  `SELECT state, version FROM store_shard_state WHERE store_id = ? FOR SHARE` on the shard it writes to (batched into
+  the checkout's first round trip, so no extra round trip). `active` → continue; anything else → ROLLBACK and
+  `503 STORE_MIGRATING` (`Retry-After: 2`) or, for `moved`, invalidate the cache entry and retry once on `moved_to`.
+- The mover sets `migrating` with `UPDATE … WHERE store_id = ?`: it waits for the in-flight write transactions that
+  hold the shared lock, and every later write sees `migrating`. This is the freeze, and it does not depend on any
+  cache being fresh.
+- Single-statement writes outside a transaction (product-view events) become
+  `INSERT INTO events (…) SELECT … FROM store_shard_state WHERE store_id = ? AND state = 'active'`: 0 rows while a
+  store moves (a view event is best effort).
+- Reads do not take the fence: during a move they keep reading the source (the data is still there and frozen),
+  so a store stays readable for the whole move.
+
+## 3. Shard 1: a mysqld on port 3308
+
+### 3.1 Measure first (Moqtada runs these; read-only)
+```bash
+free -h; nproc; cat /proc/meminfo | grep -E 'MemTotal|MemAvailable|SwapTotal'
+systemctl show mysql mysql-replica -p MemoryCurrent -p MemoryMax
+ps -o pid,rss,cmd -C mysqld | awk 'NR==1 || /mysqld/ {printf "%s %.0f MiB %s\n", $1, $2/1024, $4}'
+sudo mysql -e "SELECT @@innodb_buffer_pool_size/1048576 AS bp_mb, @@max_connections"
+df -h /; sudo du -sh /var/lib/mysql /var/lib/mysql-replica /backup
+```
+### 3.2 Sizes (to confirm with §3.1)
+The moved stores are small (store 201: a dozen products and its demo orders; the real stores chosen in §4 are among
+the smallest, a few MB each), so shard 1 needs little cache:
+
+| `available` before | shard 1 buffer pool | `MemoryMax` | note |
+|---|---|---|---|
+| ≥ 1.2 GiB | 256M | 700M | default |
+| 0.9–1.2 GiB | 128M | 450M | `max_connections` 20 |
+| < 0.9 GiB | do not start; stop the replica for the demo (learning only) or shrink it to 256M first | | |
+
+`OOMScoreAdjust=800` (the replica keeps 900, so the OOM killer takes the replica first, then shard 1, never
+production). Disk: shard 1 data ≈ size of the moved stores ×2 (data + binlog), well under 1 GB; 68G free.
+
+### 3.3 The instance (files in `ops/shard1/`, installed like the replica)
+- `shard1.cnf`: `port 3308`, `bind_address 127.0.0.1`, `datadir /var/lib/mysql-shard1`,
+  `socket /run/mysqld-shard1/mysqld.sock`, `log_error /var/log/mysql/shard1-error.log`, `server_id 3`, `gtid_mode ON`,
+  `enforce_gtid_consistency ON`, `log_bin` ON (shard 1 has its own PITR), `binlog_expire_logs_seconds 691200`,
+  `require_secure_transport ON` (TLS for every TCP client), `innodb_buffer_pool_size` per §3.2, small buffers as the
+  replica, `mysqlx OFF`.
+- `mysql-shard1.service`: copy of `mysql-replica.service` with `MemoryMax`, `OOMScoreAdjust=800`,
+  `Environment=MYSQLD_PARENT_PID=1` (the 3707 lesson of R5), `Restart=on-failure`.
+- AppArmor local lines for the datadir, run dir, log, cnf (same pattern as the replica).
+- `--initialize` (random root password written to the error log → `ALTER USER root@localhost IDENTIFIED WITH
+  auth_socket`, so root is socket + sudo only, like production).
+- Users (passwords generated into the `.env` files as in D5, never displayed; all `REQUIRE SSL`):
+
+| User | Grants on shard 1 | Used by |
+|---|---|---|
+| `souqly_app` | `SELECT, INSERT, UPDATE, DELETE ON shopdb_full.*` | the API (same name, its own password: `DB_SHARD1_PASSWORD`) |
+| `souqly_mover` | `SELECT, INSERT, UPDATE, DELETE ON shopdb_full.*` (also created on shard 0) | `db/x1/move-store.mts` only |
+| `souqly_dba` | as on shard 0 (DDL for the shard schema, performance_schema) | migrations, measurements |
+| `souqly_monitor` | `PROCESS, REPLICATION CLIENT`, `SELECT ON performance_schema.*`, 3 connections | mysqld_exporter |
+| `souqly_backup` | as on shard 0 | nightly dump + binlog copy (§9) |
+
+Schema: the tenant tables are created from `SHOW CREATE TABLE` on shard 0 (same columns, keys, partitions, FKs;
+migrations 001–019 included), then `AUTO_INCREMENT = 1000000000000` per table (§7). Shown as one reviewed DDL file.
+
+### 3.4 If shard 1 were another server
+- A separate failure domain: the only setup where sharding also limits the blast radius (here a host failure takes
+  both shards).
+- Private network or WireGuard between app and shards; MySQL never on a public interface; firewall: 3306 only from
+  the app hosts. No SSH tunnel per shard in production (the app runs next to the databases).
+- TLS with a real CA and `ssl-mode=VERIFY_IDENTITY`; per-host certificates.
+- The mover copies over the network (latency ×chunks): two-phase copy matters more; bandwidth throttle.
+- Each host has its own backup, binlog copy, off-site pull, exporter and node_exporter; `shards` gains host/port
+  (credentials still outside the DB).
+- Memory is no longer shared: shard 1 can use a normal buffer pool.
+
+## 4. Moving a store online (shard 0 → shard 1)
+
+Tool: `db/x1/move-store.mts --store <id> --to <shard>` (laptop, through the tunnel, user `souqly_mover`, TLS), with
+`--dry-run`, `--rollback`, `--cleanup`. Every step logs a UTC timestamp; the run writes `evidence/x1/move_<store>_<stamp>.md`.
+
+| # | Step | Writes for the store | Reads |
+|---|---|---|---|
+| 0 | preflight: target has the schema and the store in its `stores` copy; target fence row absent or `moved`; source fence `active`; sizes; disk | allowed | allowed |
+| 1 | target fence `incoming` (target refuses writes; scatter-gather ignores the target's copy) | allowed | source |
+| 2 | **bulk copy** by PK chunks of 2,000 rows, FK order: customers, users, products, store_order_seq, orders, order_items, payments, events, idempotency_keys (`INSERT … ON DUPLICATE KEY UPDATE`, moved rows keep their ids) | allowed | source |
+| 3 | **freeze**: `shard_map.state = 'migrating'` (CAS on version) + source fence `migrating` (waits for in-flight writes) | **503 STORE_MIGRATING** | source |
+| 4 | **delta**: per table, per chunk of 2,000 ids, `COUNT(*)` + `BIT_XOR(CRC32(CONCAT_WS('#', every column)))` on both sides; a differing chunk is deleted on the target and copied again; ids above the copied max copied | 503 | source |
+| 5 | **verify**: per table count + checksum of the whole store on both sides equal; `store_order_seq` equal; `assertGapFree` on the target | 503 | source |
+| 6 | **flip**: `shard_map SET shard_id = 1, state = 'active', version = version + 1 WHERE store_id = ? AND version = ?`; target fence `active`; source fence `moved` (`moved_to = 1`); Redis publish | resume on shard 1 | shard 1 |
+| 7 | **cleanup** (separate command, after the cache TTL ×6 = 30 s and after shard 1's next dump): delete the store's rows on the source in chunks, children first; the source fence row stays `moved` (tombstone) | — | — |
+
+**Downtime per store** = write-freeze window, step 3 → step 6 (reads never stop). Measured twice: by the mover's
+timestamps, and from outside by a checkout driver on store 201 (`db/x1/drive.mts`, one checkout every 0.5 s,
+records each 503 and the first 201 on shard 1). Expected: store 201 under 1 s; a small real store a few seconds
+(delta + verify through the tunnel).
+
+**Rollback**
+- Before step 6: source fence back to `active`, `shard_map.state = 'active'`, target rows of the store deleted,
+  target fence row deleted. Nothing changed for the store.
+- After step 6, before cleanup: `move-store --store <id> --to 0` (the same steps in reverse; the source still holds
+  the data, so the delta is only what changed on shard 1).
+- After cleanup: the same reverse move (full copy).
+
+**Which stores** (decision): store 201 (live writes, the video), plus two of the smallest real stores (read-only
+traffic) to show a real data volume. Moving real stores deletes their rows from shard 0 at cleanup (thousands of
+rows): that cleanup runs only after its own approval, after shard 1 has a verified dump, and never in 00:15–01:00 UTC.
+
+## 5. Backend router
+
+- `config`: `DB_SHARD1_PORT` (13308 through the tunnel), `DB_SHARD1_PASSWORD`; unset = one shard (today's behaviour).
+- Pools per shard and kind: `poolFor(shardId, 'main' | 'batch')` (`db/pool.ts` grows a map; the replica pool stays a
+  shard 0 reader).
+- **Layer 1 (token)** unchanged: `storeId`, `tenantId`, `customerId` from the JWT only.
+- **Layer 2 (middleware)**: `tenantScope()` resolves `shardId` from the directory **for the token's store** and puts
+  it in `req.tenant` (`TenantCtx = { storeId, tenantId, shardId }`). Never from the request; the tamper stripping
+  stays.
+- **Layer 3 (SQL)** unchanged: every tenant statement keeps `store_id = ?`. Repository functions take `TenantCtx` and
+  get their pool from `t.shardId`; global statements (tenants, stores, shard_map, admin users) use `globalPool()`.
+  The guard test gains a rule: a statement on a tenant table executed through `globalPool()` fails the test (the
+  repositories are typed so it does not compile either). A wrong shard returns no rows (404), never another store's.
+- Login (`LOGIN_LOOKUP` joins users + stores by slug): slug → store id on the global DB, then the same statement on
+  that store's shard (it has the `stores` copy). Admin login: global.
+- Transactions (`withTransaction`): run on the tenant's shard; start with the fence (§2.3); a `moved` answer
+  invalidates the cache and retries once.
+- `restoreDemo`/`assertGapFree`/`snapshotDemo` route through `poolFor(directory(201))`.
+- Metrics: `souqly_shard_queries_total{shard}`, `souqly_shard_route_retries_total{reason}`,
+  `souqly_shard_store_state{state}`; logs carry `shard`.
+- Proof: `npm run proof:isolation` must pass unchanged with store 201 on shard 1.
+
+## 6. Checkout
+
+- A checkout is one local ACID transaction on **one** shard: the cart is per store (`cart:<storeId>:<userId>`) and
+  a customer belongs to one store, so a cart can never hold two stores. The T04 rules (lock order, gap-free sequence,
+  idempotency, retries) stay exactly as they are, on the store's shard.
+- If Souqly ever had a marketplace-wide cart (not today), the design would be: split the cart by store → one
+  sub-order per store, each its own local transaction on its shard; a global `checkout_groups` row (group
+  idempotency key, status); each sub-order's idempotency key = `sha256(groupKey + storeId)`, so a retry replays the
+  committed sub-orders and only runs the missing ones; payment authorised once for the total, captured per
+  committed sub-order, voided for a failed one (saga with compensation); the group ends `complete` or `partial` and
+  the client sees per-store results. No XA/2PC: a coordinator crash would leave locks held on both shards.
+
+## 7. Global IDs
+
+`orders.id`, `users.id`, `order_id` and `user_id` are `BIGINT UNSIGNED` (migrations 001, 003); the others are
+confirmed by the §1 query before anything is created.
+- Each shard gets its own AUTO_INCREMENT range: shard k starts at `k × 10¹²` (shard 0 is at ~6.0 × 10⁶ for orders and
+  would need ~10¹² orders to reach shard 1's range). Set with `ALTER TABLE … AUTO_INCREMENT = 1000000000000` on
+  shard 1's tables at creation; no global setting changes on production (`auto_increment_increment/offset` would
+  touch every table of shard 0).
+- Moved rows keep their ids (unique, since they leave shard 0 at cleanup and shard 0 never issues them again).
+- If the §1 query shows an `INT UNSIGNED` id (max 4.29 × 10⁹), that table's base becomes `k × 10⁹` instead (3 shards
+  of room), recorded in `shards.id_base` per table family.
+- JSON and JS stay safe: 10¹² < 2⁵³. Order numbers (`S<store>-<seq>`) are per store and move with
+  `store_order_seq`, so they never clash. ES documents use the same ids.
+
+## 8. Cross-shard reads
+
+**Admin GMV** (`/api/admin/reports/daily`): the GMV statement runs on every shard **in parallel**
+(`Promise.all`), each restricted to the stores that shard owns by joining its fence table
+(`JOIN store_shard_state f ON f.store_id = s.id AND f.state IN ('active','migrating')`), so a store that is mid-move
+(rows on both shards) is counted once. Merge: per day, `orders` summed and `gmv` summed in integer cents (DECIMAL
+strings, never floats). Response: `days`, plus `shards: [{shard, rows, ms, readFrom}]`.
+- Shard 0's part keeps the X2 path: replica when its GTID set covers the primary's (1 s guard), else the primary.
+  Shard 1 has no replica: its part reads its primary. The guard is per shard, because GTID sets are per server.
+- No global snapshot: each shard answers as of its own moment (fine for a daily report; stated in the docs).
+- A shard down → `503 SHARD_UNAVAILABLE` with the shard named (a partial GMV would be a wrong number).
+- Other global reads: tenants, stores, currencies (global DB); `PLATFORM_ANCHOR` = max over shards.
+
+**Search (ES)**: the index is global and keyed by product id, so ranking is unchanged. The MySQL hydration (rows
+returned with `store_id = ?`) groups the ids by shard and queries each shard in parallel; the LIKE fallback for the
+marketplace runs on every shard with the same LIMIT, then merges and cuts. The incremental sync (`db/x3/sync.mts`,
+`products.updated_at`) reads every shard.
+
+## 9. Ops
+
+- **Monitoring**: tunnel `-L 13308:127.0.0.1:3308`; `mysqld-exporter-shard1` (127.0.0.1:9106, `souqly_monitor`, TLS);
+  Prometheus job `mysqld-shard1`; Grafana row "Shards": up, QPS, connections, buffer pool, data size per shard, API
+  queries per shard, route retries, stores per state.
+- **Alerts**: `ShardDown` (`up{job="mysqld-shard1"} == 0 or mysql_up == 0` for 1 m, critical, runbook
+  `docs/runbooks/shard.md`), `ShardStoreMigrationStuck` (a store `migrating` for 10 m), `ShardRouteRetriesHigh`.
+- **Backup**: `souqly-backup.sh` and `souqly-binlog-copy.sh` take an instance argument (cnf, dump dir
+  `/backup/dumps/shard1`, binlog dir `/backup/binlog/shard1`); cron runs shard 1 after shard 0 (small, seconds);
+  metrics labelled `instance`; off-site pull includes `shard1/`; a restore drill of shard 1 into a scratch schema.
+  Cleanup on shard 0 waits for shard 1's first verified dump.
+
+## 10. Evidence and the video
+
+| Number | How |
+|---|---|
+| RAM/disk before and after shard 1 | §3.1 commands |
+| per store: rows per table, bulk copy rows/s, freeze window (ms), verify time | `move-store` report |
+| counts + checksums equal per table | `move-store` step 5 |
+| downtime seen by a client | `drive.mts`: 503 window, first success on shard 1 |
+| checkout p50/p95 for store 201 on shard 0 vs shard 1 | `npm run measure:checkout` before/after |
+| GMV scatter-gather: per shard ms, total ms, parallel vs sequential | report response + `db/x1/gmv-bench.mts` |
+| isolation still holds | `npm run proof:isolation` with 201 on shard 1 |
+| ShardDown fires/resolves | stop shard 1 for 2 min |
+| rollback | move 201 back to shard 0 and forward again, with times |
+
+Live (repeatable, store 201 only, cleanup by moving back + `restoreDemo`):
+1. `npx tsx ../db/x1/where.mts --store 201` (directory + both fence rows).
+2. `npx tsx ../db/x1/drive.mts --store 201` in one terminal, `npx tsx ../db/x1/move-store.mts --store 201 --to 1` in
+   another: the 503 window and the first checkout on shard 1.
+3. A checkout from the frontend as a 201 shopper; `where.mts` shows the order on shard 1.
+4. Admin GMV with per-shard timings.
+5. `move-store --store 201 --to 0` (rollback live).
+
+## 11. Plan (target Mon 28 Dec 16:00 local = 14:00 UTC)
+
+| # | Step | Who | Est. |
+|---|---|---|---|
+| 1 | Read-only schema audit (§1 queries); pick the 2 small stores (sizes per table) | me | 20 min |
+| 2 | Server measurements (§3.1); choose sizes | Moqtada | 10 min |
+| 3 | `ops/shard1/` files; local rehearsal of the instance in Docker | me | 30 min |
+| 4 | Install shard 1 on the server: cnf, unit, AppArmor, initialize, root → auth_socket, TLS check (commands shown) | Moqtada | 30 min |
+| 5 | Users on shard 1 + `souqly_mover` on shard 0 (D5 method, nothing displayed) | both | 20 min |
+| 6 | Schema on shard 1 (DDL file from `SHOW CREATE TABLE`, AUTO_INCREMENT bases) + reference copy of tenants/stores; migrations 020/021 on shard 0 (shown first) | me, after approval | 40 min |
+| 7 | Backend router (§5) + tests; diff shown before commit | me | 2 h 30 |
+| 8 | `move-store`, `where`, `drive`, `sync-ref`; rehearsal on two local containers (move, rollback, cleanup, concurrent checkouts) | me | 1 h 30 |
+| 9 | Monitoring: tunnel, exporter, job, alerts, Grafana row | me | 30 min |
+| 10 | Backup of shard 1 (scripts with an instance argument, cron), first dump | Moqtada + me | 30 min |
+| 11 | Live on the server: move 201 under load, checks, then the 2 real stores (copy, verify, flip; cleanup only after approval and dump), scatter-gather, ShardDown, rollback demo | both | 1 h |
+| 12 | Evidence, docs, master plan | me | 30 min |
+
+Total ≈ 9 h of work. Cut lines if behind, in this order: the 2 real stores (201 only); the two-phase copy (freeze
+first, then copy: fine for 201's size); backup automation (manual dump of shard 1 documented instead). The router,
+the fence, the move with rollback, scatter-gather and ShardDown are never cut.
+
+## 12. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Memory: a third mysqld on a host with ~1.7 GiB available | measure first (§3.1), 256M/700M cap, OOMScoreAdjust order, replica stoppable |
+| Routing regression leaks or loses tenant data | fence + typed pools + guard test rule + `proof:isolation` on shard 1 |
+| Stale directory cache | the fence decides; `moved` → one retry; cleanup only after 30 s |
+| Double counting in GMV during a move | ownership join on the fence table |
+| Real stores' data deleted from shard 0 | only after verify + shard 1 dump + approval; rollback = reverse move |
+| Unknown id types / FKs in the base tables | step 1 audit before any DDL |
+| Deadline (Tue 29 23:59) | target Mon 16:00, cut lines above |
+| Backup window | no move, copy or cleanup in 00:15–01:00 UTC; the mover refuses to start in it |
