@@ -1,6 +1,7 @@
 # X1 · Sharding by tenant (design, 28 Dec 2026)
 
-Status: **design only**. Nothing here has run. Every DDL statement and server command is shown and approved
+Status: **design only** (approved 28 Dec with five changes: login routing §2.4, customer-per-store audit §1,
+id-type audit §7, one real store §4, no deletion on shard 0 before submission §4). Nothing here has run. Every DDL statement and server command is shown and approved
 before it runs (project rules). Writes during tests: store 201 only, `restoreDemo` + `assertGapFree` after.
 
 ## 0. Summary
@@ -36,6 +37,26 @@ SELECT table_name, constraint_name, column_name, referenced_table_name, referenc
 SELECT table_name, table_rows, ROUND((data_length + index_length) / 1048576) AS mb, auto_increment
   FROM information_schema.tables WHERE table_schema = 'shopdb_full' ORDER BY mb DESC;
 ```
+
+**Stop conditions of the audit** (any one stops X1 before any DDL, and is reported first):
+- An id column (`id`, `*_id`) that is not `BIGINT` where §7 needs a range: reported with its type (§7 has the
+  INT plan).
+- **A customer tied to more than one store.** The data model says a customer belongs to one store (`customers.store_id`);
+  the audit checks that every row that names a customer agrees with it, each statement `EXPLAIN`ed first and run
+  only after 01:00 UTC (each is one scan of a big table, 10–40 s):
+  ```sql
+  -- orders whose store differs from their customer's store (must be 0)
+  EXPLAIN FORMAT=TREE SELECT COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE c.store_id <> o.store_id;
+  -- customers with orders in more than one store (must be 0)
+  EXPLAIN FORMAT=TREE SELECT COUNT(*) FROM (SELECT customer_id FROM orders GROUP BY customer_id HAVING COUNT(DISTINCT store_id) > 1) x;
+  -- logins, payments, items, events that point across stores (must be 0)
+  SELECT COUNT(*) FROM users u JOIN customers c ON c.id = u.customer_id WHERE u.store_id <> c.store_id;
+  EXPLAIN FORMAT=TREE SELECT COUNT(*) FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.store_id <> o.store_id;
+  EXPLAIN FORMAT=TREE SELECT COUNT(*) FROM order_items i JOIN orders o ON o.id = i.order_id WHERE i.store_id <> o.store_id;
+  EXPLAIN FORMAT=TREE SELECT COUNT(*) FROM events e JOIN customers c ON c.id = e.customer_id WHERE e.store_id <> c.store_id;
+  ```
+  The column names are confirmed by the first query of this section; a statement whose plan is not one scan plus
+  primary-key lookups is not run. A non-zero result means a store cannot move alone: stop and decide.
 
 | Table | Kind | Lives on | Why |
 |---|---|---|---|
@@ -91,6 +112,26 @@ INSERT INTO shard_map (store_id, shard_id) SELECT id, 0 FROM stores;   -- 201 ro
 - The cache is a speed-up only. Correctness comes from the fence (§2.3): a stale cache costs one retry, never a write
   to the wrong shard.
 
+### 2.4 Login: which shard holds the account?
+Login already names the store: the body carries `storeSlug` and `email`, and `LOGIN_LOOKUP` reads
+`… FROM stores s LEFT JOIN users u ON u.store_id = s.id AND u.email = ? WHERE s.slug = ?`. An email is unique **per
+store** (`uq_users_store_email (store_id, email)`), not platform-wide: the same address can be a customer in several
+stores, each with its own account. So the route is:
+1. `slug → store_id` on the global `stores` (shard 0; cached with the directory);
+2. `store_id → shard` from the directory;
+3. the unchanged `LOGIN_LOOKUP` on that shard (it has the `stores` reference copy).
+
+A move changes nothing here: neither the slug nor the store id changes, only `shard_map`. Admin login
+(`ADMIN_BY_EMAIL`, no store) stays on the global DB. `/me` (`USER_BY_ID … AND u.store_id <=> ?`) runs on the token
+store's shard; for the admin, on the global DB.
+
+If Souqly ever offered a login **without** a store (email only), the answer would be a global
+`login_directory (email_hash BINARY(32), store_id, PRIMARY KEY (email_hash, store_id))`, one row per account,
+`email_hash = SHA-256(lower(email))` (no address in the directory). It maps to `store_id`, not to a shard, so a store
+move never touches it; only registration and an email change write it (an outbox row in the shard's transaction,
+applied to the directory, so the two databases never need a distributed transaction). Several rows for one email
+→ the client picks the store. Not built: today's login does not need it.
+
 ### 2.3 The fence (on every shard)
 ```sql
 -- migration 021, on every shard (shown for approval; not run)
@@ -113,8 +154,12 @@ INSERT INTO store_shard_state (store_id, state, version) SELECT id, 'active', 1 
 - Single-statement writes outside a transaction (product-view events) become
   `INSERT INTO events (…) SELECT … FROM store_shard_state WHERE store_id = ? AND state = 'active'`: 0 rows while a
   store moves (a view event is best effort).
-- Reads do not take the fence: during a move they keep reading the source (the data is still there and frozen),
-  so a store stays readable for the whole move.
+- Reads during a move keep using the source (the data is there and frozen), so a store stays readable throughout.
+- After the flip the source row is `moved`, and the source **refuses reads too**: every tenant request checks the
+  fence row of the shard it was routed to (one primary-key read; remembered in the API for 2 s per store and shard,
+  and dropped at once by the Redis invalidation). `moved` → the cache entry is refreshed and the request goes to
+  `moved_to`. Nothing for that store is ever served from shard 0 again, although its rows stay there until the
+  post-submission cleanup (§4). Admin reads honour ownership the same way (§8), and so does the ES sync.
 
 ## 3. Shard 1: a mysqld on port 3308
 
@@ -188,7 +233,7 @@ Tool: `db/x1/move-store.mts --store <id> --to <shard>` (laptop, through the tunn
 | 4 | **delta**: per table, per chunk of 2,000 ids, `COUNT(*)` + `BIT_XOR(CRC32(CONCAT_WS('#', every column)))` on both sides; a differing chunk is deleted on the target and copied again; ids above the copied max copied | 503 | source |
 | 5 | **verify**: per table count + checksum of the whole store on both sides equal; `store_order_seq` equal; `assertGapFree` on the target | 503 | source |
 | 6 | **flip**: `shard_map SET shard_id = 1, state = 'active', version = version + 1 WHERE store_id = ? AND version = ?`; target fence `active`; source fence `moved` (`moved_to = 1`); Redis publish | resume on shard 1 | shard 1 |
-| 7 | **cleanup** (separate command, after the cache TTL ×6 = 30 s and after shard 1's next dump): delete the store's rows on the source in chunks, children first; the source fence row stays `moved` (tombstone) | — | — |
+| 7 | **no deletion before submission.** The source keeps the store's rows, fenced `moved` (no read, no write, not counted). The physical cleanup is a separate step **after the submission** (§4, below) | — | — |
 
 **Downtime per store** = write-freeze window, step 3 → step 6 (reads never stop). Measured twice: by the mover's
 timestamps, and from outside by a checkout driver on store 201 (`db/x1/drive.mts`, one checkout every 0.5 s,
@@ -196,15 +241,22 @@ records each 503 and the first 201 on shard 1). Expected: store 201 under 1 s; a
 (delta + verify through the tunnel).
 
 **Rollback**
-- Before step 6: source fence back to `active`, `shard_map.state = 'active'`, target rows of the store deleted,
-  target fence row deleted. Nothing changed for the store.
-- After step 6, before cleanup: `move-store --store <id> --to 0` (the same steps in reverse; the source still holds
-  the data, so the delta is only what changed on shard 1).
-- After cleanup: the same reverse move (full copy).
+- Before step 6: source fence back to `active`, `shard_map.state = 'active'`, the target's rows of the store
+  deleted (on shard 1 only), target fence row deleted. Nothing changed for the store.
+- After step 6: `move-store --store <id> --to 0`. The source still holds every row, so the reverse move is a
+  chunk-checksum delta of what changed on shard 1 (for store 201: the checkouts made since), then the same freeze,
+  verify and flip.
 
-**Which stores** (decision): store 201 (live writes, the video), plus two of the smallest real stores (read-only
-traffic) to show a real data volume. Moving real stores deletes their rows from shard 0 at cleanup (thousands of
-rows): that cleanup runs only after its own approval, after shard 1 has a verified dump, and never in 00:15–01:00 UTC.
+**Which stores** (decision 28 Dec): store 201 (live writes, the video) and **one** small real store, chosen by the
+audit (rows per table for the smallest stores, each count `EXPLAIN`ed first and taken through the
+`store_id` indexes: `idx_orders_store_created` (004), `idx_customers_store_created` (010), the events
+`(store_id, occurred_at)` index (006)). The real store only gets read traffic.
+
+**Cleanup after the submission** (not before Wed 30 Dec; its own approval; outside 00:15–01:00 UTC): only once
+shard 1 has a verified dump and a restore drill, delete the moved stores' rows on shard 0 in chunks of 1,000 by
+primary key, children first (idempotency_keys, payments, order_items, events, orders, products, users, customers,
+store_order_seq); the fence row stays `moved` as a tombstone. Until then shard 0 holds a frozen, fenced copy, which
+also makes the rollback a small delta.
 
 ## 5. Backend router
 
@@ -249,8 +301,15 @@ confirmed by the §1 query before anything is created.
   shard 1's tables at creation; no global setting changes on production (`auto_increment_increment/offset` would
   touch every table of shard 0).
 - Moved rows keep their ids (unique, since they leave shard 0 at cleanup and shard 0 never issues them again).
-- If the §1 query shows an `INT UNSIGNED` id (max 4.29 × 10⁹), that table's base becomes `k × 10⁹` instead (3 shards
-  of room), recorded in `shards.id_base` per table family.
+- If the audit shows an `INT` id (as `stores.id` and every `store_id` are: `INT UNSIGNED`, 4.29 × 10⁹), the plan for
+  that table:
+  - **tables that never get new rows from the app** (`stores`, `tenants`): global, ids issued only by shard 0, so no
+    range is needed;
+  - **an INT id on a table that moves and grows** (e.g. if `products.id` or `customers.id` is INT): shard 1 starts at
+    `2,000,000,000` for UNSIGNED (shard 0 is far below; room for one more shard up to 4.29 × 10⁹), or `1,500,000,000`
+    for a signed INT (max 2.147 × 10⁹). Recorded per table in the shard-1 DDL file.
+  - Widening the column to BIGINT is the long-term answer, but it rebuilds the table on shard 0 (millions of rows,
+    plus every FK that references it): not before the submission.
 - JSON and JS stay safe: 10¹² < 2⁵³. Order numbers (`S<store>-<seq>`) are per store and move with
   `store_order_seq`, so they never clash. ES documents use the same ids.
 
@@ -263,6 +322,8 @@ confirmed by the §1 query before anything is created.
 strings, never floats). Response: `days`, plus `shards: [{shard, rows, ms, readFrom}]`.
 - Shard 0's part keeps the X2 path: replica when its GTID set covers the primary's (1 s guard), else the primary.
   Shard 1 has no replica: its part reads its primary. The guard is per shard, because GTID sets are per server.
+- After the flip the source's fence row is `moved`, so shard 0 (and its replica, which receives the fence change
+  through replication) no longer counts the store although its rows are still there.
 - No global snapshot: each shard answers as of its own moment (fine for a daily report; stated in the docs).
 - A shard down → `503 SHARD_UNAVAILABLE` with the shard named (a partial GMV would be a wrong number).
 - Other global reads: tenants, stores, currencies (global DB); `PLATFORM_ANCHOR` = max over shards.
@@ -310,7 +371,7 @@ Live (repeatable, store 201 only, cleanup by moving back + `restoreDemo`):
 
 | # | Step | Who | Est. |
 |---|---|---|---|
-| 1 | Read-only schema audit (§1 queries); pick the 2 small stores (sizes per table) | me | 20 min |
+| 1 | Read-only audit after 01:00 UTC (§1: columns, id types, FKs, sizes; customer-per-store checks with EXPLAIN first); pick the one small real store; **stop and report** on any stop condition | me | 30 min |
 | 2 | Server measurements (§3.1); choose sizes | Moqtada | 10 min |
 | 3 | `ops/shard1/` files; local rehearsal of the instance in Docker | me | 30 min |
 | 4 | Install shard 1 on the server: cnf, unit, AppArmor, initialize, root → auth_socket, TLS check (commands shown) | Moqtada | 30 min |
@@ -320,10 +381,10 @@ Live (repeatable, store 201 only, cleanup by moving back + `restoreDemo`):
 | 8 | `move-store`, `where`, `drive`, `sync-ref`; rehearsal on two local containers (move, rollback, cleanup, concurrent checkouts) | me | 1 h 30 |
 | 9 | Monitoring: tunnel, exporter, job, alerts, Grafana row | me | 30 min |
 | 10 | Backup of shard 1 (scripts with an instance argument, cron), first dump | Moqtada + me | 30 min |
-| 11 | Live on the server: move 201 under load, checks, then the 2 real stores (copy, verify, flip; cleanup only after approval and dump), scatter-gather, ShardDown, rollback demo | both | 1 h |
+| 11 | Live on the server: move 201 under load, checks, then the one real store (copy, verify, flip; no deletion on shard 0), scatter-gather, ShardDown, rollback demo | both | 1 h |
 | 12 | Evidence, docs, master plan | me | 30 min |
 
-Total ≈ 9 h of work. Cut lines if behind, in this order: the 2 real stores (201 only); the two-phase copy (freeze
+Total ≈ 9 h of work. Cut lines if behind, in this order: the real store (201 only); the two-phase copy (freeze
 first, then copy: fine for 201's size); backup automation (manual dump of shard 1 documented instead). The router,
 the fence, the move with rollback, scatter-gather and ShardDown are never cut.
 
@@ -335,7 +396,8 @@ the fence, the move with rollback, scatter-gather and ShardDown are never cut.
 | Routing regression leaks or loses tenant data | fence + typed pools + guard test rule + `proof:isolation` on shard 1 |
 | Stale directory cache | the fence decides; `moved` → one retry; cleanup only after 30 s |
 | Double counting in GMV during a move | ownership join on the fence table |
-| Real stores' data deleted from shard 0 | only after verify + shard 1 dump + approval; rollback = reverse move |
+| Real store's data deleted from shard 0 | no deletion before the submission; fenced `moved` instead; cleanup after a shard-1 dump, drill and approval |
+| A customer or row that spans stores | audit stop condition before any DDL |
 | Unknown id types / FKs in the base tables | step 1 audit before any DDL |
 | Deadline (Tue 29 23:59) | target Mon 16:00, cut lines above |
 | Backup window | no move, copy or cleanup in 00:15–01:00 UTC; the mover refuses to start in it |
