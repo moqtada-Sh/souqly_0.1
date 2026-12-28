@@ -1,0 +1,8 @@
+# up on shopdb_full as souqly_dba@localhost (MySQL 8.4.13-0ubuntu0.26.04.1) at 2026-12-28T01:36:26.648Z
+
+== 021_store_shard_state.sql
+   CREATE TABLE store_shard_state (                                         0 rows, 120 ms
+   INSERT INTO store_shard_state (store_id, state, version) SELECT id, 'a   201 rows, 105 ms
+   SELECT state, COUNT(*) AS stores FROM store_shard_state GROUP BY state   [{"state":"active","stores":"201"}], 100 ms
+   SELECT COUNT(*) AS stores_without_fence FROM stores s LEFT JOIN store_   [{"stores_without_fence":"0"}], 99 ms
+   recorded 021_store_shard_state

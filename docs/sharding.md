@@ -88,7 +88,7 @@ the `INT UNSIGNED` columns are `stores.id`, `tenants.id` and every `store_id`/`t
 
 Foreign keys therefore never cross a shard: tenant → tenant (same store, same shard; the audit found no item whose
 product is in another store), tenant → `stores`/`tenants`
-(reference copy on the same shard). The reference copies are written only by the shard tool (`db/x1/sync-ref.mts`:
+(reference copy on the same shard). The reference copies are written only by the shard tool (`db/x1/shard1-schema.mts apply`, which also checks them:
 upsert all rows from shard 0, compare a checksum); the app never writes `stores` or `tenants` today.
 
 ## 2. Routing

@@ -1,0 +1,11 @@
+# up on shopdb_full as souqly_dba@localhost (MySQL 8.4.13-0ubuntu0.26.04.1) at 2026-12-28T01:36:22.999Z
+
+== 020_shard_directory.sql
+   CREATE TABLE shards (                                                    0 rows, 134 ms
+   CREATE TABLE shard_map (                                                 0 rows, 121 ms
+   INSERT INTO shards (shard_id, name, status, id_base) VALUES (0, 'shard   2 rows, 104 ms
+   INSERT INTO shard_map (store_id, shard_id) SELECT id, 0 FROM stores      201 rows, 107 ms
+   SELECT COUNT(*) AS shards FROM shards                                    [{"shards":"2"}], 103 ms
+   SELECT shard_id, state, COUNT(*) AS stores FROM shard_map GROUP BY sha   [{"shard_id":0,"state":"active","stores":"201"}], 102 ms
+   SELECT COUNT(*) AS stores_without_map FROM stores s LEFT JOIN shard_ma   [{"stores_without_map":"0"}], 99 ms
+   recorded 020_shard_directory

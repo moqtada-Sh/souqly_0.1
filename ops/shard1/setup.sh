@@ -18,6 +18,7 @@ case "$step" in
     free -h; df -h /
     ss -ltnp | grep -E ':(3306|3307|3308)\b' || true
     systemctl show mysql mysql-replica -p MemoryCurrent -p MemoryMax
+    for u in mysql mysql-replica mysql-shard1; do echo "$u: $(systemctl is-enabled "$u" 2>&1) / $(systemctl is-active "$u" 2>&1)"; done
     ls -ld /var/lib/mysql-shard1 /etc/mysql/shard1.cnf 2>/dev/null || echo "no shard1 files yet"
     ;;
   files)

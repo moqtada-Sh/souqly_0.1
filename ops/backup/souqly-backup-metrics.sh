@@ -9,7 +9,10 @@
 #   souqly_backup_dumps                         dumps kept in /backup/dumps
 #   souqly_backup_last_binlog_copy_timestamp_seconds  mtime of the newest copied binlog (= when it was closed)
 #   souqly_backup_metrics_timestamp_seconds     when this file was written
-# Alerts (ops/monitoring/prometheus/alerts.yml): time() - last_dump_timestamp > 26 h.
+#   souqly_unit_enabled{unit}                   1 if `systemctl is-enabled` says enabled (comes back after a reboot)
+#   souqly_unit_active{unit}                    1 if `systemctl is-active` says active
+#     for mysql (shard 0), mysql-replica (X2) and mysql-shard1 (X1); a unit not installed reports 0 for both.
+# Alerts (ops/monitoring/prometheus/alerts.yml): time() - last_dump_timestamp > 26 h; a MySQL unit not enabled.
 set -euo pipefail
 TAG=metrics
 # shellcheck source=souqly-backup-lib.sh
@@ -40,6 +43,17 @@ INFO=$(ls -1 "$DUMPS"/"$DB"-*.sql.gz.info 2>/dev/null | sort | tail -n 1 || true
     echo "# TYPE souqly_backup_last_binlog_copy_timestamp_seconds gauge"
     echo "souqly_backup_last_binlog_copy_timestamp_seconds $(stat -c %Y "$BINLOGS/$LAST_BIN")"
   fi
+  # 28 Dec: mysql-replica was found 'disabled' (would not have come back after a reboot); this keeps it visible.
+  echo "# HELP souqly_unit_enabled 1 if the systemd unit is enabled (starts at boot)."
+  echo "# TYPE souqly_unit_enabled gauge"
+  echo "# HELP souqly_unit_active 1 if the systemd unit is active."
+  echo "# TYPE souqly_unit_active gauge"
+  for u in mysql mysql-replica mysql-shard1; do
+    [ "$(systemctl is-enabled "$u" 2>/dev/null || true)" = enabled ] && e=1 || e=0
+    [ "$(systemctl is-active "$u" 2>/dev/null || true)" = active ] && a=1 || a=0
+    echo "souqly_unit_enabled{unit=\"$u\"} $e"
+    echo "souqly_unit_active{unit=\"$u\"} $a"
+  done
   echo "# HELP souqly_backup_metrics_timestamp_seconds When this file was written."
   echo "# TYPE souqly_backup_metrics_timestamp_seconds gauge"
   echo "souqly_backup_metrics_timestamp_seconds $(date +%s)"

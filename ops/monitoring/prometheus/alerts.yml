@@ -181,3 +181,13 @@ groups:
         annotations:
           summary: Backup metrics are missing or stale (souqly-backup-metrics.sh not running)
           runbook: docs/runbooks/disk-and-backup.md
+
+      - alert: MySQLUnitNotEnabled
+        # souqly-backup-metrics.sh reads `systemctl is-enabled` every 15 min for mysql, mysql-replica, mysql-shard1.
+        # A disabled unit runs today but does not come back after a reboot (found on mysql-replica, 28 Dec).
+        expr: souqly_unit_enabled{job="node"} == 0
+        for: 20m
+        labels: { severity: warning }
+        annotations:
+          summary: "systemd unit {{ $labels.unit }} is not enabled (will not start after a reboot)"
+          runbook: docs/replication.md
