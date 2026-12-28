@@ -12,9 +12,7 @@ DB102 Advanced Database Systems · Final Project · Arab American University · 
 
 **Team:** Moqtada Shehadeh · Batool AbuYaman · Masa AbuLawi
 
-**Repository:** https://github.com/moqtada-Sh/souqly_0.1
-
-<div style="page-break-after: always"></div>
+**Repository:** https://github.com/moqtada-Sh/souqly_0.1 · **Appendix:** `DB102-Final-01-Souqly-Appendix.pdf`
 
 ## 1. Overview
 
@@ -26,9 +24,12 @@ The point of the project is the database, not the shop. We ran the application a
 measured, explained and fixed what was slow or unsafe, one course topic at a time. Every claim in this report can be
 reproduced live from the repository: each number names the evidence file it comes from.
 
-**The data** (schema `shopdb_full`, MySQL 8.4.13, buffer pool 4 GB): about 68 million rows: 180 tenants, 200 stores,
-1.49 M customers, 60 K products, 5.7 M orders, 13.2 M order items, 5.8 M payments and ~44 M events (4.1 GB).
-<!-- CLAUDE.md "The database"; evidence/t06/notes.md (43,999,992 events copied) -->
+**The data** (schema `shopdb_full`, MySQL 8.4.13, buffer pool 4 GB): **71.9 million rows imported**: 180 tenants,
+200 stores, 1.5 M customers, 60 K products, 6.0 M orders, 14.4 M order items, 6.0 M payments and 44.0 M events
+(4.1 GB). These are exact counts (`COUNT(*)`, 19 Dec). An earlier draft said "68 M", a figure carried over from
+our first project notes with no measurement behind it; its per-table numbers were low, like InnoDB's `table_rows`
+estimates. The unpartitioned copy of `events` (another 44 M rows, T06) is not counted. See appendix A.
+<!-- evidence/t07/pitr_2026-12-19.md (D3: orders 6,000,007, order_items 14,395,930, payments 5,975,947, customers 1,500,006, products 60,013, incl. demo store 201); evidence/t06/verify_2026-12-18T18-08-22.md (43,999,992 events) -->
 All writes in tests, measurements and demos go to one demo store (id 201) and are removed afterwards
 (`restoreDemo` + `assertGapFree`), so the real data stays as it was.
 
@@ -181,15 +182,21 @@ dropped or archived per partition. The unpartitioned table is kept until after s
 to `/backup`, checksums, a 7-day retention, and an off-site copy pulled to a laptop (200 files, 6.72 GiB,
 0 checksum errors). <!-- evidence/t07/offsite_pull_2026-12-19.md -->
 
+**Targets.** RPO ≤ 15 minutes: binlogs are copied off the data directory every 15 minutes, so losing the server
+loses at most the binlog not yet copied. RTO ≤ 30 minutes: a full dump restore takes about 20 minutes, plus the
+replay and the checks.
+
 **PITR drill** (store 201): three checkouts, then a mistake (`UPDATE products SET price = 0` for the store), then three
 more checkouts that had to survive. We found the bad transaction in the binlog (`binlog.000300:6440–8456`), restored
 the dump into a scratch database and replayed every binlog except that transaction. **RTO 1288 s (restore 1285 s +
-replay 3 s).** All 7 orders were there, but 3 of the 12 prices were still 0. <!-- evidence/t07/pitr_2026-12-19.md -->
+replay 3 s), within the 30-minute target.** All 7 orders were there (the seed order `S201-00000001`, the 3 before
+the mistake and the 3 after it), but 3 of the 12 prices were still 0. <!-- evidence/t07/pitr_2026-12-19.md -->
 
 **Discovery.** With `binlog_row_image = FULL`, the stock updates of the checkouts after the mistake log the whole row,
 and that row already had price 0: replaying them put the 0 back. We repaired production from the bad transaction's own
 before-images instead: 12 rows changed, exactly the prices of the snapshot taken 6 s before the mistake, the 6 orders
-around it kept, **data loss 0**. <!-- evidence/t07/pitr_2026-12-19.md; evidence/t07/pitr_row_image_local_2026-12-19.txt -->
+around it kept: **no data lost in this drill** (one drill, 12 rows of one demo store; it shows the method works,
+not that no loss can ever happen). <!-- evidence/t07/pitr_2026-12-19.md; evidence/t07/pitr_row_image_local_2026-12-19.txt -->
 
 **Binlog retention.** Binlogs older than every dump used disk and served no restore. We purged up to the oldest kept
 dump's binlog after checking the replica already had everything (`GTID_SUBSET` = 1), and set the expiry to 8 days
@@ -238,8 +245,8 @@ off:
 - checkout latency (p50 about 500 ms either way);
 - GMV in every currency, to the cent (for example ILS 13,721,025.38 over 107,156 orders).
 
-The test suite passed in both modes (286/286 off; 282 on, plus 4 tests that only run with the flag off).
-<!-- evidence/x1/flag_on_regression/summary.md -->
+The test suite passed in both modes (287/287 off; 283 on, plus 4 tests that only run with the flag off).
+<!-- evidence/x1/flag_on_regression/suite_flag_off_after_subscriber_fix.txt, suite_flag_on_after_subscriber_fix.txt -->
 
 **The live moves (28 Dec).** We first fixed a bug found just before the move: the API never subscribed to the
 directory's Redis invalidation channel (its connection inherited "no offline queue"). On the live API after the fix,
@@ -272,8 +279,9 @@ This direction runs with no checkout traffic. An order placed on shard 1 during 
 The first attempt stopped at its first write, by design: on shard 0 the mover may only change the fence and the
 directory, never a store's rows. It ran after a grant limited to that one move, which was revoked straight after.
 We did not use the tool's rollback for that stop: written for a target with no earlier copy, it would have deleted
-the store's whole copy on shard 0. <!-- evidence/x1/move_back_201_stopped_2026-12-28.md, evidence/x1/move_201_2026-12-28T10-00-48.md,
-     evidence/x1/mover_grants_after_revoke_2026-12-28.md -->
+the store's whole copy on shard 0. The rollback now refuses, writing nothing, when the target held a copy before the
+move (shard 0, or a target fenced `moved` earlier). A local test in both directions passed 28/28 (appendix C). <!-- evidence/x1/move_back_201_stopped_2026-12-28.md, evidence/x1/move_201_2026-12-28T10-00-48.md,
+     evidence/x1/mover_grants_after_revoke_2026-12-28.md, evidence/x1/rollback_guard_local_2026-12-28T11-03-03.md -->
 <!-- evidence/x1/drive_2026-12-28T08-30-52_live.md, evidence/x1/move_201_2026-12-28T08-31-09.md,
      evidence/x1/move_200_2026-12-28T08-34-51.md, evidence/x1/live/ -->
 
@@ -284,43 +292,26 @@ small checksum queries one after another, table by table (delta 6.4 s, verify 1.
 **Monitoring.** Shard 1 has its own exporter and a `ShardDown` alert. We stopped the exporter for two minutes: the
 alert fired after 84 s and resolved 24 s after the exporter came back. <!-- evidence/x1/sharddown_drill_2026-12-28.md -->
 
-### What the rehearsal found
-
-Before touching the server we rehearsed the move on two local MySQL 8.4 containers. They held the real rows of
-stores 201 and 200, and the real API ran against them with sharding on. Three shoppers checked out the whole time,
-and we checked every order afterwards. We simulated a failure after each of the five stages, each followed by a
-rollback, did a full move, and moved with the API's directory cache left stale on purpose. Every scenario ended with
-no order lost or duplicated and the numbering gap-free. A real move froze writes for 184 ms.
-
-The rehearsal also found four bugs in our move tool. Each one would have broken the live move:
-
-1. **JSON columns.** The driver library turns the JSON column `events.properties` into an object, and the copy wrote
-   it back as the text `[object Object]`. Now JSON is copied as text.
-2. **No snapshot during the copy.** A checkout between copying `orders` and copying `order_items` would bring items
-   whose order was not copied, and the foreign key stops the move. Now the whole copy reads one consistent snapshot.
-3. **The delta deleted changed rows before copying them again.** Every checkout changes a product's stock, so the
-   tool deleted products that order items still point to, and the foreign key refused it. Now changed rows are
-   updated in place and only rows that are gone are deleted, children first.
-4. **The delta assumed every table has an `id`.** It stopped on `store_order_seq`, whose key is `store_id`, and left
-   the store frozen until we ran the rollback (which worked). Now rows are compared by each table's real primary key.
-
-It also found two gaps in the API, both fixed with tests: the 503 during a move had no `Retry-After` header, and a
-cart change could count twice when retried (see Limitations).
-<!-- evidence/x1/rehearsal_2026-12-28.md, evidence/x1/drive_2026-12-28T02-0*_rehearsal_*.md, evidence/x1/move_201_2026-12-28T02-06-51_rehearsal.md -->
+**Rehearsal.** Before the server, the move ran on two local MySQL 8.4 containers with the real rows of stores 201
+and 200, three shoppers checking out non-stop, a simulated failure after each stage (each followed by a rollback),
+and a stale directory cache on purpose: no order lost or duplicated, a 184 ms freeze, and four mover bugs found and
+fixed before the live move (appendix C). <!-- evidence/x1/rehearsal_2026-12-28.md -->
 
 ## 11. X2 — Replica with GTID and lag
 
 **What we did.** Turned on GTID online (no restart), cloned the primary into a second mysqld on the same host with the
 CLONE plugin (53 s), and started GTID auto-position replication over TLS. The replica is read-only
-(`super_read_only`), capped in memory, and the first process the OOM killer would pick, so it can never take the
-primary down. <!-- evidence/x2/replica_server_2026-12-20.md; evidence/x2/gtid_online_2026-12-19.md -->
+(`super_read_only`), capped in memory (800M) and the first process the OOM killer would pick. This lowers the risk
+to the primary; it does not remove it (the primary has no cap). This is replication, not high availability: there is
+no automatic failover and both servers share one host. <!-- evidence/x2/replica_server_2026-12-20.md; evidence/x2/gtid_online_2026-12-19.md -->
 
 **Lag** (commit on the primary → applied on the replica, same host clock, 40 real checkouts): **p50 3.6 ms, p95
 7.9 ms, max 53.4 ms**; bursts of 5 concurrent checkouts 3.0–4.2 ms behind. <!-- evidence/x2/lag_2026-12-24T21-58-02.md -->
 
 **Read/write split.** Only the admin GMV report reads the replica. Before reading, the API asks the replica to wait
-until it has applied the primary's current GTID set (`WAIT_FOR_EXECUTED_GTID_SET`, at most 1 s), so the report never
-shows older data than the primary; if the replica is late, the primary answers. Same statement: primary 398 ms,
+until it has applied the GTID set the primary had when the request started (`WAIT_FOR_EXECUTED_GTID_SET`, at most
+1 s), so the report includes every transaction committed before the request; if the replica is late, the primary
+answers. Same statement: primary 398 ms,
 replica 201 ms. Reports from the replica had a median of 515 ms; with the replica stopped they fell back to the primary
 at a median of 1552 ms (max 1799 ms), still under the 2 s target. <!-- evidence/x2/replica_server_2026-12-20.md (R7.3, R7.4) -->
 
@@ -328,8 +319,14 @@ at a median of 1552 ms (max 1799 ms), still under the 2 s target. <!-- evidence/
 primary's GTID set, and the wait on the replica (about 100 ms when the replica is already caught up). Measured on
 28 Dec, warm: ILS 866.9 ms, EUR 614.2 ms, INR 452.7 ms, against 615.1, 397.0 and 228.0 ms when the report read the
 primary directly. The statement itself takes the same time on both servers (ILS 524–537 ms on the primary, 525–561 ms
-on the replica). We chose this: an admin report that can never be older than the primary, still under its 2 s
-target, in exchange for about 200 ms. <!-- evidence/x2/gmv_report_after_x2_b8_2026-12-28.md; evidence/frontend/timings.md -->
+on the replica). We chose this: an admin report consistent with the primary as of the request's start, still under its 2 s target
+when warm, in exchange for about 200 ms. <!-- evidence/x2/gmv_report_after_x2_b8_2026-12-28.md; evidence/frontend/timings.md -->
+
+**A real incident (28 Dec, 10:50 UTC).** An exact row count on the replica filled its pool, and the kernel killed
+the replica inside its own cgroup (`CONSTRAINT_MEMCG`, 800M peak). systemd restarted it, replication continued
+with 0 lag, and the primary was not touched. The overhead above the pool was larger than we had sized, so the pool
+went from 512M to 384M online. One event is evidence that the cap and the OOM priority reduce the risk to the
+primary, not a guarantee. <!-- evidence/x2/replica_oom_2026-12-28.md -->
 
 **Alerts proved:** ReplicaNotRunning (applier stopped) and ReplicaLagHigh (a 60 s delayed replica) each fired and
 resolved; ReplicaDown fired once by accident before its exporter existed. <!-- evidence/x2/replica_server_2026-12-20.md (R7.4) -->
@@ -370,8 +367,8 @@ The database has **15 tables**.
 | Added for X1 (3) | `shards` and `shard_map` (the directory), `store_shard_state` (the fence on each shard) |
 
 Of the original tables, only `events` changed shape: it was rebuilt with monthly partitions (T06). There are 17
-foreign keys. The ERD also shows, dashed, 10 links that the original data carries without a constraint (for example
-`events.store_id`).
+foreign keys. The full ERD (appendix B) also shows, dashed, 10 links that the original data carries without a
+constraint (for example `events.store_id`).
 
 The complete schema is `db/schema/souqly_final_schema.sql`, exported from the server (read-only). It contains every
 table, the partitions and the indexes, in foreign-key order. Loaded into an empty MySQL 8.4 with foreign-key checks
@@ -385,16 +382,17 @@ on, it ran without an error. The one warning comes from `tinyint(1)` in the orig
 
 Both constraints are in the exported schema.
 
-<div style="page-break-before: always"></div>
+![Souqly core ERD](../erd/erd-core.svg)
 
-![Souqly ERD: 15 tables; solid lines are foreign keys, dashed lines are links without a constraint](../erd/erd.svg)
-
-<div style="page-break-after: always"></div>
+*Core ERD: keys and the columns this report uses. Solid lines are foreign keys; dashed lines and "no FK" are links in
+the data without a constraint; "FK stores" is a foreign key to `stores.id`, written on the row instead of drawn.
+The full ERD (15 tables, every column) is in appendix B.*
 
 ## 14. Performance against the targets
 
 Every page of the final build was timed (median of 5 loads, real API, database through the tunnel): **24 / 24 pages
-meet their target**. <!-- evidence/frontend/timings.md -->
+meet their target when warm**. One cold call does not: the first admin report after the API starts took 2.5 s
+against 2 s (Limitations). <!-- evidence/frontend/timings.md -->
 
 | Area | Example | Server time | Target |
 |---|---|---|---|
@@ -408,21 +406,8 @@ meet their target**. <!-- evidence/frontend/timings.md -->
 Checkout (20 checkouts, 3 lines each): **p50 517.3 ms, p95 539.2 ms** against a 1 s target, about 5 round trips of
 ~100 ms each through the tunnel. <!-- evidence/perf/checkout_2026-12-18T21-18-27.txt -->
 
-Lighthouse 12 on six shop pages (production build):
-
-| Setting | Accessibility | Best practices | Performance |
-|---|---|---|---|
-| Desktop | 100 | 100 | 99–100 |
-| Mobile (simulated slow 4G) | 100 | 100 | 88–90, up from 83–87 |
-
-What raised the mobile score:
-- route chunks fetched with the page;
-- compressed assets;
-- notifications loaded on first use;
-- a static first-paint bar.
-
-What still limits it is the size of the main bundle on that simulated network. Measured unthrottled, the same
-pages show their first paint in about 0.2 s. <!-- evidence/frontend/lighthouse/{before,after}/summary.md -->
+Lighthouse 12 on six shop pages: accessibility and best practices 100, performance 99–100 on desktop and 88–90 on
+mobile (simulated slow 4G, up from 83–87); details in appendix D. <!-- evidence/frontend/lighthouse/{before,after}/summary.md -->
 
 ## 15. Security
 
@@ -445,13 +430,14 @@ pages show their first paint in about 0.2 s. <!-- evidence/frontend/lighthouse/{
 ## 16. Limitations
 
 - **One server.** The primary, the replica (and the shard, X1) share one host with 7.6 GB of RAM and no swap. The
-  replica shows replication, not high availability: a host failure takes everything down. Memory caps and OOM
-  priorities protect the primary.
+  replica shows replication, not high availability: no automatic failover, and a host failure takes everything down.
+  Memory caps and OOM priorities lower the risk to the primary but do not guarantee it: on 28 Dec the replica was
+  OOM-killed inside its cap and the primary was unaffected (section 11), which is one event, not a proof.
 - **The tunnel.** About 100 ms per database round trip is inside every client-side number; server-side times are
   reported next to them.
 - **Monitoring runs on a laptop.** It cannot see an outage of the laptop itself (section 9).
 - **The first admin report after a restart is over its target.** The first ILS report after the API started took
-  2.5 s (target 2 s): the replica pool opens its TLS connections and the replica's small buffer pool (512 MB, sized
+  2.5 s (target 2 s): the replica pool opens its TLS connections and the replica's small buffer pool (512 MB then, 384 MB since 28 Dec; sized
   so it cannot hurt the primary) does not yet hold the pages. From the second call on it is under 1 s. A warm-up call
   at start-up would hide this; we did not add one, and we show it as measured.
   <!-- evidence/x2/gmv_report_after_x2_b8_2026-12-28.md -->

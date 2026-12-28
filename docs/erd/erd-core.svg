@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 950 820" font-family="Segoe UI, Arial, sans-serif">
+<style>.t{font-size:15px;font-weight:600}.c{font-size:13.5px}.k{font-size:11.5px;fill:#5a6275}.n{font-size:11.5px;fill:#5a6275;font-style:italic}.l{stroke:#3d4658;stroke-width:1.6;fill:none}.d{stroke:#8a93a6;stroke-width:1.6;fill:none;stroke-dasharray:6 4}.m{font-size:12px;fill:#3d4658;font-weight:600}</style>
+<path class="l" d="M145,88 L145,122"/>
+<text class="m" x="152" y="106">1</text>
+<text class="m" x="130" y="112">N</text>
+<path class="l" d="M475,170 L475,136"/>
+<text class="m" x="482" y="160">1</text>
+<text class="m" x="436" y="154">0..1</text>
+<path class="l" d="M475,296 L475,340"/>
+<text class="m" x="482" y="314">1</text>
+<text class="m" x="460" y="330">N</text>
+<path class="l" d="M475,514 L475,548"/>
+<text class="m" x="482" y="532">1</text>
+<text class="m" x="460" y="538">N</text>
+<path class="l" d="M610,382 L670,406"/>
+<text class="m" x="623" y="381">1</text>
+<text class="m" x="657" y="395">N</text>
+<path class="l" d="M805,136 L805,340"/>
+<text class="m" x="812" y="154">1</text>
+<text class="m" x="790" y="330">N</text>
+<path class="l" d="M610,478 L635,478 L635,614 L670,614"/>
+<text class="m" x="624" y="472">1</text>
+<text class="m" x="656" y="608">N</text>
+<path class="d" d="M610,212 L650,212 L650,750 L670,750"/>
+<text class="m" x="624" y="206">1</text>
+<text class="m" x="656" y="744">N</text>
+<rect x="10" y="10" width="270" height="78" rx="4" fill="#fff" stroke="#3d4658" stroke-width="1.4"/>
+<rect x="10" y="10" width="270" height="30" rx="4" fill="#e6e9f0" stroke="#3d4658" stroke-width="1.4"/>
+<text class="t" x="20" y="30">tenants</text>
+<text class="c" x="20" y="56.5" font-weight="600">id</text>
+<text class="k" x="272" y="56.5" text-anchor="end">PK</text>
+<line x1="10" y1="64" x2="280" y2="64" stroke="#d5d9e2"/>
+<text class="c" x="20" y="80.5">name</text>
+<text class="k" x="272" y="80.5" text-anchor="end"></text>
+<rect x="10" y="122" width="270" height="126" rx="4" fill="#fff" stroke="#3d4658" stroke-width="1.4"/>
+<rect x="10" y="122" width="270" height="30" rx="4" fill="#e6e9f0" stroke="#3d4658" stroke-width="1.4"/>
+<text class="t" x="20" y="142">stores</text>
+<text class="c" x="20" y="168.5" font-weight="600">id</text>
+<text class="k" x="272" y="168.5" text-anchor="end">PK</text>
+<line x1="10" y1="176" x2="280" y2="176" stroke="#d5d9e2"/>
+<text class="c" x="20" y="192.5">tenant_id</text>
+<text class="k" x="272" y="192.5" text-anchor="end">FK</text>
+<line x1="10" y1="200" x2="280" y2="200" stroke="#d5d9e2"/>
+<text class="c" x="20" y="216.5">slug</text>
+<text class="k" x="272" y="216.5" text-anchor="end"></text>
+<line x1="10" y1="224" x2="280" y2="224" stroke="#d5d9e2"/>
+<text class="c" x="20" y="240.5">currency</text>
+<text class="n" x="272" y="240.5" text-anchor="end">report per currency</text>
+<rect x="10" y="282" width="270" height="78" rx="4" fill="#fff" stroke="#3d4658" stroke-width="1.4"/>
+<rect x="10" y="282" width="270" height="30" rx="4" fill="#e6e9f0" stroke="#3d4658" stroke-width="1.4"/>
+<text class="t" x="20" y="302">store_order_seq</text>
+<text class="c" x="20" y="328.5" font-weight="600">store_id</text>
+<text class="k" x="272" y="328.5" text-anchor="end">PK, FK stores</text>
+<line x1="10" y1="336" x2="280" y2="336" stroke="#d5d9e2"/>
+<text class="c" x="20" y="352.5">next_seq</text>
+<text class="n" x="272" y="352.5" text-anchor="end">gap-free numbers (T04)</text>
+<rect x="10" y="394" width="270" height="102" rx="4" fill="#fff" stroke="#3d4658" stroke-width="1.4"/>
+<rect x="10" y="394" width="270" height="30" rx="4" fill="#e6e9f0" stroke="#3d4658" stroke-width="1.4"/>
+<text class="t" x="20" y="414">shard_map</text>
+<text class="c" x="20" y="440.5" font-weight="600">store_id</text>
+<text class="k" x="272" y="440.5" text-anchor="end">PK, FK stores</text>
+<line x1="10" y1="448" x2="280" y2="448" stroke="#d5d9e2"/>
+<text class="c" x="20" y="464.5">shard_id</text>
+<text class="k" x="272" y="464.5" text-anchor="end">FK shards</text>
+<line x1="10" y1="472" x2="280" y2="472" stroke="#d5d9e2"/>
+<text class="c" x="20" y="488.5">state, version</text>
+<text class="n" x="272" y="488.5" text-anchor="end">directory (X1)</text>
+<rect x="10" y="530" width="270" height="102" rx="4" fill="#fff" stroke="#3d4658" stroke-width="1.4"/>
+<rect x="10" y="530" width="270" height="30" rx="4" fill="#e6e9f0" stroke="#3d4658" stroke-width="1.4"/>
+<text class="t" x="20" y="550">store_shard_state</text>
+<text class="c" x="20" y="576.5" font-weight="600">store_id</text>
+<text class="k" x="272" y="576.5" text-anchor="end">PK, FK stores</text>
+<line x1="10" y1="584" x2="280" y2="584" stroke="#d5d9e2"/>
+<text class="c" x="20" y="600.5">state</text>
+<text class="n" x="272" y="600.5" text-anchor="end">fence on each shard</text>
+<line x1="10" y1="608" x2="280" y2="608" stroke="#d5d9e2"/>
+<text class="c" x="20" y="624.5">moved_to</text>
+<text class="k" x="272" y="624.5" text-anchor="end"></text>
+<rect x="340" y="10" width="270" height="126" rx="4" fill="#fff" stroke="#3d4658" stroke-width="1.4"/>
+<rect x="340" y="10" width="270" height="30" rx="4" fill="#e6e9f0" stroke="#3d4658" stroke-width="1.4"/>
+<text class="t" x="350" y="30">users</text>
+<text class="c" x="350" y="56.5" font-weight="600">id</text>
+<text class="k" x="602" y="56.5" text-anchor="end">PK</text>
+<line x1="340" y1="64" x2="610" y2="64" stroke="#d5d9e2"/>
+<text class="c" x="350" y="80.5">role</text>
+<text class="n" x="602" y="80.5" text-anchor="end">customer/merchant/admin</text>
+<line x1="340" y1="88" x2="610" y2="88" stroke="#d5d9e2"/>
+<text class="c" x="350" y="104.5">store_id</text>
+<text class="k" x="602" y="104.5" text-anchor="end">FK stores</text>
+<line x1="340" y1="112" x2="610" y2="112" stroke="#d5d9e2"/>
+<text class="c" x="350" y="128.5">customer_id</text>
+<text class="k" x="602" y="128.5" text-anchor="end">FK</text>
+<rect x="340" y="170" width="270" height="126" rx="4" fill="#fff" stroke="#3d4658" stroke-width="1.4"/>
+<rect x="340" y="170" width="270" height="30" rx="4" fill="#e6e9f0" stroke="#3d4658" stroke-width="1.4"/>
+<text class="t" x="350" y="190">customers</text>
+<text class="c" x="350" y="216.5" font-weight="600">id</text>
+<text class="k" x="602" y="216.5" text-anchor="end">PK</text>
+<line x1="340" y1="224" x2="610" y2="224" stroke="#d5d9e2"/>
+<text class="c" x="350" y="240.5">store_id</text>
+<text class="k" x="602" y="240.5" text-anchor="end">FK stores</text>
+<line x1="340" y1="248" x2="610" y2="248" stroke="#d5d9e2"/>
+<text class="c" x="350" y="264.5">tenant_id</text>
+<text class="k" x="602" y="264.5" text-anchor="end">no FK</text>
+<line x1="340" y1="272" x2="610" y2="272" stroke="#d5d9e2"/>
+<text class="c" x="350" y="288.5">email</text>
+<text class="k" x="602" y="288.5" text-anchor="end"></text>
+<rect x="340" y="340" width="270" height="174" rx="4" fill="#fff" stroke="#3d4658" stroke-width="1.4"/>
+<rect x="340" y="340" width="270" height="30" rx="4" fill="#e6e9f0" stroke="#3d4658" stroke-width="1.4"/>
+<text class="t" x="350" y="360">orders</text>
+<text class="c" x="350" y="386.5" font-weight="600">id</text>
+<text class="k" x="602" y="386.5" text-anchor="end">PK</text>
+<line x1="340" y1="394" x2="610" y2="394" stroke="#d5d9e2"/>
+<text class="c" x="350" y="410.5">store_id</text>
+<text class="k" x="602" y="410.5" text-anchor="end">FK stores</text>
+<line x1="340" y1="418" x2="610" y2="418" stroke="#d5d9e2"/>
+<text class="c" x="350" y="434.5">customer_id</text>
+<text class="k" x="602" y="434.5" text-anchor="end">FK</text>
+<line x1="340" y1="442" x2="610" y2="442" stroke="#d5d9e2"/>
+<text class="c" x="350" y="458.5">order_number</text>
+<text class="n" x="602" y="458.5" text-anchor="end">S201-00000001</text>
+<line x1="340" y1="466" x2="610" y2="466" stroke="#d5d9e2"/>
+<text class="c" x="350" y="482.5">status, total</text>
+<text class="k" x="602" y="482.5" text-anchor="end"></text>
+<line x1="340" y1="490" x2="610" y2="490" stroke="#d5d9e2"/>
+<text class="c" x="350" y="506.5">created_at</text>
+<text class="n" x="602" y="506.5" text-anchor="end">indexed (T02)</text>
+<rect x="340" y="548" width="270" height="102" rx="4" fill="#fff" stroke="#3d4658" stroke-width="1.4"/>
+<rect x="340" y="548" width="270" height="30" rx="4" fill="#e6e9f0" stroke="#3d4658" stroke-width="1.4"/>
+<text class="t" x="350" y="568">payments</text>
+<text class="c" x="350" y="594.5" font-weight="600">id</text>
+<text class="k" x="602" y="594.5" text-anchor="end">PK</text>
+<line x1="340" y1="602" x2="610" y2="602" stroke="#d5d9e2"/>
+<text class="c" x="350" y="618.5">order_id</text>
+<text class="k" x="602" y="618.5" text-anchor="end">FK</text>
+<line x1="340" y1="626" x2="610" y2="626" stroke="#d5d9e2"/>
+<text class="c" x="350" y="642.5">status, amount</text>
+<text class="k" x="602" y="642.5" text-anchor="end"></text>
+<rect x="670" y="10" width="270" height="126" rx="4" fill="#fff" stroke="#3d4658" stroke-width="1.4"/>
+<rect x="670" y="10" width="270" height="30" rx="4" fill="#e6e9f0" stroke="#3d4658" stroke-width="1.4"/>
+<text class="t" x="680" y="30">products</text>
+<text class="c" x="680" y="56.5" font-weight="600">id</text>
+<text class="k" x="932" y="56.5" text-anchor="end">PK</text>
+<line x1="670" y1="64" x2="940" y2="64" stroke="#d5d9e2"/>
+<text class="c" x="680" y="80.5">store_id</text>
+<text class="k" x="932" y="80.5" text-anchor="end">FK stores</text>
+<line x1="670" y1="88" x2="940" y2="88" stroke="#d5d9e2"/>
+<text class="c" x="680" y="104.5">price, stock_qty</text>
+<text class="n" x="932" y="104.5" text-anchor="end">locked FOR UPDATE</text>
+<line x1="670" y1="112" x2="940" y2="112" stroke="#d5d9e2"/>
+<text class="c" x="680" y="128.5">is_active</text>
+<text class="k" x="932" y="128.5" text-anchor="end"></text>
+<rect x="670" y="340" width="270" height="126" rx="4" fill="#fff" stroke="#3d4658" stroke-width="1.4"/>
+<rect x="670" y="340" width="270" height="30" rx="4" fill="#e6e9f0" stroke="#3d4658" stroke-width="1.4"/>
+<text class="t" x="680" y="360">order_items</text>
+<text class="c" x="680" y="386.5" font-weight="600">id</text>
+<text class="k" x="932" y="386.5" text-anchor="end">PK</text>
+<line x1="670" y1="394" x2="940" y2="394" stroke="#d5d9e2"/>
+<text class="c" x="680" y="410.5">order_id</text>
+<text class="k" x="932" y="410.5" text-anchor="end">FK</text>
+<line x1="670" y1="418" x2="940" y2="418" stroke="#d5d9e2"/>
+<text class="c" x="680" y="434.5">product_id</text>
+<text class="k" x="932" y="434.5" text-anchor="end">FK</text>
+<line x1="670" y1="442" x2="940" y2="442" stroke="#d5d9e2"/>
+<text class="c" x="680" y="458.5">quantity, unit_price</text>
+<text class="k" x="932" y="458.5" text-anchor="end"></text>
+<rect x="670" y="500" width="270" height="126" rx="4" fill="#fff" stroke="#3d4658" stroke-width="1.4"/>
+<rect x="670" y="500" width="270" height="30" rx="4" fill="#e6e9f0" stroke="#3d4658" stroke-width="1.4"/>
+<text class="t" x="680" y="520">idempotency_keys</text>
+<text class="c" x="680" y="546.5" font-weight="600">store_id</text>
+<text class="k" x="932" y="546.5" text-anchor="end">PK, FK stores</text>
+<line x1="670" y1="554" x2="940" y2="554" stroke="#d5d9e2"/>
+<text class="c" x="680" y="570.5" font-weight="600">idem_key</text>
+<text class="k" x="932" y="570.5" text-anchor="end">PK</text>
+<line x1="670" y1="578" x2="940" y2="578" stroke="#d5d9e2"/>
+<text class="c" x="680" y="594.5">request_hash</text>
+<text class="k" x="932" y="594.5" text-anchor="end"></text>
+<line x1="670" y1="602" x2="940" y2="602" stroke="#d5d9e2"/>
+<text class="c" x="680" y="618.5">order_id</text>
+<text class="k" x="932" y="618.5" text-anchor="end">FK</text>
+<rect x="670" y="660" width="270" height="150" rx="4" fill="#fff" stroke="#3d4658" stroke-width="1.4"/>
+<rect x="670" y="660" width="270" height="30" rx="4" fill="#e6e9f0" stroke="#3d4658" stroke-width="1.4"/>
+<text class="t" x="680" y="680">events</text>
+<text class="c" x="680" y="706.5" font-weight="600">id, occurred_at</text>
+<text class="k" x="932" y="706.5" text-anchor="end">PK · monthly partitions (T06)</text>
+<line x1="670" y1="714" x2="940" y2="714" stroke="#d5d9e2"/>
+<text class="c" x="680" y="730.5">store_id</text>
+<text class="k" x="932" y="730.5" text-anchor="end">no FK</text>
+<line x1="670" y1="738" x2="940" y2="738" stroke="#d5d9e2"/>
+<text class="c" x="680" y="754.5">customer_id</text>
+<text class="k" x="932" y="754.5" text-anchor="end">no FK</text>
+<line x1="670" y1="762" x2="940" y2="762" stroke="#d5d9e2"/>
+<text class="c" x="680" y="778.5">product_id, order_id</text>
+<text class="k" x="932" y="778.5" text-anchor="end">no FK</text>
+<line x1="670" y1="786" x2="940" y2="786" stroke="#d5d9e2"/>
+<text class="c" x="680" y="802.5">event_type</text>
+<text class="k" x="932" y="802.5" text-anchor="end"></text>
+</svg>

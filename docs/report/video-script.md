@@ -32,7 +32,7 @@ Logged out. Demo shopper account ready (store `souqly-demo-store`).
 
 | Time | On screen | Batool says |
 |---|---|---|
-| 0:00–0:25 | Home `/`, Arabic | "أهلاً، هاد Souqly. هو marketplace فيه 200 متجر، كل متجر إله زباينه ومنتجاته. ورا الموقع في database وحدة MySQL فيها تقريباً 68 مليون صف، وكل صفحة بتشوفوها بتقرا من الداتا الحقيقية." |
+| 0:00–0:25 | Home `/`, Arabic | "أهلاً، هاد Souqly. هو marketplace فيه 200 متجر، كل متجر إله زباينه ومنتجاته. ورا الموقع في database وحدة MySQL فيها تقريباً 72 مليون صف، وكل صفحة بتشوفوها بتقرا من الداتا الحقيقية." |
 | 0:25–0:55 | Open a store, then a product | "هون متجر، وهاي صفحة منتج. لاحظوا السرعة: الصفحة بتفتح بأقل من ثانية، مع إنه الـ database على سيرفر بعيد." |
 | 0:55–1:30 | Search box: `ygoa` | "هلأ بدي أبحث، وقصداً رح أغلط بالكتابة: ygoa بدل yoga. وبرضو طلعلي منتجات yoga. البحث شغال على Elasticsearch، فبيفهم الغلطات بالكتابة، والقديم ما كان يلاقي إشي." |
 | 1:30–2:30 | Log in as the demo shopper, add two products to the cart, checkout, success page with the order number | "بعمل login كزبونة بمتجر الـ demo، بحط منتجين بالسلة، وبعمل checkout. هاد رقم الطلب: كل متجر إله تسلسل أرقام خاص فيه بدون فراغات. وكل هاد بينكتب بالـ database مرة وحدة: يا بينكتب كله، يا ولا إشي." |
@@ -80,13 +80,13 @@ ERROR 1213), then part 2 (same order → B waits, no error). **Meanwhile in the 
 **Screen:** `evidence/t07/pitr_2026-12-19.md`. **Command** (SSH session on the server):
 `sudo ls -lh /backup/dumps/ | tail -4` and `cat` of the newest `.info`
 
-"كل ليلة الساعة 12:30 في backup كامل، وكل ربع ساعة بننسخ الـ binary logs. هاد آخر backup ومعلوماته. بالتجربة، حدا غلط وخلّى أسعار متجر كلها صفر. رجّعنا كل إشي ما عدا هاي الـ transaction بـ 21 دقيقة، وما ضاع ولا طلب. واكتشفنا إنه مع FULL row image، الطلبات اللي بعد الغلطة بتحمل السعر الغلط، فصلّحنا من الـ before-images."
+"كل ليلة الساعة 12:30 في backup كامل، وكل ربع ساعة بننسخ الـ binary logs. هاد آخر backup ومعلوماته. بالتجربة، حدا غلط وخلّى أسعار متجر كلها صفر. رجّعنا كل إشي ما عدا هاي الـ transaction بـ 21 دقيقة، والـ target تبعنا 30 دقيقة، وبهاي التجربة ما ضاع ولا طلب. واكتشفنا إنه مع FULL row image، الطلبات اللي بعد الغلطة بتحمل السعر الغلط، فصلّحنا من الـ before-images."
 
 ### X2 · replica (7:40–8:45)
 **Command:** `npx tsx ../db/x2/lag.mts` (40 checkouts + bursts on store 201, restored). **Then:** the admin report
 response with `readFrom` (browser network panel), Grafana Replica row.
 
-"عنا replica على نفس السيرفر، بتضل sync مع الـ primary بالـ GTID، فوق TLS. هلأ بنقيس الـ lag لكل transaction: تقريباً 4 milliseconds بالـ median. تقرير الأدمن بيقرا من الـ replica، بس بعد ما تأكد إنه عندها كل transaction موجودة بالـ primary. إذا كانت متأخرة، الـ primary بيجاوب. هيك التقرير عمره ما بيكون أقدم من الـ primary."
+"عنا replica على نفس السيرفر، بتضل sync مع الـ primary بالـ GTID، فوق TLS. هلأ بنقيس الـ lag لكل transaction: تقريباً 4 milliseconds بالـ median. تقرير الأدمن بيقرا من الـ replica، بس بعد ما تتأكد إنه عندها كل transaction كانت موجودة بالـ primary لحظة الطلب. إذا كانت متأخرة، الـ primary بيجاوب. وهاد replication مش high availability: ما في failover أوتوماتيكي."
 
 ### X3/X4 · Elasticsearch and Kibana (8:45–9:45)
 **Screen:** Kibana dashboards. **Commands:** `docker stop souqly-search-elasticsearch-1`, then reload
@@ -193,6 +193,7 @@ directory (it can never write a real store's rows there), so the way back needs 
 5. Checks: `/admin/shards` (201 on shard 0), `npx tsx ../db/x2/compare-demo.mts` (primary = replica, gap-free),
    `SHARDING_ENABLED=true npx tsx ../db/x1/demo-state.mts check`.
 
-Never use `move-store --rollback` for a move back to shard 0: it would delete every row of the store on shard 0
-(written for a target with no earlier copy).
+`move-store --rollback` now refuses a move back to shard 0 (or any target that held an earlier copy) and writes
+nothing; a stopped move back is unfrozen by hand (`ops/shard1/shard0-fence-201-moved.sql` and the source fence/directory
+back to active). Local test: `evidence/x1/rollback_guard_local_2026-12-28T11-03-03.md` (28/28).
 <!-- evidence/x1/move_back_201_stopped_2026-12-28.md, evidence/x1/move_201_2026-12-28T10-00-48.md -->
