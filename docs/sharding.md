@@ -192,14 +192,19 @@ Worst case = every capped process at its cap and the primary at its peak:
 | | with the first idea (replica 1200M, shard 256M/700M) | **chosen** |
 |---|---|---|
 | primary (no cap: 4 GiB pool + ~0.85 GiB measured overhead + connections) | 5.2 GiB | 5.2 GiB |
-| replica `MemoryMax` | 1.17 GiB | **0.78 GiB (800M; pool stays 512M, RSS 420M today)** |
+| replica `MemoryMax` | 1.17 GiB | **0.78 GiB (800M; pool 384M since 28 Dec 10:55, was 512M)** |
 | shard 1 `MemoryMax` | 0.68 GiB | **0.44 GiB (450M; pool 128M, `max_connections` 20)** |
 | system (kernel, sshd, node_exporter, nightly mysqldump + gzip) | 0.5 GiB | 0.5 GiB |
 | **total of 7.56 GiB** | **7.55 GiB: no margin** | **6.92 GiB: 0.64 GiB margin** |
 
 - Replica: `sudo systemctl set-property mysql-replica MemoryMax=800M` (live, no restart; the unit file in
-  `ops/replica/` changes to match). Its pool (512M) plus ~140 MiB of overhead fits; under pressure the cgroup reclaims
-  its page cache first, and an OOM inside the cgroup kills only the replica (learning only).
+  `ops/replica/` changes to match). The first estimate was pool 512M + ~140 MiB overhead (RSS 420 MiB with the pool
+  not yet full). **That was wrong:** on 28 Dec 10:50 UTC a full-table count filled the pool and the cgroup's OOM
+  killer killed the replica (`CONSTRAINT_MEMCG`, anon-rss 815,768 kB, 800M peak). The overhead above a full pool is
+  ~285 MiB. systemd restarted the replica (NRestarts 1) and replication continued; the primary was untouched.
+  Fix: `SET PERSIST innodb_buffer_pool_size = 384M` (online resize, no restart; MemoryCurrent 357 MiB after).
+  New fit: 384M + ~285 MiB ≈ 670 MiB < 800M (≈ 130 MiB margin, estimated from one measurement).
+  Evidence: `evidence/x2/replica_oom_2026-12-28.md`. The host total below does not change, because the cap is the same.
 - Shard 1: 128M pool is ~10× the moved stores' data (§4), `max_connections` 20, `OOMScoreAdjust=800` (replica 900).
 - Order the kernel would kill in: replica, then shard 1; never the primary (`OOMScoreAdjust` 0, by far the largest
   value of useful memory, but lower score than both).
@@ -244,6 +249,10 @@ migrations 001–019 included), then `AUTO_INCREMENT = 1000000000000` per table 
 
 Tool: `db/x1/move-store.mts --store <id> --to <shard>` (laptop, through the tunnel, user `souqly_mover`, TLS), with
 `--dry-run`, `--rollback`, `--cleanup`. Every step logs a UTC timestamp; the run writes `evidence/x1/move_<store>_<stamp>.md`.
+`--rollback` deletes every row of the store on the target, so it is only for a target that held no copy before the
+move. It refuses, with no write, when the target is shard 0 or its fence existed before this move (`moved`/`active`,
+or `incoming` with version > 1); the preflight refuses a target holding the store's rows without a fence row
+(`db/x1/rollback-guard.mts`; local test `db/x1/rehearsal/rollback-guard-test.mts`, 28/28).
 
 | # | Step | Writes for the store | Reads |
 |---|---|---|---|

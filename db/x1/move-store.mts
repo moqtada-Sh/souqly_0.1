@@ -4,6 +4,8 @@
 //   (from backend/) npx tsx ../db/x1/move-store.mts --store 201 --to 1 --dry-run     preflight + plan, no write
 //   (from backend/) npx tsx ../db/x1/move-store.mts --store 201 --to 1               copy, freeze, delta, verify, flip
 //   (from backend/) npx tsx ../db/x1/move-store.mts --store 201 --to 1 --rollback    undo a move that did not flip
+//   --rollback refuses, with no write, when the target held a copy of the store before this move (a move back to
+//   shard 0, or a target fenced 'moved' by an earlier move): it would delete that copy (db/x1/rollback-guard.mts)
 //   after a flip, the way back is a move in the other direction: --store 201 --to 0 (refused once the store has rows
 //   created on shard 1: their ids >= 10^12 would push shard 0's AUTO_INCREMENT into shard 1's range, §7)
 // Rehearsal (local containers): --port0 N --port1 N; --stop-after incoming|copy|freeze|delta|verify simulates a
@@ -20,6 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import mysql from "mysql2/promise";
+import { rollbackRefusal, REFUSAL_HELP } from "./rollback-guard.mts";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const CHUNK = 2000;
@@ -198,6 +201,8 @@ try {
 
   if (rollback) {
     if (Number(dir.shard_id) !== from) fail("the directory already points at the target: after a flip, move back with --to");
+    const refusal = rollbackRefusal(to, tf as { state: string; version: number } | undefined);
+    if (refusal) { log(REFUSAL_HELP); fail(`--rollback refused: ${refusal}`); }
     if (sf?.state === "migrating") {
       await exec(src, "UPDATE store_shard_state SET state = 'active', version = version + 1 WHERE store_id = ? AND state = 'migrating'", [storeId]);
       log("source fence -> active");
@@ -214,6 +219,12 @@ try {
     if (tf && tf.state !== "moved" && tf.state !== "incoming") fail(`target fence is ${tf.state}`);
     if (!(await q(dst, "SELECT 1 FROM stores WHERE id = ?", [storeId])).length) fail("target has no copy of the stores row");
     const sh = await shapes(src);
+    // no fence row on the target but rows of the store there: a leftover nobody fenced. Refuse to start, so a
+    // fence of version 1 always means "created by this move" (the rollback guard relies on it).
+    if (!tf) for (const s of sh) {
+      const n = Number((await q(dst, `SELECT COUNT(*) AS n FROM ${id(s.table)} WHERE ${s.pred}`, [storeId]))[0]!.n);
+      if (n) fail(`target has ${n} ${s.table} rows of this store but no fence row: a leftover, clean it up by hand first`);
+    }
     for (const s of sh) {
       const r = (await q(src, `SELECT COUNT(*) AS n${s.pk === "id" ? ", MAX(id) AS hi" : ""} FROM ${id(s.table)} WHERE ${s.pred}`, [storeId]))[0]!;
       log(`preflight ${s.table}: ${r.n} rows (scoped by ${s.pred.startsWith("store_id") ? "store_id" : "the store's orders"})`);
