@@ -123,7 +123,8 @@ for (const t of order) {
   const idx = [...ddl.matchAll(/^\s+(?:UNIQUE |FULLTEXT )?KEY `([^`]+)`/gm)].map((m) => {
     const mig = createdIn(m[1]!);
     const rebuilt = t === "events" && mig ? ", re-created on the partitioned table by 016" : "";
-    return `--   ${m[1]}: ${mig ? `migration ${mig}${rebuilt}` : "original"}`;
+    // An index of a table we added comes from that table's migration when no other migration names it.
+    return `--   ${m[1]}: ${mig ? `migration ${mig}${rebuilt}` : OURS[t] ? `migration ${OURS[t]}` : "original"}`;
   });
   out.push(`\n-- ----------------------------------------------------------------------------\n-- ${t}: ${origin}`);
   if (idx.length) out.push(`-- secondary indexes:\n${idx.join("\n")}`);

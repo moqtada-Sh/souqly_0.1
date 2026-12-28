@@ -51,12 +51,22 @@ SELECT table_name, table_rows, ROUND((data_length + index_length) / 1048576) AS 
   EXPLAIN FORMAT=TREE SELECT COUNT(*) FROM (SELECT customer_id FROM orders GROUP BY customer_id HAVING COUNT(DISTINCT store_id) > 1) x;
   -- logins, payments, items, events that point across stores (must be 0)
   SELECT COUNT(*) FROM users u JOIN customers c ON c.id = u.customer_id WHERE u.store_id <> c.store_id;
-  EXPLAIN FORMAT=TREE SELECT COUNT(*) FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.store_id <> o.store_id;
-  EXPLAIN FORMAT=TREE SELECT COUNT(*) FROM order_items i JOIN orders o ON o.id = i.order_id WHERE i.store_id <> o.store_id;
+  -- payments and order_items have no store_id (the audit showed it): they reach the store through order_id, so the
+  -- checks are their tenant_id against the order's, and an item's product against the order's store
+  EXPLAIN FORMAT=TREE SELECT COUNT(*) FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.tenant_id <> o.tenant_id;
+  EXPLAIN FORMAT=TREE SELECT COUNT(*) FROM order_items i STRAIGHT_JOIN orders o ON o.id = i.order_id
+    STRAIGHT_JOIN products p ON p.id = i.product_id WHERE p.store_id <> o.store_id OR i.tenant_id <> o.tenant_id;
   EXPLAIN FORMAT=TREE SELECT COUNT(*) FROM events e JOIN customers c ON c.id = e.customer_id WHERE e.store_id <> c.store_id;
   ```
   The column names are confirmed by the first query of this section; a statement whose plan is not one scan plus
   primary-key lookups is not run. A non-zero result means a store cannot move alone: stop and decide.
+
+**Audit result (28 Dec, 01:17 UTC, `evidence/x1/audit_2026-12-28T01-17-34.md`, script `db/x1/audit.mts`):** all six
+checks are **0** (15–46 s each, one scan plus primary-key lookups). Every row id that moves is `BIGINT UNSIGNED`;
+the `INT UNSIGNED` columns are `stores.id`, `tenants.id` and every `store_id`/`tenant_id`, which §7 already covers
+(global, issued only by shard 0). No stop condition. The 14 foreign keys are all in place, `fk_orders_store` and
+`fk_items_order` included (migrations 012/013 dropped and replaced *indexes*, never a constraint; 014 re-added the
+`fk_items_order` index).
 
 | Table | Kind | Lives on | Why |
 |---|---|---|---|
@@ -68,15 +78,16 @@ SELECT table_name, table_rows, ROUND((data_length + index_length) / 1048576) AS 
 | `customers` | tenant | the store's shard | `store_id` (idx_customers_store_created, migration 010) |
 | `products` | tenant | the store's shard | `store_id`; `updated_at` (019) feeds the ES sync |
 | `orders` | tenant | the store's shard | `store_id`, `UNIQUE (store_id, order_number)` (011) |
-| `order_items` | tenant | the store's shard | `store_id` (guard test); FK to orders dropped in 013 |
-| `payments` | tenant | the store's shard | `store_id` |
+| `order_items` | tenant | the store's shard | no `store_id`: the store comes through `order_id` (`fk_items_order`, in place); `fk_items_product` must stay on the same shard |
+| `payments` | tenant | the store's shard | no `store_id`: the store comes through `order_id` (`fk_payments_order`) |
 | `events` | tenant | the store's shard | `store_id`, partitioned by month (015–018); no FK |
 | `store_order_seq` | tenant | the store's shard | one row per store; gap-free numbering must move with the orders |
 | `idempotency_keys` | tenant | the store's shard | PK `(store_id, idem_key)`, FKs to users and orders (local) |
 | `store_shard_state` | per shard (new) | every shard | the fence (§2.3) |
 | `schema_migrations` | per shard | every shard | each shard has its own migration history |
 
-Foreign keys therefore never cross a shard: tenant → tenant (same store, same shard), tenant → `stores`/`tenants`
+Foreign keys therefore never cross a shard: tenant → tenant (same store, same shard; the audit found no item whose
+product is in another store), tenant → `stores`/`tenants`
 (reference copy on the same shard). The reference copies are written only by the shard tool (`db/x1/sync-ref.mts`:
 upsert all rows from shard 0, compare a checksum); the app never writes `stores` or `tenants` today.
 
@@ -261,6 +272,10 @@ records each 503 and the first 201 on shard 1). Expected: store 201 under 1 s; a
 audit (rows per table for the smallest stores, each count `EXPLAIN`ed first and taken through the
 `store_id` indexes: `idx_orders_store_created` (004), `idx_customers_store_created` (010), the events
 `(store_id, occurred_at)` index (006)). The real store only gets read traffic.
+**Chosen: store 200** (`reid-ferguson-and-sanchez-eu-sho-200`, EUR): the smallest real store (490 orders, 127
+customers, 33 products, 1,176 items, 491 payments, 3,583 events), and it has a merchant login and 5 customer logins,
+so a login on the moved store can be shown live. Being EUR, the admin GMV for EUR then comes from both shards, which
+the scatter-gather comparison checks.
 
 **Cleanup after the submission** (not before Wed 30 Dec; its own approval; outside 00:15–01:00 UTC): only once
 shard 1 has a verified dump and a restore drill, delete the moved stores' rows on shard 0 in chunks of 1,000 by

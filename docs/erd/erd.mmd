@@ -1,0 +1,145 @@
+erDiagram
+  tenants {
+    int id PK
+    varchar name
+    enum plan
+    char country_code
+    datetime created_at
+  }
+  stores {
+    int id PK
+    int tenant_id FK
+    varchar name
+    varchar slug
+    char currency
+    datetime created_at
+  }
+  customers {
+    bigint id PK
+    int tenant_id
+    int store_id FK
+    varchar email
+    varchar first_name
+    varchar last_name
+    varchar phone
+    varchar city
+    char country_code
+    datetime created_at
+  }
+  events {
+    bigint id PK
+    int tenant_id
+    int store_id
+    bigint customer_id
+    char session_id
+    enum event_type
+    bigint product_id
+    bigint order_id
+    enum device
+    char country_code
+    json properties
+    datetime occurred_at PK
+  }
+  orders {
+    bigint id PK
+    int tenant_id
+    int store_id FK
+    bigint customer_id FK
+    varchar order_number
+    enum status
+    enum channel
+    char currency
+    decimal subtotal
+    decimal shipping_fee
+    decimal discount
+    decimal total
+    smallint item_count
+    varchar shipping_city
+    char shipping_country
+    datetime created_at
+    datetime updated_at
+  }
+  users {
+    bigint id PK
+    enum role
+    int store_id FK
+    bigint customer_id FK
+    varchar email
+    varchar password_hash
+    datetime created_at
+  }
+  idempotency_keys {
+    int store_id PK,FK
+    varchar idem_key PK
+    bigint user_id FK
+    char request_hash
+    bigint order_id FK
+    datetime created_at
+  }
+  products {
+    bigint id PK
+    int tenant_id
+    int store_id FK
+    varchar sku
+    varchar title
+    varchar category
+    decimal price
+    int stock_qty
+    tinyint is_active
+    datetime created_at
+    datetime updated_at
+  }
+  order_items {
+    bigint id PK
+    int tenant_id
+    bigint order_id FK
+    bigint product_id FK
+    smallint quantity
+    decimal unit_price
+    decimal line_total
+  }
+  payments {
+    bigint id PK
+    int tenant_id
+    bigint order_id FK
+    enum provider
+    enum status
+    decimal amount
+    char currency
+    varchar provider_ref
+    datetime created_at
+  }
+  schema_migrations {
+    varchar version PK
+    char checksum
+    varchar applied_by
+    datetime applied_at
+  }
+  store_order_seq {
+    int store_id PK,FK
+    bigint next_seq
+  }
+  stores ||--o{ customers : "fk_customers_store"
+  orders ||--o{ idempotency_keys : "fk_idem_order"
+  stores ||--o{ idempotency_keys : "fk_idem_store"
+  users ||--o{ idempotency_keys : "fk_idem_user"
+  orders ||--o{ order_items : "fk_items_order"
+  products ||--o{ order_items : "fk_items_product"
+  customers ||--o{ orders : "fk_orders_customer"
+  stores ||--o{ orders : "fk_orders_store"
+  orders ||--o{ payments : "fk_payments_order"
+  stores ||--o{ products : "fk_products_store"
+  stores ||--o{ store_order_seq : "fk_seq_store"
+  tenants ||--o{ stores : "fk_stores_tenant"
+  customers |o--o{ users : "fk_users_customer"
+  stores |o--o{ users : "fk_users_store"
+  tenants ||..o{ customers : "tenant_id (no FK)"
+  tenants ||..o{ events : "tenant_id (no FK)"
+  stores ||..o{ events : "store_id (no FK)"
+  customers ||..o{ events : "customer_id (no FK)"
+  products ||..o{ events : "product_id (no FK)"
+  orders ||..o{ events : "order_id (no FK)"
+  tenants ||..o{ order_items : "tenant_id (no FK)"
+  tenants ||..o{ orders : "tenant_id (no FK)"
+  tenants ||..o{ payments : "tenant_id (no FK)"
+  tenants ||..o{ products : "tenant_id (no FK)"
