@@ -11,23 +11,42 @@ import { registry } from '../lib/metrics.js';
 let pool: mysql.Pool | null = null;
 let batchPool: mysql.Pool | null = null;
 
+/** Another server than the primary: X1 shard 1 (db/shards.ts). Same user and database, its own port and password. */
+export interface PoolTarget {
+  name: string;
+  port: number;
+  password: string;
+  connectionLimit: number;
+  /** The shard requires TLS (require_secure_transport); the certificate is self-signed, the link is the tunnel. */
+  tls: boolean;
+}
+
 /** main and batch: the primary. replica: the X2 replica (db/replica.ts), same user, DB_REPLICA_PORT. */
-export function createAppPool(kind: 'main' | 'batch' | 'replica'): mysql.Pool {
-  if (!config.DB_PASSWORD) {
+export function createAppPool(kind: 'main' | 'batch' | 'replica', target?: PoolTarget): mysql.Pool {
+  if (target && !target.password) {
+    throw new AppError(
+      503,
+      'DB_NOT_CONFIGURED',
+      `Password of ${target.name} is not configured (backend/.env)`,
+    );
+  }
+  if (!target && !config.DB_PASSWORD) {
     throw new AppError(503, 'DB_NOT_CONFIGURED', 'Database password is not configured (backend/.env)');
   }
   const p = mysql.createPool({
     host: config.DB_HOST,
-    port: kind === 'replica' ? (config.DB_REPLICA_PORT ?? config.DB_PORT) : config.DB_PORT,
+    port: target?.port ?? (kind === 'replica' ? (config.DB_REPLICA_PORT ?? config.DB_PORT) : config.DB_PORT),
     user: config.DB_USER,
-    password: config.DB_PASSWORD,
+    password: target?.password ?? config.DB_PASSWORD,
     database: config.DB_NAME,
     connectionLimit:
-      kind === 'main'
+      target?.connectionLimit ??
+      (kind === 'main'
         ? config.DB_POOL_SIZE
         : kind === 'batch'
           ? config.DB_BATCH_POOL_SIZE
-          : config.DB_REPLICA_POOL_SIZE,
+          : config.DB_REPLICA_POOL_SIZE),
+    ...(target?.tls ? { ssl: { rejectUnauthorized: false } } : {}),
     waitForConnections: true,
     queueLimit: 500,
     connectTimeout: 10_000,
@@ -63,10 +82,11 @@ export function createAppPool(kind: 'main' | 'batch' | 'replica'): mysql.Pool {
   logger.info(
     {
       host: config.DB_HOST,
-      port: kind === 'replica' ? config.DB_REPLICA_PORT : config.DB_PORT,
+      port: target?.port ?? (kind === 'replica' ? config.DB_REPLICA_PORT : config.DB_PORT),
       db: config.DB_NAME,
       user: config.DB_USER,
       kind,
+      shard: target?.name,
     },
     'mysql pool created',
   );

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { config } from '../../config.js';
 import { getPool, poolStats } from '../../db/pool.js';
 import { readPreferReplica } from '../../db/replica.js';
+import { gmvAcrossShards, shardTargets } from '../../db/shards.js';
 import { ah } from '../../lib/asyncHandler.js';
 import { windowStart } from '../../lib/dates.js';
 import { registry } from '../../lib/metrics.js';
@@ -94,7 +95,15 @@ export function adminRouter(): Router {
       const currencies = (await rows(SQL.ADMIN_CURRENCIES)) as { currency: string; stores: number }[];
       const cur = currency ?? currencies[0]?.currency ?? 'USD';
       const t0 = performance.now();
-      const read = await readPreferReplica(SQL.ADMIN_DAILY_GMV_CURRENCY, [since, cur]);
+      // X1: with sharding on, every shard answers for the stores it owns (scatter-gather, db/shards.ts)
+      const read = config.SHARDING_ENABLED
+        ? {
+            rows: await gmvAcrossShards(since, cur),
+            target: `shards:${shardTargets().join(',')}`,
+            reason: 'scatter_gather',
+            waitMs: 0,
+          }
+        : await readPreferReplica(SQL.ADMIN_DAILY_GMV_CURRENCY, [since, cur]);
       res.json({
         since,
         until: end,

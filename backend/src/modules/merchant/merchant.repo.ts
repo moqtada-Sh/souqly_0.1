@@ -240,7 +240,7 @@ export async function changeOrderStatus(
       log.info({ event: 'order_restocked', orderId, from, to, products: ids.length }, 'order status changed');
       return { from, to, restocked: ids.length };
     },
-    { label: `order_${to}`, batch: true, log },
+    { label: `order_${to}`, batch: true, log, storeId: t.storeId },
   );
 }
 

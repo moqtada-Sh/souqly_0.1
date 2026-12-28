@@ -5,6 +5,7 @@ import { MYSQL, isMysqlError } from '../lib/errors.js';
 import { logger as rootLogger, type Logger } from '../lib/logger.js';
 import { registry } from '../lib/metrics.js';
 import { getBatchPool, getPool } from './pool.js';
+import { checkFence, getDirectory, getShardPool, routeStore, StoreMovedError } from './shards.js';
 
 export type Isolation = 'READ UNCOMMITTED' | 'READ COMMITTED' | 'REPEATABLE READ' | 'SERIALIZABLE';
 const ISOLATIONS: ReadonlySet<string> = new Set([
@@ -27,6 +28,12 @@ export interface TxOptions {
    * one round trip, and BEGIN costs no extra round trip. For transactions on the latency-critical path.
    */
   batch?: boolean;
+  /**
+   * X1: the store this transaction writes. Only read when SHARDING_ENABLED=true: the transaction then runs on the
+   * store's shard and its first statement is the fence (db/shards.ts); a 'moved' fence refreshes the directory and
+   * the transaction runs once more on the new shard. Flag off: ignored, the primary as before.
+   */
+  storeId?: number;
 }
 
 const txRetries = new client.Counter({
@@ -66,8 +73,17 @@ export async function withTransaction<T>(
   const maxAttempts = opts.maxAttempts ?? config.TX_MAX_ATTEMPTS;
   const log = opts.log ?? rootLogger;
 
+  let movedRetry = false;
   for (let attempt = 1; ; attempt++) {
-    const conn = await (opts.batch ? getBatchPool() : getPool()).getConnection();
+    const fenceStore = config.SHARDING_ENABLED ? opts.storeId : undefined;
+    const kind = opts.batch ? 'batch' : 'main';
+    const pool =
+      fenceStore !== undefined
+        ? getShardPool(await routeStore(fenceStore), kind)
+        : opts.batch
+          ? getBatchPool()
+          : getPool();
+    const conn = await pool.getConnection();
     let broken = false;
     let committing = false;
     try {
@@ -78,6 +94,7 @@ export async function withTransaction<T>(
         await conn.query(`SET TRANSACTION ISOLATION LEVEL ${isolation}`);
         await conn.beginTransaction();
       }
+      if (fenceStore !== undefined) await checkFence(conn, fenceStore);
       const result = await fn(conn, attempt);
       committing = true;
       await conn.commit();
@@ -91,6 +108,16 @@ export async function withTransaction<T>(
         await conn.rollback().catch(() => {
           broken = true;
         });
+      }
+      if (err instanceof StoreMovedError && !movedRetry) {
+        // the cache was stale: nothing was written here (the fence is the first statement); route again, once
+        movedRetry = true;
+        getDirectory().invalidate();
+        log.info(
+          { event: 'tx_store_moved', label: opts.label, storeId: err.storeId, movedTo: err.movedTo },
+          'rerouting',
+        );
+        continue;
       }
       const errno = isMysqlError(err) ? err.errno : undefined;
       const retryable = !committing && errno !== undefined && RETRYABLE.has(errno);

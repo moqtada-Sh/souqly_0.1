@@ -241,7 +241,7 @@ export async function checkout(input: CheckoutInput, opts: CheckoutOptions = {})
           },
         };
       },
-      { label: 'checkout', isolation, batch: true, log: input.log },
+      { label: 'checkout', isolation, batch: true, log: input.log, storeId: t.storeId },
     );
   } catch (err) {
     // A concurrent request with the same key committed first: answer with its order.

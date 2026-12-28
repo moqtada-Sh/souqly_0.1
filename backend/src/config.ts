@@ -40,6 +40,18 @@ const EnvSchema = z.object({
   // 1 s: the admin report's target is < 2 s and the wait is paid in full when the replica lags (db/replica.ts).
   REPLICA_LAG_GUARD_S: z.coerce.number().min(0).max(30).default(1),
 
+  // X1 sharding (docs/sharding.md). false: one database, nothing below is read and no code path changes.
+  // true: the directory (shard_map on shard 0) routes each store, every write transaction checks the fence,
+  // and the admin GMV report reads every shard (scatter-gather).
+  SHARDING_ENABLED: bool.default(false),
+  // Shard 1: a third mysqld on the same host (port 3308; 13308 through the tunnel). Same user souqly_app, its own
+  // password, TLS required by the server (require_secure_transport).
+  DB_SHARD1_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  DB_SHARD1_PASSWORD: z.string().default(''),
+  DB_SHARD_POOL_SIZE: z.coerce.number().int().min(1).max(20).default(4),
+  // Directory cache: full refresh at most this old; a Redis message (souqly:shard_map) refreshes at once.
+  SHARD_DIRECTORY_TTL_MS: z.coerce.number().int().min(100).max(60_000).default(5000),
+
   REDIS_URL: z.string().url().default('redis://127.0.0.1:6379'),
 
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
