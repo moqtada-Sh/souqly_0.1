@@ -1,0 +1,11 @@
+USE shopdb_full;
+REVOKE INSERT, UPDATE, DELETE ON shopdb_full.customers FROM 'souqly_mover'@'localhost';
+REVOKE INSERT, UPDATE, DELETE ON shopdb_full.users FROM 'souqly_mover'@'localhost';
+REVOKE INSERT, UPDATE, DELETE ON shopdb_full.products FROM 'souqly_mover'@'localhost';
+REVOKE INSERT, UPDATE, DELETE ON shopdb_full.store_order_seq FROM 'souqly_mover'@'localhost';
+REVOKE INSERT, UPDATE, DELETE ON shopdb_full.orders FROM 'souqly_mover'@'localhost';
+REVOKE INSERT, UPDATE, DELETE ON shopdb_full.order_items FROM 'souqly_mover'@'localhost';
+REVOKE INSERT, UPDATE, DELETE ON shopdb_full.payments FROM 'souqly_mover'@'localhost';
+REVOKE INSERT, UPDATE, DELETE ON shopdb_full.events FROM 'souqly_mover'@'localhost';
+REVOKE INSERT, UPDATE, DELETE ON shopdb_full.idempotency_keys FROM 'souqly_mover'@'localhost';
+SHOW GRANTS FOR 'souqly_mover'@'localhost';
