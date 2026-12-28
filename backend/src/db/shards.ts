@@ -201,7 +201,10 @@ export function getDirectory(): ShardDirectory {
   closeWithPool(closeShards);
   // A dedicated connection (a subscribed Redis client cannot run other commands). Redis down: the TTL still works.
   try {
-    const sub = getRedis().duplicate();
+    // enableOfflineQueue: the copy starts connecting, and the main client's 'false' would make SUBSCRIBE fail at once
+    // ("Stream isn't writeable"), so the channel never worked. Queued, it subscribes as soon as it connects, and
+    // ioredis subscribes again after a reconnect.
+    const sub = getRedis().duplicate({ enableOfflineQueue: true });
     closeWithPool(closeRedis); // getRedis() opened the main client too: scripts close it with the pool
     sub.on('message', (_ch: string, body: string) => dir.onMessage(body));
     sub.on('error', () => undefined);

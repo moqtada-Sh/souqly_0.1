@@ -22,6 +22,7 @@ const world = vi.hoisted(() => ({
   commits: [] as number[],
   rollbacks: [] as number[],
   replicaReads: [] as string[],
+  duplicateOptions: [] as (Record<string, unknown> | undefined)[],
 }));
 
 // the real config is frozen: the code under test gets a mutable copy, so the flag can be switched per test
@@ -32,7 +33,10 @@ vi.mock('../src/config.js', async (importOriginal) => {
 
 vi.mock('../src/redis.js', () => ({
   getRedis: () => ({
-    duplicate: () => ({ on: () => undefined, subscribe: async () => 1, quit: async () => 'OK' }),
+    duplicate: (opts?: Record<string, unknown>) => {
+      world.duplicateOptions.push(opts);
+      return { on: () => undefined, subscribe: async () => 1, quit: async () => 'OK' };
+    },
   }),
   closeRedis: async () => undefined,
   readyRedis: async () => {
@@ -195,6 +199,13 @@ afterEach(async () => {
 
 const write = (q: { query: (sql: string, p: unknown[]) => Promise<unknown> }) =>
   q.query('INSERT INTO events (store_id) VALUES (?)', [201]);
+
+describe('directory invalidation channel (flag on)', () => {
+  it('subscribes on a copy of the Redis client that queues SUBSCRIBE until it connects', () => {
+    shards.getDirectory();
+    expect(world.duplicateOptions.at(-1)).toEqual({ enableOfflineQueue: true });
+  });
+});
 
 describe('single writes outside a transaction (flag on)', () => {
   it('run in a short transaction on the owning shard, fence in the BEGIN round trip, then commit', async () => {
