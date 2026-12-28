@@ -21,6 +21,7 @@ export const { AppError } = await import(`${B}/src/lib/errors.js`);
 const { trustedStoreId } = await import(`${B}/src/lib/tenant.js`);
 export const { checkout } = await import(`${B}/src/modules/checkout/checkout.service.js`);
 export const demo = await import(`${B}/scripts/lib/demo-writes.js`);
+const { shardForRead } = await import(`${B}/src/db/shards.js`);
 
 export type Isolation = "READ COMMITTED" | "REPEATABLE READ" | "SERIALIZABLE";
 export const STORE = 201;
@@ -77,7 +78,8 @@ addLogSink(
 // ---------- demo store facts ----------
 type Row = Record<string, unknown>;
 export async function q<T = Row>(sql: string, args: unknown[] = []): Promise<T[]> {
-  const [rows] = await getPool().query(sql, args);
+  // store 201's shard (X1; flag off: the primary pool as before)
+  const [rows] = await (await demo.demoPool()).query(sql, args);
   return rows as T[];
 }
 
@@ -100,12 +102,14 @@ export async function demoContext() {
       Number(p.id),
     ]),
   ) as Record<string, number>;
-  return { t: { storeId: trustedStoreId(STORE), tenantId: Number(s.tenant_id) }, shoppers, products };
+  const shardId = await shardForRead(STORE);
+  const t = { storeId: trustedStoreId(STORE), tenantId: Number(s.tenant_id), ...(shardId === undefined ? {} : { shardId }) };
+  return { t, shoppers, products };
 }
 
 /** The one write outside the checkout itself: a demo product's stock (store 201), put back by restoreDemo. */
 export async function setStock(productId: number, qty: number): Promise<void> {
-  await getPool().query("UPDATE products SET stock_qty = ? WHERE store_id = ? AND id = ?", [qty, STORE, productId]);
+  await (await demo.demoPool()).query("UPDATE products SET stock_qty = ? WHERE store_id = ? AND id = ?", [qty, STORE, productId]);
 }
 export async function stock(productId: number): Promise<number> {
   const [r] = await q<{ s: number }>("SELECT stock_qty AS s FROM products WHERE store_id = ? AND id = ?", [

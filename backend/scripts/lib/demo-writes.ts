@@ -3,9 +3,28 @@
 // snapshot in store 201 (children before parents, FK order) and puts stock and the order sequence back.
 // Every statement is bounded by a primary-key range (id > snapshot) and store_id = 201.
 import type { RowDataPacket } from 'mysql2/promise';
-import { getPool } from '../../src/db/pool.js';
+import type { Pool } from 'mysql2/promise';
+import { config } from '../../src/config.js';
+import { poolForStore } from '../../src/db/shards.js';
 
 export const DEMO_STORE_ID = 201;
+
+/**
+ * X1: the demo store's shard (the directory decides; flag off: the primary pool, exactly as before). Every helper
+ * below reads and writes there, so a snapshot, restore and gap check always see the copy that serves the store.
+ */
+export const demoPool = (): Promise<Pool> => poolForStore(DEMO_STORE_ID);
+
+/** Flag on: restore writes only where the fence says the store is served (never the frozen copy of a move). */
+async function assertDemoServedHere(pool: Pool): Promise<void> {
+  if (!config.SHARDING_ENABLED) return;
+  const [r] = await pool.query<RowDataPacket[]>('SELECT state FROM store_shard_state WHERE store_id = ?', [
+    DEMO_STORE_ID,
+  ]);
+  if (r[0]?.state !== 'active') {
+    throw new Error(`demo store fence is ${String(r[0]?.state ?? 'absent')} on its shard: not restoring`);
+  }
+}
 
 export interface DemoSnapshot {
   maxOrderId: number;
@@ -20,7 +39,7 @@ export interface DemoSnapshot {
 type Row = RowDataPacket & Record<string, number>;
 
 export async function snapshotDemo(): Promise<DemoSnapshot> {
-  const pool = getPool();
+  const pool = await demoPool();
   const [[o], [e], [mp], [s], [p]] = await Promise.all([
     pool.query<Row[]>('SELECT COALESCE(MAX(id), 0) AS m FROM orders'),
     pool.query<Row[]>('SELECT COALESCE(MAX(id), 0) AS m FROM events'),
@@ -53,7 +72,7 @@ export async function snapshotDemo(): Promise<DemoSnapshot> {
 
 /** Rows written since the snapshot, for assertions and the T04 demo printout. */
 export async function demoCounts(s: DemoSnapshot): Promise<Record<string, number>> {
-  const pool = getPool();
+  const pool = await demoPool();
   const one = async (sql: string, args: unknown[]) => {
     const [r] = await pool.query<Row[]>(sql, args);
     return Number(r[0]?.n);
@@ -76,15 +95,15 @@ export async function demoCounts(s: DemoSnapshot): Promise<Record<string, number
 }
 
 export async function stockOf(productId: number): Promise<number> {
-  const [r] = await getPool().query<Row[]>('SELECT stock_qty FROM products WHERE store_id = ? AND id = ?', [
-    DEMO_STORE_ID,
-    productId,
-  ]);
+  const [r] = await (
+    await demoPool()
+  ).query<Row[]>('SELECT stock_qty FROM products WHERE store_id = ? AND id = ?', [DEMO_STORE_ID, productId]);
   return Number(r[0]?.stock_qty);
 }
 
 export async function restoreDemo(s: DemoSnapshot): Promise<void> {
-  const pool = getPool();
+  const pool = await demoPool();
+  await assertDemoServedHere(pool);
   const id = DEMO_STORE_ID;
   const after = s.maxOrderId;
   await pool.query('DELETE FROM idempotency_keys WHERE store_id = ? AND order_id > ?', [id, after]);
@@ -120,7 +139,9 @@ export async function restoreDemo(s: DemoSnapshot): Promise<void> {
  * UNIQUE (store_id, order_number) of migration 011).
  */
 export async function assertGapFree(): Promise<void> {
-  const [r] = await getPool().query<Row[]>(
+  const [r] = await (
+    await demoPool()
+  ).query<Row[]>(
     "SELECT COUNT(*) AS n, COALESCE(MAX(CAST(SUBSTRING_INDEX(o.order_number, '-', -1) AS UNSIGNED)), 0) AS mx, MIN(s.next_seq) AS next_seq FROM store_order_seq s LEFT JOIN orders o ON o.store_id = s.store_id WHERE s.store_id = ?",
     [DEMO_STORE_ID],
   );
