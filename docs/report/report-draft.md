@@ -241,11 +241,38 @@ off:
 The test suite passed in both modes (286/286 off; 282 on, plus 4 tests that only run with the flag off).
 <!-- evidence/x1/flag_on_regression/summary.md -->
 
-**Status of the live move.** Before moving store 201 on the server we found that the API never subscribed to the
-directory's Redis invalidation channel. The connection it opens inherits "no offline queue" and the `SUBSCRIBE`
-fails. Moves would still be correct: the fence and the 5 s TTL cover them, and the rehearsal ran with the same code.
-But we held the live move until the one-line fix (with its test) is merged.
-<!-- evidence/x1/stop_before_live_move_2026-12-28.md -->
+**The live moves (28 Dec).** We first fixed a bug found just before the move: the API never subscribed to the
+directory's Redis invalidation channel (its connection inherited "no offline queue"). On the live API after the fix,
+a test publish reached one subscriber and the cache reloaded. <!-- evidence/x1/subscriber_check_2026-12-28.md -->
+
+| | Store 201 (demo, USD) | Store 200 (real, EUR) |
+|---|---|---|
+| Traffic during the move | 3 shoppers checking out non-stop | reads only |
+| Rows copied | 36 orders, 102 events | 490 orders, 1,176 items, 3,583 events |
+| Write freeze | 9.5 s | 6.2 s |
+| Verify (count + checksum, 9 tables) | all equal | all equal |
+
+During the 201 move the shoppers completed 119 checkouts with no order lost or duplicated, and gap-free numbers
+(S201-00000002 to S201-00000120). The 25 checkouts that reached the frozen store got 503 with `Retry-After`, and
+their retries with the same idempotency key succeeded. The longest gap without a successful checkout was 10.8 s.
+The 84 orders placed after the flip have ids from 10¹², so they came from shard 1.
+
+After both moves:
+- merchants and the shopper log in on the moved stores;
+- the admin GMV is the same to the cent in all four currencies, although 32 of store 200's EUR orders are now read
+  from shard 1;
+- the old copies stay on shard 0, fenced `moved` (no deletion before submission).
+
+The driver's orders were then removed from shard 1 (`restoreDemo`, gap-free).
+<!-- evidence/x1/drive_2026-12-28T08-30-52_live.md, evidence/x1/move_201_2026-12-28T08-31-09.md,
+     evidence/x1/move_200_2026-12-28T08-34-51.md, evidence/x1/live/ -->
+
+**Why the freeze took seconds, not the 184 ms of the rehearsal.** During the freeze, the delta and verify stages run
+small checksum queries one after another, table by table (delta 6.4 s, verify 1.8 s for store 201). Locally each took under 1 ms; through the tunnel each costs a
+~100 ms round trip. Running the mover on the server itself would bring the freeze back under a second.
+
+**Monitoring.** Shard 1 has its own exporter and a `ShardDown` alert. We stopped the exporter for two minutes: the
+alert fired after 84 s and resolved 24 s after the exporter came back. <!-- evidence/x1/sharddown_drill_2026-12-28.md -->
 
 ### What the rehearsal found
 
@@ -387,7 +414,7 @@ pages show their first paint in about 0.2 s. <!-- evidence/frontend/lighthouse/{
   at start-up would hide this; we did not add one, and we show it as measured.
   <!-- evidence/x2/gmv_report_after_x2_b8_2026-12-28.md -->
 - **Cart events lost during a store move.** Adding to the cart first changes the cart in Redis, then writes an
-  `add_to_cart` row to MySQL. During the short write freeze of a move (about 0.2 s) that row is refused. We now keep
+  `add_to_cart` row to MySQL. During the write freeze of a move (6–10 s through the tunnel) that row is refused. We now keep
   the cart change, answer normally and drop the event (logged), because failing the request would make a retry add
   the item twice. So a few `add_to_cart` events can be missing from the analytics for that store. A stronger fix
   (future work) is to check the store's state before changing Redis, or to give cart changes an idempotency key like

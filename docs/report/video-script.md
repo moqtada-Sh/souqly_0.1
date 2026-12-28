@@ -87,12 +87,17 @@ order on shard 1), the store 201 tile on `/admin/shards` moving to shard 1, and 
 
 "هلأ عنا database تانية، shard 1، على port 3308. كل متجر بيعيش على shard واحد بس، وجدول الـ directory بيقول وين.
 بهاد الـ pane في تلات زباين عم يعملوا checkout على متجر 201 بدون توقف، وبالـ pane التاني بنقل المتجر لـ shard 1 وهو شغال.
-بالأول بينسخ الداتا والمتجر بيبيع عادي، بعدين بيوقف الكتابة شي جزء من الثانية، بيقارن checksums، وبيقلب الـ directory.
+بالأول بينسخ الداتا والمتجر بيبيع عادي، بعدين بيوقف الكتابة كم ثانية (عنا حوالي 10 ثواني لأنه كل query بتمرق بالـ tunnel)، بيقارن checksums، وبيقلب الـ directory.
 شوفوا: الـ checkouts اللي صارت وقت الـ freeze أخدت 503 مع Retry-After ورجعت نجحت، وما ضاع ولا طلب، والأرقام بدون فراغات.
 وبالصفحة هاي، متجر 201 انتقل لـ shard 1. وتقرير الـ GMV صار يقرا من الاتنين ويجمع بالـ cents، والمجموع نفسه بالزبط."
 
-*(If the live move is not approved before recording: show the rehearsal's evidence
-`evidence/x1/move_201_2026-12-28T02-06-51_rehearsal.md` and `/admin/shards` with every store on shard 0.)*
+**Measured on 28 Dec** (the numbers to expect on screen): 119 checkouts in 90 s, 0 lost or duplicated, 25 × 503
+with Retry-After, write freeze 9.5 s, the first order after the flip with an id from 10¹².
+<!-- evidence/x1/drive_2026-12-28T08-30-52_live.md, evidence/x1/move_201_2026-12-28T08-31-09.md -->
+
+**Before recording:** store 201 already lives on shard 1 since 28 Dec. To show the move on camera, move it back to
+shard 0 first (`--store 201 --to 0`, needs approval), or record the reverse move. Afterwards restore the demo with
+`SHARDING_ENABLED=true npx tsx ../db/x1/demo-state.mts restore <snapshot>`.
 
 ### X2 · replica (9:25–10:30)
 **Command:** `npx tsx ../db/x2/lag.mts` (40 checkouts + bursts on store 201, restored). **Then:** the admin report
