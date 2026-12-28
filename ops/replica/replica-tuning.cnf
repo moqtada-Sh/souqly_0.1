@@ -1,7 +1,7 @@
 # X2 replica: role and memory settings (the same file is used by the local rehearsal, ops/replica/test/).
 # On the server it is included by /etc/mysql/replica.cnf (paths, port). The replica shares a 7.6 GB host that has
 # no swap and ~2.1 GB free with the production mysqld (buffer pool 4 GB): everything here is sized small, and the
-# systemd unit caps the process (MemoryMax=1200M) and makes it the OOM killer's first choice (OOMScoreAdjust=900),
+# systemd unit caps the process (MemoryMax=800M, lowered from 1200M on 28 Dec so a third instance fits, docs/sharding.md §3.2) and makes it the OOM killer's first choice (OOMScoreAdjust=900),
 # so under memory pressure the replica dies, never production.
 [mysqld]
 server_id                     = 2

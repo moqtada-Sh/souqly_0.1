@@ -171,18 +171,28 @@ ps -o pid,rss,cmd -C mysqld | awk 'NR==1 || /mysqld/ {printf "%s %.0f MiB %s\n",
 sudo mysql -e "SELECT @@innodb_buffer_pool_size/1048576 AS bp_mb, @@max_connections"
 df -h /; sudo du -sh /var/lib/mysql /var/lib/mysql-replica /backup
 ```
-### 3.2 Sizes (to confirm with §3.1)
-The moved stores are small (store 201: a dozen products and its demo orders; the real stores chosen in §4 are among
-the smallest, a few MB each), so shard 1 needs little cache:
+### 3.2 Sizes (decided 28 Dec from the §3.1 measurements)
+Measured 28 Dec 00:01 UTC: MemTotal 7.56 GiB, **no swap**, `available` 1.83 GiB; primary RSS 4,966 MiB
+(`innodb_buffer_pool_size` 4096 MB, no MemoryMax, `max_connections` 151); replica RSS 420 MiB (MemoryMax 1200M);
+4 CPUs; disk 77G free (`/var/lib/mysql` 27G, `/var/lib/mysql-replica` 21G, `/backup` 17G).
 
-| `available` before | shard 1 buffer pool | `MemoryMax` | note |
-|---|---|---|---|
-| ≥ 1.2 GiB | 256M | 700M | default |
-| 0.9–1.2 GiB | 128M | 450M | `max_connections` 20 |
-| < 0.9 GiB | do not start; stop the replica for the demo (learning only) or shrink it to 256M first | | |
+Worst case = every capped process at its cap and the primary at its peak:
 
-`OOMScoreAdjust=800` (the replica keeps 900, so the OOM killer takes the replica first, then shard 1, never
-production). Disk: shard 1 data ≈ size of the moved stores ×2 (data + binlog), well under 1 GB; 68G free.
+| | with the first idea (replica 1200M, shard 256M/700M) | **chosen** |
+|---|---|---|
+| primary (no cap: 4 GiB pool + ~0.85 GiB measured overhead + connections) | 5.2 GiB | 5.2 GiB |
+| replica `MemoryMax` | 1.17 GiB | **0.78 GiB (800M; pool stays 512M, RSS 420M today)** |
+| shard 1 `MemoryMax` | 0.68 GiB | **0.44 GiB (450M; pool 128M, `max_connections` 20)** |
+| system (kernel, sshd, node_exporter, nightly mysqldump + gzip) | 0.5 GiB | 0.5 GiB |
+| **total of 7.56 GiB** | **7.55 GiB: no margin** | **6.92 GiB: 0.64 GiB margin** |
+
+- Replica: `sudo systemctl set-property mysql-replica MemoryMax=800M` (live, no restart; the unit file in
+  `ops/replica/` changes to match). Its pool (512M) plus ~140 MiB of overhead fits; under pressure the cgroup reclaims
+  its page cache first, and an OOM inside the cgroup kills only the replica (learning only).
+- Shard 1: 128M pool is ~10× the moved stores' data (§4), `max_connections` 20, `OOMScoreAdjust=800` (replica 900).
+- Order the kernel would kill in: replica, then shard 1; never the primary (`OOMScoreAdjust` 0, by far the largest
+  value of useful memory, but lower score than both).
+- Disk: shard 1 data + binlogs < 1 GB; 77G free.
 
 ### 3.3 The instance (files in `ops/shard1/`, installed like the replica)
 - `shard1.cnf`: `port 3308`, `bind_address 127.0.0.1`, `datadir /var/lib/mysql-shard1`,
@@ -260,7 +270,8 @@ also makes the rollback a small delta.
 
 ## 5. Backend router
 
-- `config`: `DB_SHARD1_PORT` (13308 through the tunnel), `DB_SHARD1_PASSWORD`; unset = one shard (today's behaviour).
+- `config`: `SHARDING_ENABLED` (default **false**: nothing below runs, one database as today), `DB_SHARD1_PORT`
+  (13308 through the tunnel), `DB_SHARD1_PASSWORD`, `DB_SHARD_POOL_SIZE` (4), `SHARD_DIRECTORY_TTL_MS` (5000).
 - Pools per shard and kind: `poolFor(shardId, 'main' | 'batch')` (`db/pool.ts` grows a map; the replica pool stays a
   shard 0 reader).
 - **Layer 1 (token)** unchanged: `storeId`, `tenantId`, `customerId` from the JWT only.
@@ -279,6 +290,14 @@ also makes the rollback a small delta.
 - Metrics: `souqly_shard_queries_total{shard}`, `souqly_shard_route_retries_total{reason}`,
   `souqly_shard_store_state{state}`; logs carry `shard`.
 - Proof: `npm run proof:isolation` must pass unchanged with store 201 on shard 1.
+
+**Built so far (28 Dec, behind the flag, not deployed):** `backend/src/db/shards.ts` (directory cache with TTL and
+Redis invalidation, fence check, pools per shard, GMV scatter-gather with the ownership join), `withTransaction`
+`storeId` option (route + fence first + one reroute on `moved`) used by checkout and order status changes, the admin
+report's scatter-gather branch; unit tests `backend/tests/shards.test.ts`. Still to do before the flag goes on:
+`tenantScope()` putting `shardId` in `TenantCtx` and the repositories reading through it (reads of a moved store),
+login via slug on the store's shard, register (its store is found by slug inside the transaction), the fence
+folded into the checkout's first batch (today one extra round trip), and the demo helpers routed by the directory.
 
 ## 6. Checkout
 
@@ -392,7 +411,7 @@ the fence, the move with rollback, scatter-gather and ShardDown are never cut.
 
 | Risk | Mitigation |
 |---|---|
-| Memory: a third mysqld on a host with ~1.7 GiB available | measure first (§3.1), 256M/700M cap, OOMScoreAdjust order, replica stoppable |
+| Memory: a third mysqld on a host with ~1.7 GiB available | measured (§3.1); sized in §3.2: replica 800M, shard 1 128M pool / 450M cap, 0.64 GiB margin; OOMScoreAdjust order; replica stoppable |
 | Routing regression leaks or loses tenant data | fence + typed pools + guard test rule + `proof:isolation` on shard 1 |
 | Stale directory cache | the fence decides; `moved` → one retry; cleanup only after 30 s |
 | Double counting in GMV during a move | ownership join on the fence table |

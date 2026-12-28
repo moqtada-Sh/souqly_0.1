@@ -16,7 +16,7 @@ the backups (T07) is what protects the data from a lost server here.
 
 Production `mysqld` has a 4 GB buffer pool on a 7.6 GB host with ~2.1 GB free and no swap. The replica is sized small
 (`ops/replica/replica-tuning.cnf`: buffer pool 512M, 20 connections, small per-connection buffers, lighter
-performance_schema) and its systemd unit caps it: `MemoryMax=1200M` and `OOMScoreAdjust=900`, so under memory
+performance_schema) and its systemd unit caps it: `MemoryMax=1200M` (800M from 28 Dec, docs/sharding.md §3.2) and `OOMScoreAdjust=900`, so under memory
 pressure the kernel kills the replica, never production. The local rehearsal measured the replica at 352 MiB.
 
 ## Rehearsed locally before the server (evidence/x2/)

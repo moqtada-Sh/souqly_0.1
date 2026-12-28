@@ -20,7 +20,7 @@ RestartForceExitStatus=16
 TimeoutSec=600
 LimitNOFILE=10000
 # protect production: hard memory cap, and the first process the OOM killer picks
-MemoryMax=1200M
+MemoryMax=800M
 OOMScoreAdjust=900
 
 [Install]

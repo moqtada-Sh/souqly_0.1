@@ -1,0 +1,21 @@
+# /etc/mysql/shard1.cnf - X1 shard 1 (third mysqld on db102-souqly, same 8.4.13 binaries, port 3308).
+# Started by mysql-shard1.service with --defaults-file=/etc/mysql/shard1.cnf (it does NOT read /etc/mysql/my.cnf).
+# Design: docs/sharding.md §3. Not installed yet.
+!include /etc/mysql/shard1-tuning.cnf
+
+[mysqld]
+user                = mysql
+port                = 3308
+bind_address        = 127.0.0.1
+socket              = /run/mysqld-shard1/mysqld.sock
+pid_file            = /run/mysqld-shard1/mysqld.pid
+datadir             = /var/lib/mysql-shard1
+log_error           = /var/log/mysql/shard1-error.log
+tmpdir              = /tmp
+log_bin             = shard1-bin
+# skip_networking stays ON until the root account is switched to auth_socket and the users exist (setup.sh step 4)
+skip_networking     = ON
+
+[client]
+socket              = /run/mysqld-shard1/mysqld.sock
+port                = 3308

@@ -1,0 +1,25 @@
+# /etc/systemd/system/mysql-shard1.service - X1 shard 1 (third mysqld on the same host, port 3308). Not installed yet.
+[Unit]
+Description=MySQL shard 1 (X1, stores moved off shard 0)
+After=network.target mysql.service
+
+[Service]
+Type=notify
+NotifyAccess=all
+# the R5 lesson (ERROR 3707): mysqld decides it is supervised from MYSQLD_PARENT_PID, not from the unit type
+Environment=MYSQLD_PARENT_PID=1
+User=mysql
+Group=mysql
+RuntimeDirectory=mysqld-shard1
+RuntimeDirectoryMode=0755
+ExecStart=/usr/sbin/mysqld --defaults-file=/etc/mysql/shard1.cnf
+Restart=on-failure
+RestartForceExitStatus=16
+TimeoutSec=600
+LimitNOFILE=10000
+# protect production (docs/sharding.md §3.2): hard cap, and killed after the replica (900) but before production (0)
+MemoryMax=450M
+OOMScoreAdjust=800
+
+[Install]
+WantedBy=multi-user.target

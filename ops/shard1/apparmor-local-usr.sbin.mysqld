@@ -1,0 +1,9 @@
+# Lines appended to /etc/apparmor.d/local/usr.sbin.mysqld (X1 shard 1), after the X2 replica lines:
+# the Ubuntu mysqld profile only allows /var/lib/mysql and /run/mysqld.
+  /etc/mysql/shard1.cnf r,
+  /etc/mysql/shard1-tuning.cnf r,
+  /var/lib/mysql-shard1/ r,
+  /var/lib/mysql-shard1/** rwk,
+  /run/mysqld-shard1/ rw,
+  /run/mysqld-shard1/** rwk,
+  /var/log/mysql/shard1-error.log rw,

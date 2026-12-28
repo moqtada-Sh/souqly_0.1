@@ -1,0 +1,34 @@
+# X1 shard 1: role and memory settings. Included by /etc/mysql/shard1.cnf.
+# Sizes from docs/sharding.md §3.2 (worst case on a 7.56 GiB host without swap: primary 5.2 + replica cap 0.78 +
+# shard 1 cap 0.44 + system 0.5 = 6.92 GiB, 0.64 GiB margin). The unit caps the process at MemoryMax=450M.
+[mysqld]
+server_id                     = 3
+gtid_mode                     = ON
+enforce_gtid_consistency      = ON
+# a primary for the stores it owns: its own binary log, so it has its own PITR (docs/sharding.md §9)
+binlog_expire_logs_seconds    = 691200
+binlog_format                 = ROW
+# every TCP client must use TLS (the socket is for root via sudo only)
+require_secure_transport      = ON
+local_infile                  = OFF
+
+# memory: buffer pool 128M (production 4G, replica 512M), small per-connection buffers, few connections
+innodb_buffer_pool_size       = 128M
+innodb_log_buffer_size        = 8M
+innodb_redo_log_capacity      = 256M
+max_connections               = 20
+table_open_cache              = 400
+table_definition_cache        = 400
+thread_cache_size             = 4
+tmp_table_size                = 16M
+max_heap_table_size           = 16M
+sort_buffer_size              = 256K
+join_buffer_size              = 256K
+read_buffer_size              = 128K
+read_rnd_buffer_size          = 256K
+key_buffer_size               = 8M
+performance_schema                                   = ON
+performance-schema-consumer-events-statements-history = OFF
+performance_schema_max_digest_length                 = 512
+performance_schema_max_sql_text_length               = 512
+mysqlx                        = OFF

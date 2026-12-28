@@ -49,3 +49,6 @@ ops/monitoring/data/
 
 # X2 replica: generated SQL with passwords
 ops/replica/*.local.sql
+ops/shard1/*.local.sql
+ops/shard1/*.local.env
+ops/shard1/*.local.cnf
