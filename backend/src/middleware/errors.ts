@@ -21,9 +21,19 @@ interface Mapped {
   retryAfter?: number;
 }
 
+// X1: a store being moved, or a shard not answering, is a short retryable 503 (docs/sharding.md §2.3).
+const RETRY_AFTER_S: Record<string, number> = { STORE_MIGRATING: 1, STORE_MOVED: 1, SHARD_UNAVAILABLE: 5 };
+
 function mapError(err: unknown): Mapped {
   if (err instanceof AppError) {
-    return { status: err.status, code: err.code, message: err.message, details: err.details };
+    const retryAfter = err.status === 503 ? RETRY_AFTER_S[err.code] : undefined;
+    return {
+      status: err.status,
+      code: err.code,
+      message: err.message,
+      details: err.details,
+      ...(retryAfter ? { retryAfter } : {}),
+    };
   }
   if (err instanceof ZodError) {
     return {

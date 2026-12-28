@@ -133,8 +133,9 @@ describe('routing with the flag off', () => {
     expect(await storeOfSlug('any-store')).toBeUndefined();
   });
 
-  it('a shardId other than 0 needs DB_SHARD1_PORT (no silent fallback to the primary)', () => {
-    expect(() => poolFor({ shardId: 1 })).toThrow(expect.objectContaining({ code: 'SHARD_NOT_CONFIGURED' }));
+  it('a shard that is not configured is refused (no silent fallback to the primary)', () => {
+    // shard 2 never exists; shard 1 depends on DB_SHARD1_PORT in backend/.env (set since the X1 install)
+    expect(() => poolFor({ shardId: 2 })).toThrow(expect.objectContaining({ code: 'SHARD_NOT_CONFIGURED' }));
   });
 });
 

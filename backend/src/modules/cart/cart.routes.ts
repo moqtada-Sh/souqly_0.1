@@ -117,15 +117,25 @@ export function cartRouter(): Router {
     // The event row and the new cart view are independent: one round trip of wall time, not two.
     const [, view] = await Promise.all([
       qty !== current && product
-        ? repo.insertCartEvent(t, {
-            customerId,
-            sessionId: sid,
-            type: qty > current ? 'add_to_cart' : 'remove_from_cart',
-            productId,
-            device: repo.deviceOf(req.get('user-agent')),
-            countryCode: product.countryCode,
-            qty: Math.abs(qty - current),
-          })
+        ? repo
+            .insertCartEvent(t, {
+              customerId,
+              sessionId: sid,
+              type: qty > current ? 'add_to_cart' : 'remove_from_cart',
+              productId,
+              device: repo.deviceOf(req.get('user-agent')),
+              countryCode: product.countryCode,
+              qty: Math.abs(qty - current),
+            })
+            .catch((err: unknown) => {
+              // X1: the cart already changed in Redis; failing now would make a retried add count twice. During a
+              // store move (~0.2 s write freeze) the analytics row is dropped instead and logged (docs/sharding.md §10).
+              if (err instanceof AppError && (err.code === 'STORE_MIGRATING' || err.code === 'STORE_MOVED')) {
+                req.log.warn({ code: err.code, productId }, 'cart event dropped during a store move');
+                return undefined;
+              }
+              throw err;
+            })
         : undefined,
       cartView(t, userId),
     ]);
