@@ -26,4 +26,4 @@ Production build (vite preview), real API through the tunnel. Lighthouse 12; mob
   blocking paint (the boot bar carrying its own colours). The render-blocking warning went away but FCP did not move,
   so the change was reverted. The remaining lever is a smaller main bundle (moving the router shell and i18n out of
   it), which is a larger change than is safe this close to the deadline.
-- Observed (unthrottled) loads: FCP about 0.3 s, LCP under 1 s; see the JSON reports.
+- Observed (unthrottled) mobile loads in the same runs: FCP 0.18-0.31 s, LCP 0.31-0.65 s (metrics audit of each JSON).
