@@ -58,11 +58,14 @@ function StoreGroup({ store, items, compact }: { store: StoreSummary; items: Hit
   const qc = useQueryClient();
   return (
     <section className="border-t pt-5 sm:pt-8" aria-label={store.name} style={{ '--store': storeColor(store.slug) } as CSSProperties}>
-      <Link to={`/s/${store.slug}`} onPointerEnter={() => prefetchStore(qc, store)} className="group inline-flex max-w-full items-center gap-3 rounded-control">
-        <StoreMark name={store.name} slug={store.slug} size="sm" />
-        <span className="truncate font-display text-lg font-semibold sm:text-xl group-hover:underline group-hover:underline-offset-4" dir="auto">{store.name}</span>
-        <span className="num text-sm text-muted-foreground" dir="ltr">{store.currency}</span>
-      </Link>
+      {/* the store is the heading of its group (h2), so the product titles (h3) sit under it */}
+      <h2 className="max-w-full">
+        <Link to={`/s/${store.slug}`} onPointerEnter={() => prefetchStore(qc, store)} className="group inline-flex max-w-full items-center gap-3 rounded-control">
+          <StoreMark name={store.name} slug={store.slug} size="sm" />
+          <span className="truncate font-display text-lg font-semibold sm:text-xl group-hover:underline group-hover:underline-offset-4" dir="auto">{store.name}</span>
+          <span className="num text-sm font-normal text-muted-foreground" dir="ltr">{store.currency}</span>
+        </Link>
+      </h2>
       <p className="sr-only">{t('search.inStore', { count: items.length })}</p>
       {compact ? (
         <ul className="mt-3 divide-y">
