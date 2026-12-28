@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { addToCart, cartKeys } from '@/api/cart';
 import { prefetchProduct } from '@/api/catalog';
 import { cartDrawer } from '@/components/cart/cart-store';

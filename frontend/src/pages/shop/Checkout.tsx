@@ -10,7 +10,7 @@ import { Check, ChevronDown, Loader2, Lock } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { cartKeys } from '@/api/cart';
 import { placeOrder, type CheckoutBody } from '@/api/checkout';
 import { meKeys } from '@/api/me';

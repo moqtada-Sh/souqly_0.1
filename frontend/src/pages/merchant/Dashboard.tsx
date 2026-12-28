@@ -9,7 +9,7 @@ import { Loader2, Plus } from 'lucide-react';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { adjustStock, dashboard, funnel, merchantKeys } from '@/api/merchant';
 import type { Dashboard, Provider } from '@/api/types';
 import { MerchantPage } from '@/components/merchant/MerchantPage';

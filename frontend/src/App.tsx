@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RouterProvider } from 'react-router-dom';
-import { Toaster, toast } from 'sonner';
+import { Toaster, toast } from '@/lib/toast';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useLocale, useTheme } from '@/hooks/useStores';
 import { queryClient } from '@/lib/query';

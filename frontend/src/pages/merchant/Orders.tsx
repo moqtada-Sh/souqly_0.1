@@ -7,7 +7,7 @@ import { ArrowRight, Loader2, Undo2, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { merchantKeys, order as getOrder, orders as listOrders, setOrderStatus } from '@/api/merchant';
 import type { MerchantOrderDetail, OrderStatus } from '@/api/types';
 import { DirIcon } from '@/components/layout/DirIcon';

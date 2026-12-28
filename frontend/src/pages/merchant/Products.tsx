@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { z } from 'zod';
 import { adjustStock, createProduct, merchantKeys, products as listProducts, updateProduct, type NewProduct } from '@/api/merchant';
 import type { MerchantProduct, MerchantProductsPage } from '@/api/types';
