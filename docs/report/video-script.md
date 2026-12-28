@@ -9,11 +9,14 @@ Only Moqtada runs terminal commands. Batool and Masa use the website (and Grafan
 | Order | Speaker | Content | Time | Clock |
 |---|---|---|---|---|
 | 1 | Batool | Site tour: Arabic first, then English | 3:00 | 0:00–3:00 |
-| 2 | Moqtada | T01/T02, T04, T05, T06, T07, X1, X2, X3/X4 (live commands) | 8:30 | 3:00–11:30 |
+| 2 | Moqtada | T01/T02, T04, T05, T06, T07, X2, X3/X4, X1 (live commands) | 8:30 | 3:00–11:30 |
 | 3 | Masa | Merchant and admin dashboards, DB Insight HUD, Grafana and the alert (T09) | 3:00 | 11:30–14:30 |
 | | | **Total** (30 s of margin) | **14:30** | |
 
 Moqtada comes before Masa on purpose: the deadlock run in his T05 part fires the alert that Masa shows in Grafana.
+X1 is the last part of Moqtada's block on purpose: it moves store 201 to shard 1, and X2's lag script needs store 201
+on shard 0 (the shard with the replica). Batool's order is made before the move and moves with the store, so Masa
+still finds it.
 
 Pace: about 110 spoken Arabic words per minute. Each block below is written to fit its time with a short pause for the
 screen; if a run is slow, cut the line marked *(optional)*.
@@ -79,37 +82,36 @@ ERROR 1213), then part 2 (same order → B waits, no error). **Meanwhile in the 
 
 "كل ليلة الساعة 12:30 في backup كامل، وكل ربع ساعة بننسخ الـ binary logs. هاد آخر backup ومعلوماته. بالتجربة، حدا غلط وخلّى أسعار متجر كلها صفر. رجّعنا كل إشي ما عدا هاي الـ transaction بـ 21 دقيقة، وما ضاع ولا طلب. واكتشفنا إنه مع FULL row image، الطلبات اللي بعد الغلطة بتحمل السعر الغلط، فصلّحنا من الـ before-images."
 
-### X1 · sharding (7:40–9:25)
-**Open:** `/admin/shards` in the browser (the shard map, polling every 3 s) next to the terminal.
-**Commands:** `npx tsx ../db/x1/drive.mts --seconds 90` (three shoppers checking out on store 201 without stopping) in one pane; in the other
-`npx tsx ../db/x1/move-store.mts --store 201 --to 1`. **Then:** the driver's summary (503s during the freeze, first
-order on shard 1), the store 201 tile on `/admin/shards` moving to shard 1, and the admin GMV report (both shards).
-
-"هلأ عنا database تانية، shard 1، على port 3308. كل متجر بيعيش على shard واحد بس، وجدول الـ directory بيقول وين.
-بهاد الـ pane في تلات زباين عم يعملوا checkout على متجر 201 بدون توقف، وبالـ pane التاني بنقل المتجر لـ shard 1 وهو شغال.
-بالأول بينسخ الداتا والمتجر بيبيع عادي، بعدين بيوقف الكتابة كم ثانية (عنا حوالي 10 ثواني لأنه كل query بتمرق بالـ tunnel)، بيقارن checksums، وبيقلب الـ directory.
-شوفوا: الـ checkouts اللي صارت وقت الـ freeze أخدت 503 مع Retry-After ورجعت نجحت، وما ضاع ولا طلب، والأرقام بدون فراغات.
-وبالصفحة هاي، متجر 201 انتقل لـ shard 1. وتقرير الـ GMV صار يقرا من الاتنين ويجمع بالـ cents، والمجموع نفسه بالزبط."
-
-**Measured on 28 Dec** (the numbers to expect on screen): 119 checkouts in 90 s, 0 lost or duplicated, 25 × 503
-with Retry-After, write freeze 9.5 s, the first order after the flip with an id from 10¹².
-<!-- evidence/x1/drive_2026-12-28T08-30-52_live.md, evidence/x1/move_201_2026-12-28T08-31-09.md -->
-
-**Before recording:** store 201 already lives on shard 1 since 28 Dec. To show the move on camera, move it back to
-shard 0 first (`--store 201 --to 0`, needs approval), or record the reverse move. Afterwards restore the demo with
-`SHARDING_ENABLED=true npx tsx ../db/x1/demo-state.mts restore <snapshot>`.
-
-### X2 · replica (9:25–10:30)
+### X2 · replica (7:40–8:45)
 **Command:** `npx tsx ../db/x2/lag.mts` (40 checkouts + bursts on store 201, restored). **Then:** the admin report
 response with `readFrom` (browser network panel), Grafana Replica row.
 
 "عنا replica على نفس السيرفر، بتضل sync مع الـ primary بالـ GTID، فوق TLS. هلأ بنقيس الـ lag لكل transaction: تقريباً 4 milliseconds بالـ median. تقرير الأدمن بيقرا من الـ replica، بس بعد ما تأكد إنه عندها كل transaction موجودة بالـ primary. إذا كانت متأخرة، الـ primary بيجاوب. هيك التقرير عمره ما بيكون أقدم من الـ primary."
 
-### X3/X4 · Elasticsearch and Kibana (10:30–11:30)
+### X3/X4 · Elasticsearch and Kibana (8:45–9:45)
 **Screen:** Kibana dashboards. **Commands:** `docker stop souqly-search-elasticsearch-1`, then reload
 `/search?q=lamp` (response header `X-Search-Engine: mysql-fallback`), then `docker start souqly-search-elasticsearch-1`.
 
-"بـ Kibana منشوف شو الناس بتدوّر، وطلبات آخر 90 يوم. هلأ رح أطفي Elasticsearch… والبحث لسا شغال: الـ API رجع لـ MySQL، والـ header بيحكي هيك. بالتجربة اللي عملناها، 226 بحث من 226 نجحوا وهو طافي. هلأ برجّعه، ومسا رح تكمّل."
+"بـ Kibana منشوف شو الناس بتدوّر، وطلبات آخر 90 يوم. هلأ رح أطفي Elasticsearch… والبحث لسا شغال: الـ API رجع لـ MySQL، والـ header بيحكي هيك. بالتجربة اللي عملناها، 226 بحث من 226 نجحوا وهو طافي. هلأ برجّعه، وآخر إشي عندي: الـ sharding."
+
+### X1 · sharding (9:45–11:30)
+**Before this part:** store 201 is on shard 0 and `/admin/shards` shows it there (checklist).
+**Open:** `/admin/shards` in the browser (the shard map, polling every 3 s) next to two terminal panes in `backend/`.
+**Commands:** pane 1 `npx tsx ../db/x1/drive.mts --seconds 60` (three shoppers checking out on store 201 without
+stopping); about 10 s later, pane 2 `npx tsx ../db/x1/move-store.mts --store 201 --to 1`. **Then:** the driver's
+summary, the store 201 tile on `/admin/shards` moving to shard 1, and the admin GMV report (`readFrom`: both shards).
+
+"هلأ عنا database تانية، shard 1، على port 3308. كل متجر بيعيش على shard واحد بس، وجدول الـ directory بيقول وين.
+بهاد الـ pane في تلات زباين عم يعملوا checkout على متجر 201 بدون توقف، وبالـ pane التاني بنقل المتجر لـ shard 1 وهو شغال.
+بالأول بينسخ الداتا والمتجر بيبيع عادي، بعدين بيوقف الكتابة كم ثانية (عنا حوالي 10 ثواني لأنه كل query بتمرق بالـ tunnel)، بيقارن checksums لكل جدول، وبيقلب الـ directory.
+شوفوا: الـ checkouts اللي صارت وقت الـ freeze أخدت 503 مع Retry-After ورجعت نجحت، وما ضاع ولا طلب، والأرقام بدون فراغات. والطلبات الجديدة صار إلها IDs من 10 أس 12، يعني انكتبت على shard 1.
+وبالصفحة هاي، متجر 201 انتقل لـ shard 1. وتقرير الـ GMV صار يقرا من الاتنين ويجمع بالـ cents، والمجموع نفسه بالزبط. هلأ مسا رح تكمّل."
+
+**Measured on 28 Dec** (what to expect on screen; 90 s run then): 119 checkouts, 0 lost or duplicated, 25 × 503
+with Retry-After, write freeze 9.5 s, the orders after the flip with ids from 10¹²; store 200 (EUR) was moved too
+(freeze 6.2 s) and is on shard 1, so the EUR report already reads 32 of its orders from shard 1.
+<!-- evidence/x1/drive_2026-12-28T08-30-52_live.md, evidence/x1/move_201_2026-12-28T08-31-09.md,
+     evidence/x1/move_200_2026-12-28T08-34-51.md -->
 
 ---
 
@@ -123,7 +125,7 @@ response with `readFrom` (browser network panel), Grafana Replica row.
 |---|---|---|
 | 11:30–12:15 | `/merchant` dashboard, then Orders: the order Batool made | "هاي لوحة التاجر: المبيعات، أكثر المنتجات مبيعاً، وطرق الدفع. والتاجر بيشوف متجره بس. حتى لو حاول يفتح منتج أو طلب من متجر ثاني، بيطلعله not found، وبينسجّل كمحاولة. وهاد الطلب اللي عملته بتول قبل شوي." |
 | 12:15–12:45 | Point at the HUD while the dashboard loads | "هاد الـ DB Insight HUD: لكل request بيوريني قديش أخد السيرفر وقديش أخدت الـ database. تقريباً 100 millisecond من كل رقم هي المسافة للسيرفر." |
-| 12:45–13:25 | `/admin`: GMV report, switch ILS → EUR | "هاي لوحة الأدمن: مبيعات كل يوم لكل المتاجر بنفس العملة. ما بنجمع عملات مختلفة مع بعض. وهاد التقرير بيقرا من الـ replica اللي حكى عنها مقتدى." |
+| 12:45–13:25 | `/admin`: GMV report, switch ILS → EUR | "هاي لوحة الأدمن: مبيعات كل يوم لكل المتاجر بنفس العملة. ما بنجمع عملات مختلفة مع بعض. وهاد التقرير بيقرا من الـ replica اللي حكى عنها مقتدى، ومن shard 1 للمتاجر اللي انتقلت: الـ API بيسأل الاتنين مع بعض وبيجمع." |
 | 13:25–14:15 | Grafana "Souqly Health": API, MySQL, server and backup panels; the Locks panel spike; then `alerts.jsonl`: **MySQLDeadlocks** firing and resolved | "هاد Grafana: حالة الـ API والـ MySQL والسيرفر والـ backups بشاشة وحدة. شايفين هاي القفزة؟ هاي الـ deadlocks اللي عملها مقتدى قبل شوي. وهون الـ alert: انبعت لما صارت الـ deadlocks، ورجع resolved لحاله لما وقفت." |
 | 14:15–14:30 | Back to the home page | "وهيك بيكون Souqly. شكراً إلكم." |
 
@@ -134,18 +136,18 @@ response with `readFrom` (browser network panel), Grafana Replica row.
 **Connections**
 - [ ] SSH tunnel (from WSL; port 443 at the university):
   `ssh -p 443 -N -L 13306:127.0.0.1:3306 -L 19100:127.0.0.1:9100 -L 13307:127.0.0.1:3307 dbadmin@<server>`
-  (after X1 also `-L 13308:127.0.0.1:3308`)
+  plus `-L 13308:127.0.0.1:3308` (shard 1)
 - [ ] A second SSH session on the server for T07 (`sudo ls`, `cat .info`)
 - [ ] `npm run db:ping` (from `backend/`) answers
 - [ ] Replica: Yes/Yes, lag 0 (Grafana Replica row green)
 
 **Docker**
 - [ ] Redis: `docker compose up -d` in `ops/`
-- [ ] Monitoring: `docker compose up -d` in `ops/monitoring` (Prometheus 9090, Alertmanager 9093, Grafana 3000, both exporters, alert-log)
+- [ ] Monitoring: `docker compose up -d` in `ops/monitoring` (Prometheus 9090, Alertmanager 9093, Grafana 3000, the three exporters incl. shard 1, alert-log)
 - [ ] Search: `docker compose up -d` in `ops/search` (Elasticsearch 9200, Kibana 5601); index count = MySQL products
 
 **App**
-- [ ] API: `npm run dev` in `backend/` (`SEARCH_ENGINE=es`, `DB_REPLICA_PORT=13307`, `SHARDING_ENABLED` as needed for X1)
+- [ ] API: `npm run dev` in `backend/` (`SEARCH_ENGINE=es`, `DB_REPLICA_PORT=13307`, `SHARDING_ENABLED=true`)
 - [ ] Frontend: `npm run dev` in `frontend/` → `http://localhost:5173`
 - [ ] HUD visible; language switch works; the site starts in Arabic for Batool
 - [ ] **Warm-up** (after every API start, before recording): open `/admin` and switch ILS → EUR → INR once, and open
@@ -166,9 +168,31 @@ response with `readFrom` (browser network panel), Grafana Replica row.
 **Data**
 - [ ] Demo store clean before: `npx tsx ../db/x2/compare-demo.mts` (from `backend/`): assertGapFree passes,
       primary = replica, `S201-00000001` present
-- [ ] After recording: Batool's live order removed with restoreDemo, then the same check again
+- [ ] Store 201 on shard 0, store 200 on shard 1 (`/admin/shards` as admin)
+- [ ] Demo snapshot saved (from `backend/`): `SHARDING_ENABLED=true npx tsx ../db/x1/demo-state.mts save ../evidence/x1/live/snapshot_201_video.json`
+- [ ] After recording: `SHARDING_ENABLED=true npx tsx ../db/x1/demo-state.mts restore ../evidence/x1/live/snapshot_201_video.json`
+      (removes Batool's order and the driver's orders on the shard that now serves 201), then `demo-state.mts check`
 - [ ] No `.env`, password or token on screen; terminal history cleared of secrets
 - [ ] Not between 00:15 and 01:00 UTC
 
 **Rehearsal**
 - [ ] One full run with a stopwatch; each speaker within ±10 s of their block, total ≤ 14:30
+
+**Repeating the live move (another take, or if the examiner asks for it live)**
+
+Store 201 has to go back to shard 0 first. On shard 0, `souqly_mover` normally writes only the fence and the
+directory (it can never write a real store's rows there), so the way back needs a short grant:
+1. Restore the demo on shard 1 first (above). The move to shard 0 is refused while the store has orders with ids
+   ≥ 10¹² (they would push shard 0's AUTO_INCREMENT into shard 1's range). For the same reason this direction runs
+   with **no** checkout driver.
+2. On the server: `sudo mysql < ops/shard1/shard0-mover-moveback.sql` (INSERT/UPDATE/DELETE on the 9 store tables).
+3. From `backend/`: `npx tsx ../db/x1/move-store.mts --store 201 --to 0 --dry-run`, then without `--dry-run`.
+   The delta removes on shard 0 whatever the store no longer has (the demo orders of the last take).
+4. On the server: `sudo mysql < ops/shard1/shard0-mover-revoke.sql`; `SHOW GRANTS` must list only SELECT on
+   `shopdb_full.*`, INSERT/UPDATE on `store_shard_state`, UPDATE on `shard_map`.
+5. Checks: `/admin/shards` (201 on shard 0), `npx tsx ../db/x2/compare-demo.mts` (primary = replica, gap-free),
+   `SHARDING_ENABLED=true npx tsx ../db/x1/demo-state.mts check`.
+
+Never use `move-store --rollback` for a move back to shard 0: it would delete every row of the store on shard 0
+(written for a target with no earlier copy).
+<!-- evidence/x1/move_back_201_stopped_2026-12-28.md, evidence/x1/move_201_2026-12-28T10-00-48.md -->
