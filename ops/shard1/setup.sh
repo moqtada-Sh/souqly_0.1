@@ -5,10 +5,13 @@
 #   files     cnf + unit + AppArmor lines in place (copied from this folder in /tmp/shard1)
 #   init      mysqld --initialize-insecure into /var/lib/mysql-shard1 (no network: skip_networking in shard1.cnf)
 #   start     systemctl start + status + MemoryMax/OOMScoreAdjust check
-#   users     run shard1-users.local.sql over the socket, then lift skip_networking and restart
+#   restart   systemctl restart (after `files` changed a cnf) + auth_socket plugin check
+#   users     check auth_socket is ACTIVE, run shard1-users.local.sql over the socket (idempotent: safe to re-run),
+#             shred it, then lift skip_networking and restart
 #   rollback  stop, disable, remove unit/cnf/AppArmor lines/datadir (shard 0 is never touched)
 set -euo pipefail
 SRC=${SRC:-/tmp/shard1}
+SOCK=/run/mysqld-shard1/mysqld.sock
 step=${1:-check}
 case "$step" in
   check)
@@ -38,10 +41,18 @@ case "$step" in
     systemctl show mysql-shard1 -p MemoryMax -p OOMScoreAdjust -p Type -p MemoryCurrent
     free -h
     ;;
+  restart)
+    systemctl restart mysql-shard1
+    systemctl --no-pager status mysql-shard1 | head -n 5
+    mysql --socket="$SOCK" -uroot -N -e "SELECT plugin_name, plugin_status FROM information_schema.plugins WHERE plugin_name = 'auth_socket'"
+    ;;
   users)
-    mysql --socket=/run/mysqld-shard1/mysqld.sock -uroot < "$SRC/shard1-users.local.sql"
+    test -f "$SRC/shard1-users.local.sql" || { echo "no $SRC/shard1-users.local.sql"; exit 1; }
+    st=$(mysql --socket="$SOCK" -uroot -N -e "SELECT plugin_status FROM information_schema.plugins WHERE plugin_name = 'auth_socket'")
+    [ "$st" = "ACTIVE" ] || { echo "auth_socket not loaded (status: '${st:-none}'): run files + restart first"; exit 1; }
+    mysql --socket="$SOCK" -uroot < "$SRC/shard1-users.local.sql"
     shred -u "$SRC/shard1-users.local.sql"
-    sed -i 's/^skip_networking     = ON/# skip_networking lifted after the users step/' /etc/mysql/shard1.cnf
+    sed -i -E 's/^skip_networking[[:space:]]*=[[:space:]]*ON/# skip_networking lifted after the users step/' /etc/mysql/shard1.cnf
     systemctl restart mysql-shard1
     ss -ltnp | grep ':3308\b'
     ;;

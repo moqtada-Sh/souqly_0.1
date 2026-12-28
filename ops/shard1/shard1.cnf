@@ -13,6 +13,9 @@ datadir             = /var/lib/mysql-shard1
 log_error           = /var/log/mysql/shard1-error.log
 tmpdir              = /tmp
 log_bin             = shard1-bin
+# auth_socket is not built in on 8.4 and this instance does not read /etc/mysql/my.cnf: load it here so root can
+# switch to auth_socket in the users step (shard 0 has it from the package's mysql.plugin row)
+plugin_load_add     = auth_socket.so
 # skip_networking stays ON until the root account is switched to auth_socket and the users exist (setup.sh step 4)
 skip_networking     = ON
 
