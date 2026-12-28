@@ -292,12 +292,17 @@ also makes the rollback a small delta.
 - Proof: `npm run proof:isolation` must pass unchanged with store 201 on shard 1.
 
 **Built so far (28 Dec, behind the flag, not deployed):** `backend/src/db/shards.ts` (directory cache with TTL and
-Redis invalidation, fence check, pools per shard, GMV scatter-gather with the ownership join), `withTransaction`
-`storeId` option (route + fence first + one reroute on `moved`) used by checkout and order status changes, the admin
-report's scatter-gather branch; unit tests `backend/tests/shards.test.ts`. Still to do before the flag goes on:
-`tenantScope()` putting `shardId` in `TenantCtx` and the repositories reading through it (reads of a moved store),
-login via slug on the store's shard, register (its store is found by slug inside the transaction), the fence
-folded into the checkout's first batch (today one extra round trip), and the demo helpers routed by the directory.
+Redis invalidation, fence check, pools per shard, GMV scatter-gather with the ownership join); `TenantCtx.shardId`
+set by `tenantScope()` from the directory for the token's store, and every tenant repository reads and writes through
+`poolFor(t)` (public catalog reads by store id through `poolForStore`); login, `/me` and register find the store by
+slug on the global DB, then its shard; `withTransaction({ storeId })` routes, runs the fence first (in the BEGIN
+round trip for batch transactions: checkout and order status pay no extra round trip) and reroutes once on `moved`;
+the demo helpers (snapshot, `restoreDemo`, `assertGapFree`) use store 201's shard and refuse to restore a fenced
+copy. Unit tests: `backend/tests/shards.test.ts`. With the flag off every path is the old one (same pools, same
+statements). Still open before the flag goes on: single-statement writes outside a transaction (merchant product
+edits, cart and product-view events) reach the right shard but do not check the fence yet (§2.3: `INSERT … SELECT`
+from the fence); marketplace search and its ES hydration read shard 0 only (§8: group by shard); the ES
+write-through and the violations lookup read the primary.
 
 ## 6. Checkout
 
