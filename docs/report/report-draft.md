@@ -210,7 +210,41 @@ heartbeat ("watchdog") alert and a runbook note. <!-- evidence/t09/README.md -->
 
 ## 10. X1 — Sharding
 
-*(design, move and measurements: to be written after the live move)*
+The shard key is `store_id`: a store and everything it owns live on exactly one shard. Shard 0 is the existing
+primary; shard 1 is a second mysqld on the same server (port 3308, its own binlog, GTID, TLS and least-privilege
+users). This is about capacity, not availability: both shards share one host.
+
+**Routing.** A directory table `shard_map (store_id → shard_id, state, version)` on shard 0 says where each store
+lives. The API caches it for 5 s. A fence row on every shard (`store_shard_state`) has the final say for writes: a
+write that reaches a copy fenced `moved` is refused, the API drops its cache and retries once on the new shard.
+Checkout stays one transaction on one shard, because a cart belongs to one store. Each shard issues ids from its own
+range (shard 1 starts at 10¹²), and moved rows keep theirs. The admin GMV report reads both shards in parallel and
+merges the sums in integer cents.
+
+**Moving a store** (`db/x1/move-store.mts`) runs in six stages:
+1. Mark the target copy incoming.
+2. Bulk-copy the store's rows from one consistent snapshot while the store keeps selling.
+3. Freeze writes; the store answers 503 with `Retry-After`.
+4. Re-copy only the chunks whose checksums differ.
+5. Verify counts, checksums and gap-free numbering on both sides.
+6. Flip the directory.
+
+A rollback exists at every stage. The old copy stays on shard 0, fenced, until after the submission.
+
+**Turning it on changed nothing.** With the flag on and every store still on shard 0, the results matched the flag
+off:
+- the checkout demo and the isolation proof (18/18);
+- checkout latency (p50 about 500 ms either way);
+- GMV in every currency, to the cent (for example ILS 13,721,025.38 over 107,156 orders).
+
+The test suite passed in both modes (286/286 off; 282 on, plus 4 tests that only run with the flag off).
+<!-- evidence/x1/flag_on_regression/summary.md -->
+
+**Status of the live move.** Before moving store 201 on the server we found that the API never subscribed to the
+directory's Redis invalidation channel. The connection it opens inherits "no offline queue" and the `SUBSCRIBE`
+fails. Moves would still be correct: the fence and the 5 s TTL cover them, and the rehearsal ran with the same code.
+But we held the live move until the one-line fix (with its test) is merged.
+<!-- evidence/x1/stop_before_live_move_2026-12-28.md -->
 
 ### What the rehearsal found
 

@@ -79,12 +79,20 @@ ERROR 1213), then part 2 (same order → B waits, no error). **Meanwhile in the 
 
 "كل ليلة الساعة 12:30 في backup كامل، وكل ربع ساعة بننسخ الـ binary logs. هاد آخر backup ومعلوماته. بالتجربة، حدا غلط وخلّى أسعار متجر كلها صفر. رجّعنا كل إشي ما عدا هاي الـ transaction بـ 21 دقيقة، وما ضاع ولا طلب. واكتشفنا إنه مع FULL row image، الطلبات اللي بعد الغلطة بتحمل السعر الغلط، فصلّحنا من الـ before-images."
 
-### X1 · sharding (7:40–9:25) · *to fill after the implementation*
-**Planned commands:** a checkout driver on store 201 (`db/x1/drive.mts`) running; `npx tsx ../db/x1/move-store.mts --store 201 --to 1`;
-a checkout after the move (lands on shard 1); the admin GMV report (`readFrom` = scatter-gather over both shards).
+### X1 · sharding (7:40–9:25)
+**Open:** `/admin/shards` in the browser (the shard map, polling every 3 s) next to the terminal.
+**Commands:** `npx tsx ../db/x1/drive.mts --seconds 90` (three shoppers checking out on store 201 without stopping) in one pane; in the other
+`npx tsx ../db/x1/move-store.mts --store 201 --to 1`. **Then:** the driver's summary (503s during the freeze, first
+order on shard 1), the store 201 tile on `/admin/shards` moving to shard 1, and the admin GMV report (both shards).
 
-"(the lines after the implementation: the move while the store is selling, the measured write-freeze time, the
-checkout after the move, the report that reads both shards)"
+"هلأ عنا database تانية، shard 1، على port 3308. كل متجر بيعيش على shard واحد بس، وجدول الـ directory بيقول وين.
+بهاد الـ pane في تلات زباين عم يعملوا checkout على متجر 201 بدون توقف، وبالـ pane التاني بنقل المتجر لـ shard 1 وهو شغال.
+بالأول بينسخ الداتا والمتجر بيبيع عادي، بعدين بيوقف الكتابة شي جزء من الثانية، بيقارن checksums، وبيقلب الـ directory.
+شوفوا: الـ checkouts اللي صارت وقت الـ freeze أخدت 503 مع Retry-After ورجعت نجحت، وما ضاع ولا طلب، والأرقام بدون فراغات.
+وبالصفحة هاي، متجر 201 انتقل لـ shard 1. وتقرير الـ GMV صار يقرا من الاتنين ويجمع بالـ cents، والمجموع نفسه بالزبط."
+
+*(If the live move is not approved before recording: show the rehearsal's evidence
+`evidence/x1/move_201_2026-12-28T02-06-51_rehearsal.md` and `/admin/shards` with every store on shard 0.)*
 
 ### X2 · replica (9:25–10:30)
 **Command:** `npx tsx ../db/x2/lag.mts` (40 checkouts + bursts on store 201, restored). **Then:** the admin report
