@@ -1,7 +1,7 @@
--- 020 · X1 (sharding): the shard directory, on the GLOBAL DB only (shard 0, shopdb_full). DRAFT: NOT RUN.
--- Design: docs/sharding.md §2.1. Shown for approval; runs only after the read-only audit (§1) passes:
---   * the store_id column type below must equal stores.id exactly (FK), the audit prints it; INT UNSIGNED assumed;
---   * no customer may belong to more than one store (stop condition of §1).
+-- 020 · X1 (sharding): the shard directory, on the GLOBAL DB only (shard 0, shopdb_full). Run by db/schema/migrate.js.
+-- Design: docs/sharding.md §2.1. The read-only audit (§1, evidence/x1/audit_2026-12-28T01-17-34.md) passed:
+--   * stores.id is INT UNSIGNED, so store_id below is INT UNSIGNED (the FK needs the exact type);
+--   * no customer belongs to more than one store (all six cross-store checks are 0).
 -- Small tables (2 + 201 rows); the INSERT ... SELECT reads stores (201 rows, PK). No change to any existing table.
 -- Host, port and credentials of a shard are NOT stored here: they live in the API's .env (DB_SHARD1_PORT, ...).
 CREATE TABLE shards (
