@@ -359,7 +359,39 @@ SearchFallbackActive alert fired and resolved. <!-- evidence/x3/fallback_2026-12
 **X4 (Kibana):** two dashboards, search analytics and orders of the last 90 days.
 <!-- evidence/x3/kibana_search_analytics_2026-12-19.png; evidence/x3/kibana_orders_90d_2026-12-19.png -->
 
-## 13. Performance against the targets
+## 13. Schema and ERD
+
+The database has **15 tables**.
+
+| Group | Tables |
+|---|---|
+| Original data set (8) | `tenants`, `stores`, `customers`, `products`, `orders`, `order_items`, `payments`, `events` |
+| Added by Souqly (4) | `users` (logins), `store_order_seq` (gap-free order numbers, T04), `idempotency_keys` (one order per checkout request), `schema_migrations` |
+| Added for X1 (3) | `shards` and `shard_map` (the directory), `store_shard_state` (the fence on each shard) |
+
+Of the original tables, only `events` changed shape: it was rebuilt with monthly partitions (T06). There are 17
+foreign keys. The ERD also shows, dashed, 10 links that the original data carries without a constraint (for example
+`events.store_id`).
+
+The complete schema is `db/schema/souqly_final_schema.sql`, exported from the server (read-only). It contains every
+table, the partitions and the indexes, in foreign-key order. Loaded into an empty MySQL 8.4 with foreign-key checks
+on, it ran without an error. The one warning comes from `tinyint(1)` in the original `products` table.
+<!-- evidence/schema/empty_db_load_2026-12-28.md; docs/erd.md -->
+
+**Migrations 012 and 013 removed indexes, not foreign keys.**
+- 012 replaced the index behind `fk_orders_store` with `(store_id, created_at)`; the constraint stays.
+- 013 dropped the index behind `fk_items_order` so a covering index would be used instead. It gained nothing and
+  cost 298 MB, so 014 put the index back.
+
+Both constraints are in the exported schema.
+
+<div style="page-break-before: always"></div>
+
+![Souqly ERD: 15 tables; solid lines are foreign keys, dashed lines are links without a constraint](../erd/erd.svg)
+
+<div style="page-break-after: always"></div>
+
+## 14. Performance against the targets
 
 Every page of the final build was timed (median of 5 loads, real API, database through the tunnel): **24 / 24 pages
 meet their target**. <!-- evidence/frontend/timings.md -->
@@ -392,7 +424,7 @@ What raised the mobile score:
 What still limits it is the size of the main bundle on that simulated network. Measured unthrottled, the same
 pages show their first paint in about 0.2 s. <!-- evidence/frontend/lighthouse/{before,after}/summary.md -->
 
-## 14. Security
+## 15. Security
 
 - **Least privilege.** The application user has no DDL rights; the DBA user is never used by the app; monitoring,
   backup, replication and clone each have their own user with only what they need.
@@ -410,7 +442,7 @@ pages show their first paint in about 0.2 s. <!-- evidence/frontend/lighthouse/{
   the university network blocks port 22. <!-- evidence/x2/ssh_port443_2026-12-20.md -->
 - **Binlog purge** (section 8) limits how much history sits on the server, without breaking recovery.
 
-## 15. Limitations
+## 16. Limitations
 
 - **One server.** The primary, the replica (and the shard, X1) share one host with 7.6 GB of RAM and no swap. The
   replica shows replication, not high availability: a host failure takes everything down. Memory caps and OOM
@@ -435,7 +467,7 @@ pages show their first paint in about 0.2 s. <!-- evidence/frontend/lighthouse/{
 - **Not built:** a sales summary table for "top products" (the remaining slow part of the dashboard), FULLTEXT in
   MySQL (replaced by Elasticsearch), the deletion of the unpartitioned `events` copy (after submission).
 
-## 16. Contributions
+## 17. Contributions
 
 | Member | Contributions |
 |---|---|
