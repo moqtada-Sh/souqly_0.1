@@ -19,7 +19,7 @@ const run = async (port: number) => {
     database: env.DB_NAME || "shopdb_full", dateStrings: true, ssl: { rejectUnauthorized: false } });
   const [[who]] = (await c.query("SELECT @@server_id AS id, @@gtid_executed AS g")) as unknown as [[{ id: number; g: string }]];
   const t0 = performance.now();
-  const [rows] = await c.query(ADMIN_DAILY_GMV_CURRENCY, [since, cur]);
+  const [rows] = await c.query(ADMIN_DAILY_GMV_CURRENCY, [since, `${until} 23:59:59`, cur]);
   const ms = Math.round(performance.now() - t0);
   await c.end();
   return { id: who.id, gtid: who.g, ms, rows: JSON.stringify(rows), n: (rows as unknown[]).length };

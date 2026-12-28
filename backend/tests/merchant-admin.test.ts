@@ -296,6 +296,10 @@ describe.skipIf(!ready)('merchant + admin (demo store, cleaned up after)', () =>
       const jod = await request(app).get('/api/admin/reports/daily?until=2026-09-12&currency=JOD').set(as(ADM)).expect(200);
       expect(jod.body.currency).toBe('JOD');
       expect(Number(jod.body.days[0].gmv)).not.toBe(Number(r.body.days[0].gmv));
+      // B8: no day after the window's end. USD is the demo store's currency, and its kept order S201-00000001 is
+      // dated December 2026: before the fix it appeared as a 31st day.
+      const usd = await request(app).get('/api/admin/reports/daily?until=2026-09-12&currency=USD').set(as(ADM)).expect(200);
+      expect((usd.body.days as { d: string }[]).every((x) => x.d >= '2026-08-14' && x.d <= '2026-09-12')).toBe(true);
       await request(app).get('/api/admin/reports/daily?currency=usd').set(as(ADM)).expect(400);
     },
     180_000,

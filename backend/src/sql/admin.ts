@@ -16,8 +16,10 @@ export const ADMIN_DAILY_GMV = `SELECT ${H} DATE(created_at) AS d, COUNT(*) AS o
  * evidence/appendix/post-t01-statements.md). The currency is the store's: checkout writes orders.currency =
  * stores.currency (0 mismatches in the 30-day window, checked 19 Dec). Covering: stores scan, then
  * idx_orders_store_created (store_id, created_at, status, total) per store of that currency.
+ * Window [since, until] on both ends (B8, 28 Dec: without the upper bound, orders after the report's end date, e.g. the
+ * demo store's orders dated today, appeared as extra days). Args: since, until, currency.
  */
-export const ADMIN_DAILY_GMV_CURRENCY = `SELECT ${H} DATE(o.created_at) AS d, COUNT(*) AS orders, SUM(o.total) AS gmv FROM stores s JOIN orders o ON o.store_id = s.id AND o.created_at >= ? WHERE s.currency = ? GROUP BY d ORDER BY d`;
+export const ADMIN_DAILY_GMV_CURRENCY = `SELECT ${H} DATE(o.created_at) AS d, COUNT(*) AS orders, SUM(o.total) AS gmv FROM stores s JOIN orders o ON o.store_id = s.id AND o.created_at >= ? AND o.created_at <= ? WHERE s.currency = ? GROUP BY d ORDER BY d`;
 
 /** Currencies of the platform with their store counts (the report's currency selector). 200 rows of stores. */
 export const ADMIN_CURRENCIES = `SELECT ${H} currency, COUNT(*) AS stores FROM stores GROUP BY currency ORDER BY stores DESC, currency`;

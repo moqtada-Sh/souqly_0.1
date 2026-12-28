@@ -320,7 +320,7 @@ export function mergeByPrice<T extends { price: unknown }>(rows: T[], limit = 24
 export const GMV_OWNED_SQL =
   `SELECT ${H} DATE(o.created_at) AS d, COUNT(*) AS orders, SUM(o.total) AS gmv ` +
   `FROM stores s JOIN store_shard_state f ON f.store_id = s.id AND f.state IN ${OWNED} ` +
-  'JOIN orders o ON o.store_id = s.id AND o.created_at >= ? WHERE s.currency = ? GROUP BY d ORDER BY d';
+  'JOIN orders o ON o.store_id = s.id AND o.created_at >= ? AND o.created_at <= ? WHERE s.currency = ? GROUP BY d ORDER BY d';
 
 export interface GmvDay {
   d: string;
@@ -364,9 +364,9 @@ export function mergeDailyGmv(perShard: GmvDay[][]): GmvDay[] {
 }
 
 /** The admin report across shards: every shard answers for the stores it owns, the API adds the days up. */
-export async function gmvAcrossShards(since: string, currency: string): Promise<GmvDay[]> {
+export async function gmvAcrossShards(since: string, until: string, currency: string): Promise<GmvDay[]> {
   const parts = await scatterGather(shardTargets(), async (s) => {
-    const [rows] = await getShardPool(s).query<RowDataPacket[]>(GMV_OWNED_SQL, [since, currency]);
+    const [rows] = await getShardPool(s).query<RowDataPacket[]>(GMV_OWNED_SQL, [since, until, currency]);
     return rows as unknown as GmvDay[];
   });
   return mergeDailyGmv(parts.map((p) => p.result));

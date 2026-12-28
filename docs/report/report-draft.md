@@ -301,8 +301,6 @@ Checkout (20 checkouts, 3 lines each): **p50 517.3 ms, p95 539.2 ms** against a 
 - **Monitoring runs on a laptop.** It cannot see an outage of the laptop itself (section 9).
 - **Not built:** a sales summary table for "top products" (the remaining slow part of the dashboard), FULLTEXT in
   MySQL (replaced by Elasticsearch), the deletion of the unpartitioned `events` copy (after submission).
-- **Known bug, fix approved:** the admin GMV statement has no upper bound on `created_at`, so the report window can
-  include orders after its end date.
 
 ## 16. Contributions
 

@@ -42,6 +42,7 @@ async function main() {
     const since1 = dayStart(await anchor(1), 30);
     const since201 = dayStart(await anchor(201), 30);
     const adminSince = dayStart('2026-09-12 23:59:59', 30); // REPORT_ANCHOR
+    const adminUntil = '2026-09-12 23:59:59';
 
     const cases = [
       { file: 'catalog.ts', name: 'STORE_PRODUCT_COUNTS', endpoint: 'GET /api/stores (store cards: product counts)', added: 'F0, 18 Dec', args: [firstPage], argsText: `store ids of page 1 (${firstPage.length} stores)` },
@@ -49,8 +50,8 @@ async function main() {
       { file: 'merchant.ts', name: 'DASH_ACTIVE_CUSTOMERS', endpoint: 'GET /api/merchant/dashboard (active customers KPI)', added: 'F3, 18 Dec', args: [1, since1], argsText: `store 1 (most buyers), since ${since1}` },
       { file: 'merchant.ts', name: 'DASH_ACTIVE_CUSTOMERS', endpoint: 'same, demo store', args: [201, since201], argsText: `store 201, since ${since201}` },
       { file: 'admin.ts', name: 'ADMIN_CURRENCIES', endpoint: 'GET /api/admin/reports/daily (currency selector)', added: 'F4, 19 Dec', args: [], argsText: '—' },
-      { file: 'admin.ts', name: 'ADMIN_DAILY_GMV_CURRENCY', endpoint: 'GET /api/admin/reports/daily (GMV of one currency)', added: 'F4, 19 Dec', args: [adminSince, 'ILS'], argsText: `since ${adminSince}, ILS (44 stores, the largest)` },
-      { file: 'admin.ts', name: 'ADMIN_DAILY_GMV_CURRENCY', endpoint: 'same, smallest currency', args: [adminSince, 'INR'], argsText: `since ${adminSince}, INR (2 stores)` },
+      { file: 'admin.ts', name: 'ADMIN_DAILY_GMV_CURRENCY', endpoint: 'GET /api/admin/reports/daily (GMV of one currency)', added: 'F4, 19 Dec', args: [adminSince, adminUntil, 'ILS'], argsText: `${adminSince} .. ${adminUntil}, ILS (44 stores, the largest)` },
+      { file: 'admin.ts', name: 'ADMIN_DAILY_GMV_CURRENCY', endpoint: 'same, smallest currency', args: [adminSince, adminUntil, 'INR'], argsText: `${adminSince} .. ${adminUntil}, INR (2 stores)` },
     ];
 
     const out = [];

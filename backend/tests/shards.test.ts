@@ -16,6 +16,7 @@ import {
   type DirectoryRow,
 } from '../src/db/shards.js';
 import { beginTx } from '../src/db/tx.js';
+import { ADMIN_DAILY_GMV_CURRENCY } from '../src/sql/admin.js';
 
 // X1 sharding (db/shards.ts), driven with fakes: no database, no Redis.
 function fakeDirectory(rows: DirectoryRow[], ttlMs = 5000) {
@@ -243,5 +244,19 @@ describe('fence in the BEGIN round trip (checkout)', () => {
     await beginTx(conn, 'READ COMMITTED', false, 201);
     expect(f.sent.map((s) => s.sql)).toEqual(['SET TRANSACTION ISOLATION LEVEL READ COMMITTED', FENCE_SQL]);
     expect(f.begins()).toBe(1);
+  });
+});
+
+describe('B8: the GMV report window has an upper bound', () => {
+  const placeholders = (sql: string) => (sql.match(/\?/g) ?? []).length;
+  it('primary/replica statement: since <= created_at <= until, then the currency (3 placeholders)', () => {
+    expect(ADMIN_DAILY_GMV_CURRENCY).toContain(
+      'o.created_at >= ? AND o.created_at <= ? WHERE s.currency = ?',
+    );
+    expect(placeholders(ADMIN_DAILY_GMV_CURRENCY)).toBe(3);
+  });
+  it('scatter-gather statement: the same window and argument order', () => {
+    expect(GMV_OWNED_SQL).toContain('o.created_at >= ? AND o.created_at <= ? WHERE s.currency = ?');
+    expect(placeholders(GMV_OWNED_SQL)).toBe(3);
   });
 });

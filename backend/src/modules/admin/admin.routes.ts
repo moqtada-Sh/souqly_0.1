@@ -98,12 +98,12 @@ export function adminRouter(): Router {
       // X1: with sharding on, every shard answers for the stores it owns (scatter-gather, db/shards.ts)
       const read = config.SHARDING_ENABLED
         ? {
-            rows: await gmvAcrossShards(since, cur),
+            rows: await gmvAcrossShards(since, end, cur),
             target: `shards:${shardTargets().join(',')}`,
             reason: 'scatter_gather',
             waitMs: 0,
           }
-        : await readPreferReplica(SQL.ADMIN_DAILY_GMV_CURRENCY, [since, cur]);
+        : await readPreferReplica(SQL.ADMIN_DAILY_GMV_CURRENCY, [since, end, cur]);
       res.json({
         since,
         until: end,

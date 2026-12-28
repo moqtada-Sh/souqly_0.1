@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // store 7 is being copied to shard 1 ('incoming' there, still 'active' on shard 0).
 
 type Fence = { state: string; version: number; moved_to: number | null };
+type Order = { store_id: number; currency: string; created_at: string; total: string };
 type Product = { id: number; store_id: number; title: string; category: string; price: string };
 
 const fenceOf = (shard: number): Map<number, Fence> => world.fence[shard] ?? new Map<number, Fence>();
@@ -14,6 +15,7 @@ const world = vi.hoisted(() => ({
   shardMap: new Map<number, { shard_id: number; state: string; version: number }>(),
   fence: [new Map<number, Fence>(), new Map<number, Fence>()],
   products: [[] as Product[], [] as Product[]],
+  orders: [[] as Order[], [] as Order[]],
   down: new Set<number>(),
   log: [] as { shard: number; sql: string; params?: unknown }[],
   writes: [] as { shard: number; sql: string }[],
@@ -54,6 +56,23 @@ vi.mock('../src/db/pool.js', () => {
       if (sql.includes('id IN')) return mine.filter((p) => (params[0] as number[]).includes(p.id));
       if (sql.includes('p.id = ?'))
         return mine.filter((p) => p.id === params[0]).map((p) => ({ store_id: p.store_id }));
+    }
+    if (sql.includes('SUM(o.total) AS gmv')) {
+      // GMV_OWNED_SQL: orders of owned stores in [since, until], one currency, per day
+      const [since, until, currency] = params as string[];
+      const days = new Map<string, { d: string; orders: number; gmv: string }>();
+      for (const o of world.orders[shard] ?? []) {
+        if (!OWNED.has(fenceOf(shard).get(o.store_id)?.state ?? '')) continue;
+        if (o.currency !== currency || o.created_at < (since ?? '') || o.created_at > (until ?? '')) continue;
+        const d = o.created_at.slice(0, 10);
+        const cur = days.get(d);
+        days.set(d, {
+          d,
+          orders: (cur?.orders ?? 0) + 1,
+          gmv: (Number(cur?.gmv ?? 0) + Number(o.total)).toFixed(2),
+        });
+      }
+      return [...days.values()];
     }
     if (sql.includes('FROM store_shard_state WHERE store_id = ?')) {
       const f = fenceOf(shard).get(params[0] as number);
@@ -136,6 +155,17 @@ beforeEach(() => {
   world.products = [
     [prod(900, 201, '1.00'), prod(10, 5, '5.00'), prod(70, 7, '7.00')],
     [prod(900, 201, '2.00'), prod(70, 7, '7.00')],
+  ];
+  world.orders = [
+    [
+      { store_id: 5, currency: 'USD', created_at: '2026-09-10 10:00:00', total: '10.00' },
+      { store_id: 201, currency: 'USD', created_at: '2026-09-10 11:00:00', total: '99.00' }, // moved copy
+    ],
+    [
+      { store_id: 201, currency: 'USD', created_at: '2026-09-10 12:00:00', total: '2.50' },
+      { store_id: 201, currency: 'USD', created_at: '2026-12-18 09:00:00', total: '54.90' }, // after the window
+      { store_id: 7, currency: 'USD', created_at: '2026-09-10 13:00:00', total: '7.00' }, // incoming copy
+    ],
   ];
   world.down = new Set();
   world.log = [];
@@ -244,5 +274,12 @@ describe('owner lookups and write-through (flag on)', () => {
     world.shardMap.set(7, { shard_id: 0, state: 'migrating', version: 3 });
     expect(await shards.shardForRead(7)).toBe(0);
     await expect(shards.routeStore(7)).rejects.toMatchObject({ code: 'STORE_MIGRATING' });
+  });
+});
+
+describe('admin GMV across shards (flag on, B8)', () => {
+  it('owned stores only, inside [since, until]: no moved or incoming copy, no order after the end date', async () => {
+    const days = await shards.gmvAcrossShards('2026-08-14 00:00:00', '2026-09-12 23:59:59', 'USD');
+    expect(days).toEqual([{ d: '2026-09-10', orders: 2, gmv: '12.50' }]);
   });
 });
