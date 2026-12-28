@@ -1,10 +1,11 @@
 // Merchant / admin shell: collapsible sidebar (icons + labels, rail mode), top bar with the store name, search,
 // language, theme and account. On small screens the sidebar becomes a sheet from the start side.
+import { bootDone } from '@/lib/boot';
 import { useQuery } from '@tanstack/react-query';
 import {
   Activity, BarChart3, Boxes, Building2, ChevronsLeft, Database, LayoutDashboard, Menu, Package, Search, Store, Users, type LucideIcon,
 } from 'lucide-react';
-import { Suspense, useState } from 'react';
+import { Suspense, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { authKeys, me } from '@/api/auth';
@@ -105,6 +106,7 @@ function StoreBadge({ area }: { area: Area }) {
 }
 
 export function AppShell({ area }: { area: Area }) {
+  useLayoutEffect(bootDone, []);
   const { t } = useTranslation();
   const [rail, setRail] = useState(() => {
     try {

@@ -1,5 +1,6 @@
 import { Menu, Search, ShoppingBag } from 'lucide-react';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { bootDone } from '@/lib/boot';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet } from 'react-router-dom';
 import { Logo } from '@/components/brand/Logo';
@@ -177,6 +178,7 @@ function Footer() {
 }
 
 export function ShopShell() {
+  useLayoutEffect(bootDone, []);
   const { t } = useTranslation();
   return (
     <div className="flex min-h-dvh flex-col">
