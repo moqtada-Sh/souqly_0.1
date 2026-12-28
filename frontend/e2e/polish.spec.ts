@@ -68,6 +68,15 @@ async function settle(page: Page) {
   await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
+  // Lazy photos below the fold load only when scrolled near: walk the page once, wait for every image, go back up.
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += window.innerHeight) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    await Promise.race([new Promise((r) => setTimeout(r, 8000)), Promise.all([...document.images].filter((i) => !i.complete).map((i) => new Promise((r) => { i.onload = i.onerror = r; })))]);
+    window.scrollTo(0, 0);
+  });
   await page.waitForTimeout(600);
 }
 
