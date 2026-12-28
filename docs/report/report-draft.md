@@ -338,6 +338,22 @@ meet their target**. <!-- evidence/frontend/timings.md -->
 Checkout (20 checkouts, 3 lines each): **p50 517.3 ms, p95 539.2 ms** against a 1 s target, about 5 round trips of
 ~100 ms each through the tunnel. <!-- evidence/perf/checkout_2026-12-18T21-18-27.txt -->
 
+Lighthouse 12 on six shop pages (production build):
+
+| Setting | Accessibility | Best practices | Performance |
+|---|---|---|---|
+| Desktop | 100 | 100 | 99–100 |
+| Mobile (simulated slow 4G) | 100 | 100 | 88–90, up from 83–87 |
+
+What raised the mobile score:
+- route chunks fetched with the page;
+- compressed assets;
+- notifications loaded on first use;
+- a static first-paint bar.
+
+What still limits it is the size of the main bundle on that simulated network. Measured unthrottled, the same
+pages paint in 0.2–0.3 s. <!-- evidence/frontend/lighthouse/{before,after}/summary.md -->
+
 ## 14. Security
 
 - **Least privilege.** The application user has no DDL rights; the DBA user is never used by the app; monitoring,
