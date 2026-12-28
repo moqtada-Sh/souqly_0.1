@@ -63,7 +63,13 @@ export interface ProductArtProps {
  *  products, so neighbours of one category differ. */
 export function photoFrame(id: number | string): { scale: number; x: number; y: number; flip: boolean } {
   const h = hash(`photo:${id}`);
-  return { scale: 1 + (h % 36) / 100, x: 20 + ((h >> 6) % 61), y: 20 + ((h >> 12) % 61), flip: ((h >> 18) & 1) === 1 };
+  const scale = 1 + (h % 36) / 100;
+  const flip = ((h >>> 18) & 1) === 1;
+  let x = 20 + ((h >>> 6) % 61);
+  // A mirrored zoom of s around x% covers the tile only while 100/(1+s) <= x <= 100s/(1+s); outside that the photo
+  // slides off one side and leaves a strip bare. (>>> keeps the shifted hash unsigned, so x and y stay in 20-80.)
+  if (flip) x = Math.min(Math.max(x, 100 / (1 + scale)), (100 * scale) / (1 + scale));
+  return { scale, x, y: 20 + ((h >>> 12) % 61), flip };
 }
 
 export const ProductArt = memo(function ProductArt({ id, category, title, size = 'md', className }: ProductArtProps) {
