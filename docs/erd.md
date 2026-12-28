@@ -1,6 +1,6 @@
 # Souqly ERD
 
-Generated 2026-12-28 01:16:57 UTC by `db/s/export-schema.mts` from information_schema (tables, columns, primary keys,
+Generated 2026-12-28 10:33:31 UTC by `db/s/export-schema.mts` from information_schema (tables, columns, primary keys,
 foreign keys) of `shopdb_full`; `events_old` left out. Rendered: `docs/erd/erd.svg`, `docs/erd/erd.png`.
 
 - Solid line: a FOREIGN KEY constraint (`||` required, `|o` the column may be NULL).
@@ -124,9 +124,29 @@ erDiagram
     varchar applied_by
     datetime applied_at
   }
+  shards {
+    tinyint shard_id PK
+    varchar name
+    enum status
+    bigint id_base
+  }
+  shard_map {
+    int store_id PK,FK
+    tinyint shard_id FK
+    enum state
+    int version
+    datetime updated_at
+  }
   store_order_seq {
     int store_id PK,FK
     bigint next_seq
+  }
+  store_shard_state {
+    int store_id PK,FK
+    enum state
+    int version
+    tinyint moved_to
+    datetime updated_at
   }
   stores ||--o{ customers : "fk_customers_store"
   orders ||--o{ idempotency_keys : "fk_idem_order"
@@ -138,7 +158,10 @@ erDiagram
   stores ||--o{ orders : "fk_orders_store"
   orders ||--o{ payments : "fk_payments_order"
   stores ||--o{ products : "fk_products_store"
+  shards ||--o{ shard_map : "fk_shard_map_shard"
+  stores ||--o{ shard_map : "fk_shard_map_store"
   stores ||--o{ store_order_seq : "fk_seq_store"
+  stores ||--o{ store_shard_state : "fk_sss_store"
   tenants ||--o{ stores : "fk_stores_tenant"
   customers |o--o{ users : "fk_users_customer"
   stores |o--o{ users : "fk_users_store"
@@ -169,7 +192,10 @@ erDiagram
 | `order_items` | original data set |
 | `payments` | original data set |
 | `schema_migrations` | added by Souqly (migration 000) |
+| `shards` | added by Souqly (migration 020 (X1)) |
+| `shard_map` | added by Souqly (migration 020 (X1)) |
 | `store_order_seq` | added by Souqly (migration 002) |
+| `store_shard_state` | added by Souqly (migration 021 (X1)) |
 
 - `users`: the logins (merchant, customer, platform admin); a customer login points at its `customers` row, the admin
   has no store.
