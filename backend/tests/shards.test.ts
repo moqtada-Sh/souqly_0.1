@@ -181,7 +181,9 @@ describe('GMV scatter-gather', () => {
   });
 
   it('each shard counts only the stores it owns (fence active), so a moved store is never counted twice', () => {
-    expect(GMV_OWNED_SQL).toContain("JOIN store_shard_state f ON f.store_id = s.id AND f.state = 'active'");
+    expect(GMV_OWNED_SQL).toContain(
+      "JOIN store_shard_state f ON f.store_id = s.id AND f.state IN ('active','migrating')",
+    );
     expect(GMV_OWNED_SQL).toMatch(/^SELECT \/\*\+ MAX_EXECUTION_TIME\(\d+\) \*\//);
   });
 });

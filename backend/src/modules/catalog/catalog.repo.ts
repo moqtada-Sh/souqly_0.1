@@ -3,7 +3,14 @@ import { getPool } from '../../db/pool.js';
 import type { StoreId } from '../../lib/tenant.js';
 import * as SQL from '../../sql/catalog.js';
 import * as SEARCH_SQL from '../../sql/search.js';
-import { poolForStore } from '../../db/shards.js';
+import { config } from '../../config.js';
+import {
+  HYDRATE_MARKETPLACE_OWNED,
+  mergeByPrice,
+  ownedAcrossShards,
+  poolForStore,
+  SEARCH_MARKETPLACE_OWNED,
+} from '../../db/shards.js';
 
 export const PAGE_SIZE = 24;
 export const STORES_PAGE_SIZE = 24;
@@ -162,6 +169,12 @@ export async function searchInStore(storeId: StoreId, term: string): Promise<Sea
 }
 
 export async function searchMarketplace(term: string): Promise<SearchHitRow[]> {
+  if (config.SHARDING_ENABLED) {
+    // X1: every shard answers for the stores it owns (never a moved copy), merged by price
+    return mergeByPrice(
+      await ownedAcrossShards<SearchHitRow>(SEARCH_MARKETPLACE_OWNED, [containsPattern(term)]),
+    );
+  }
   const [rows] = await getPool().query<SearchHitRow[]>(SQL.SEARCH_MARKETPLACE, [containsPattern(term)]);
   return rows;
 }
@@ -184,6 +197,10 @@ export async function hydrateInStore(storeId: StoreId, ids: number[]): Promise<S
 
 export async function hydrateMarketplace(ids: number[]): Promise<SearchHitRow[]> {
   if (ids.length === 0) return [];
+  if (config.SHARDING_ENABLED) {
+    // X1: the ES ids hydrated on every shard, each returning only rows of stores it owns
+    return ownedAcrossShards<SearchHitRow>(HYDRATE_MARKETPLACE_OWNED, [ids]);
+  }
   const [rows] = await getPool().query<SearchHitRow[]>(SEARCH_SQL.SEARCH_HYDRATE_MARKETPLACE, [ids]);
   return inOrder(ids, rows);
 }

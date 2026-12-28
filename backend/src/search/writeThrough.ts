@@ -4,7 +4,7 @@
 // Stock changes do not come here: stock is not in the index (results read it live from MySQL).
 import type { RowDataPacket } from 'mysql2/promise';
 import { config } from '../config.js';
-import { getPool } from '../db/pool.js';
+import { poolForStore } from '../db/shards.js';
 import { logger } from '../lib/logger.js';
 import type { StoreId } from '../lib/tenant.js';
 import { PRODUCT_FOR_INDEX } from '../sql/search.js';
@@ -16,7 +16,10 @@ const iso = (v: unknown): string => (v instanceof Date ? v.toISOString() : Strin
 export async function reindexProduct(storeId: StoreId, productId: number): Promise<void> {
   if (!config.ES_PASSWORD) return;
   try {
-    const [rows] = await getPool().query<RowDataPacket[]>(PRODUCT_FOR_INDEX, [storeId, productId]);
+    // the store's shard (X1; flag off: the primary pool as before)
+    const [rows] = await (
+      await poolForStore(storeId)
+    ).query<RowDataPacket[]>(PRODUCT_FOR_INDEX, [storeId, productId]);
     const r = rows[0];
     if (!r) return;
     await upsertProduct({
@@ -32,12 +35,19 @@ export async function reindexProduct(storeId: StoreId, productId: number): Promi
       updated_at: new Date().toISOString(),
     });
   } catch (err) {
-    logger.warn({ event: 'es_write_through_failed', productId, storeId, err: String(err) }, 'es write-through failed');
+    logger.warn(
+      { event: 'es_write_through_failed', productId, storeId, err: String(err) },
+      'es write-through failed',
+    );
   }
 }
 
 /** Run after the response is finished, so the merchant's latency is unchanged. */
-export function reindexAfterResponse(res: { once(e: 'finish', f: () => void): unknown }, storeId: StoreId, productId: number): void {
+export function reindexAfterResponse(
+  res: { once(e: 'finish', f: () => void): unknown },
+  storeId: StoreId,
+  productId: number,
+): void {
   if (!config.ES_PASSWORD) return;
   res.once('finish', () => void reindexProduct(storeId, productId));
 }

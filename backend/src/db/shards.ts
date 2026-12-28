@@ -282,13 +282,44 @@ export async function scatterGather<T>(
 }
 
 /**
+ * Fence states in which a shard OWNS a store's rows for reads: 'active', and 'migrating' on the source during a move
+ * (the source still serves reads until the flip). Never 'incoming' (a copy in progress) or 'moved' (the old copy
+ * kept on shard 0 until the post-submission cleanup).
+ */
+export const OWNED = "('active','migrating')";
+const OWN = (alias: string, col: string) =>
+  `JOIN store_shard_state f ON f.store_id = ${alias}.${col} AND f.state IN ${OWNED}`;
+
+/** Marketplace search on ONE shard, owned stores only; same columns, order and limit as SEARCH_MARKETPLACE. */
+export const SEARCH_MARKETPLACE_OWNED = `SELECT ${H} p.id, p.store_id, p.title, p.category, p.price FROM products p ${OWN('p', 'store_id')} WHERE p.is_active = 1 AND p.title LIKE ? ORDER BY p.price LIMIT 24`;
+/** ES hydration on ONE shard, owned stores only; same columns as SEARCH_HYDRATE_MARKETPLACE. */
+export const HYDRATE_MARKETPLACE_OWNED = `SELECT ${H} p.id, p.store_id, p.title, p.category, p.price FROM products p ${OWN('p', 'store_id')} WHERE p.is_active = 1 AND p.id IN (?)`;
+/** Owner of a product / order id (violation log), owned copies only. */
+export const PRODUCT_OWNER_OWNED = `SELECT ${H} p.store_id FROM products p ${OWN('p', 'store_id')} WHERE p.id = ?`;
+export const ORDER_OWNER_OWNED = `SELECT ${H} o.store_id FROM orders o ${OWN('o', 'store_id')} WHERE o.id = ?`;
+
+/** Rows from every shard, each shard answering only for the stores it owns (one shard down: 503). */
+export async function ownedAcrossShards<T>(sql: string, args: unknown[]): Promise<T[]> {
+  const parts = await scatterGather(shardTargets(), async (s) => {
+    const [rows] = await getShardPool(s).query<RowDataPacket[]>(sql, args);
+    return rows as unknown as T[];
+  });
+  return parts.flatMap((p) => p.result);
+}
+
+/** Marketplace merge: all shards' owned rows, by price, the first 24 (each shard already sent its 24 cheapest). */
+export function mergeByPrice<T extends { price: unknown }>(rows: T[], limit = 24): T[] {
+  return [...rows].sort((a, b) => Number(a.price) - Number(b.price)).slice(0, limit);
+}
+
+/**
  * Daily GMV of one currency on ONE shard, counting only the stores this shard owns (fence 'active'): a moved
  * store's rows stay on shard 0 until the cleanup and must not be counted twice. Same columns as
  * ADMIN_DAILY_GMV_CURRENCY (sql/admin.ts); used only when SHARDING_ENABLED=true.
  */
 export const GMV_OWNED_SQL =
   `SELECT ${H} DATE(o.created_at) AS d, COUNT(*) AS orders, SUM(o.total) AS gmv ` +
-  "FROM stores s JOIN store_shard_state f ON f.store_id = s.id AND f.state = 'active' " +
+  `FROM stores s JOIN store_shard_state f ON f.store_id = s.id AND f.state IN ${OWNED} ` +
   'JOIN orders o ON o.store_id = s.id AND o.created_at >= ? WHERE s.currency = ? GROUP BY d ORDER BY d';
 
 export interface GmvDay {

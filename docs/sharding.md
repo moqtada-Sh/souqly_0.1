@@ -299,10 +299,13 @@ slug on the global DB, then its shard; `withTransaction({ storeId })` routes, ru
 round trip for batch transactions: checkout and order status pay no extra round trip) and reroutes once on `moved`;
 the demo helpers (snapshot, `restoreDemo`, `assertGapFree`) use store 201's shard and refuse to restore a fenced
 copy. Unit tests: `backend/tests/shards.test.ts`. With the flag off every path is the old one (same pools, same
-statements). Still open before the flag goes on: single-statement writes outside a transaction (merchant product
-edits, cart and product-view events) reach the right shard but do not check the fence yet (§2.3: `INSERT … SELECT`
-from the fence); marketplace search and its ES hydration read shard 0 only (§8: group by shard); the ES
-write-through and the violations lookup read the primary.
+statements). Single writes outside a transaction (merchant product create/update/stock, cart and product-view events) go
+through `fencedWrite`: flag off, the same one statement; flag on, a short batch transaction on the store's shard with
+the fence in its BEGIN round trip (same `moved` retry). Marketplace search, ES hydration and the violation owner
+lookups read every shard with an ownership join (`store_shard_state.state IN ('active','migrating')`), so the moved
+copy kept on shard 0 and an `incoming` copy are never returned; the GMV scatter-gather uses the same rule (the
+source keeps owning reads while frozen). The ES write-through reads the store's shard. Tests with a fake two-shard
+world: `backend/tests/shards-flag-on.test.ts`.
 
 ## 6. Checkout
 

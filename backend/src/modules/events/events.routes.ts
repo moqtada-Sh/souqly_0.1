@@ -8,7 +8,6 @@ import { Router } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { config } from '../../config.js';
-import { getPool } from '../../db/pool.js';
 import { ah } from '../../lib/asyncHandler.js';
 import { AppError, notFound } from '../../lib/errors.js';
 import { tenantOf } from '../../lib/tenant.js';
@@ -18,6 +17,7 @@ import { requireRole, tenantScope } from '../../middleware/tenant.js';
 import * as SQL from '../../sql/events.js';
 import { checkProduct, deviceOf } from '../cart/cart.repo.js';
 import { sessionId } from '../cart/cart.store.js';
+import { fencedWrite } from '../../db/tx.js';
 
 const Body = z
   .object({
@@ -41,7 +41,9 @@ function viewLimiter() {
       return id === undefined ? ipKeyGenerator(req.ip ?? 'unknown') : `user:${id}`;
     },
     handler: (req, res) => {
-      res.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Too many requests', requestId: req.id } });
+      res
+        .status(429)
+        .json({ error: { code: 'RATE_LIMITED', message: 'Too many requests', requestId: req.id } });
     },
   });
 }
@@ -67,15 +69,17 @@ export function eventsRouter(): Router {
       }
       // the shopper's cart session (Redis) when there is one; if Redis is down the view is still recorded
       const sid = await sessionId(t, user.id).catch(() => randomBytes(16).toString('hex'));
-      await getPool().query(SQL.INSERT_PRODUCT_VIEW, [
-        t.tenantId,
-        t.storeId,
-        customerId,
-        sid,
-        productId,
-        deviceOf(req.get('user-agent')),
-        product.countryCode,
-      ]);
+      await fencedWrite(t, 'product_view', (q) =>
+        q.query(SQL.INSERT_PRODUCT_VIEW, [
+          t.tenantId,
+          t.storeId,
+          customerId,
+          sid,
+          productId,
+          deviceOf(req.get('user-agent')),
+          product.countryCode,
+        ]),
+      );
       res.status(204).end();
     }),
   );

@@ -12,6 +12,7 @@ import {
   type FenceRow,
   getDirectory,
   getShardPool,
+  poolFor,
   routeStore,
   StoreMovedError,
 } from './shards.js';
@@ -179,4 +180,22 @@ export async function withTransaction<T>(
       else conn.release();
     }
   }
+}
+
+/** What a single write needs: a pool (flag off) or the fenced transaction's connection (flag on). */
+export type Queryable = Pick<PoolConnection, 'query'>;
+
+/**
+ * X1: a single write outside a transaction (merchant product edits, cart and product-view events). Flag off: the
+ * statement runs on the tenant's pool exactly as before (one round trip, autocommit). Flag on: a short batch
+ * transaction on the store's shard whose BEGIN round trip carries the fence (beginTx), so the frozen or moved copy
+ * of a store is never written; 'moved' invalidates the directory and runs once more on the new shard.
+ */
+export async function fencedWrite<T>(
+  t: { readonly storeId: number; readonly shardId?: number },
+  label: string,
+  write: (q: Queryable) => Promise<T>,
+): Promise<T> {
+  if (!config.SHARDING_ENABLED) return write(poolFor(t));
+  return withTransaction((conn) => write(conn), { label, storeId: t.storeId, batch: true });
 }

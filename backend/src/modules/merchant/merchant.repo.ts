@@ -7,6 +7,7 @@ import { LOCK_PRODUCTS } from '../../sql/checkout.js';
 import * as SQL from '../../sql/merchant.js';
 import * as ORDERS from '../../sql/orders.js';
 import { poolFor } from '../../db/shards.js';
+import { fencedWrite } from '../../db/tx.js';
 
 export interface ProductRow extends RowDataPacket {
   id: number;
@@ -68,16 +69,18 @@ export interface NewProduct {
 }
 
 export async function createProduct(t: TenantCtx, p: NewProduct): Promise<number> {
-  const [r] = await poolFor(t).query<ResultSetHeader>(SQL.MERCHANT_INSERT_PRODUCT, [
-    t.tenantId,
-    t.storeId,
-    p.sku,
-    p.title,
-    p.category,
-    p.price,
-    p.stockQty,
-    p.isActive ? 1 : 0,
-  ]);
+  const [r] = await fencedWrite(t, 'product_create', (q) =>
+    q.query<ResultSetHeader>(SQL.MERCHANT_INSERT_PRODUCT, [
+      t.tenantId,
+      t.storeId,
+      p.sku,
+      p.title,
+      p.category,
+      p.price,
+      p.stockQty,
+      p.isActive ? 1 : 0,
+    ]),
+  );
   return r.insertId;
 }
 
@@ -90,25 +93,24 @@ export interface ProductPatch {
 
 /** true when the product belongs to the store. */
 export async function updateProduct(t: TenantCtx, id: number, p: ProductPatch): Promise<boolean> {
-  const [r] = await poolFor(t).query<ResultSetHeader>(SQL.MERCHANT_UPDATE_PRODUCT, [
-    p.title ?? null,
-    p.category ?? null,
-    p.price ?? null,
-    p.isActive === undefined ? null : p.isActive ? 1 : 0,
-    id,
-    t.storeId,
-  ]);
+  const [r] = await fencedWrite(t, 'product_update', (q) =>
+    q.query<ResultSetHeader>(SQL.MERCHANT_UPDATE_PRODUCT, [
+      p.title ?? null,
+      p.category ?? null,
+      p.price ?? null,
+      p.isActive === undefined ? null : p.isActive ? 1 : 0,
+      id,
+      t.storeId,
+    ]),
+  );
   return r.affectedRows === 1;
 }
 
 /** One atomic statement. false = not this store's product, or the change would make stock negative. */
 export async function adjustStock(t: TenantCtx, id: number, delta: number): Promise<boolean> {
-  const [r] = await poolFor(t).query<ResultSetHeader>(SQL.MERCHANT_ADJUST_STOCK, [
-    delta,
-    id,
-    t.storeId,
-    delta,
-  ]);
+  const [r] = await fencedWrite(t, 'stock_adjust', (q) =>
+    q.query<ResultSetHeader>(SQL.MERCHANT_ADJUST_STOCK, [delta, id, t.storeId, delta]),
+  );
   return r.affectedRows === 1;
 }
 

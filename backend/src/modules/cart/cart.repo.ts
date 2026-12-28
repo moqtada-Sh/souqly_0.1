@@ -2,6 +2,7 @@ import type { RowDataPacket } from 'mysql2/promise';
 import type { TenantCtx } from '../../lib/tenant.js';
 import * as SQL from '../../sql/cart.js';
 import { poolFor } from '../../db/shards.js';
+import { fencedWrite } from '../../db/tx.js';
 
 export interface CartProductRow extends RowDataPacket {
   id: number;
@@ -45,17 +46,19 @@ export interface CartEvent {
 }
 
 export async function insertCartEvent(t: TenantCtx, e: CartEvent): Promise<void> {
-  await poolFor(t).query(SQL.INSERT_CART_EVENT, [
-    t.tenantId,
-    t.storeId,
-    e.customerId,
-    e.sessionId,
-    e.type,
-    e.productId,
-    e.device,
-    e.countryCode,
-    JSON.stringify({ qty: e.qty }),
-  ]);
+  await fencedWrite(t, 'cart_event', (q) =>
+    q.query(SQL.INSERT_CART_EVENT, [
+      t.tenantId,
+      t.storeId,
+      e.customerId,
+      e.sessionId,
+      e.type,
+      e.productId,
+      e.device,
+      e.countryCode,
+      JSON.stringify({ qty: e.qty }),
+    ]),
+  );
 }
 
 /** Coarse device class from the User-Agent, for the events table (analytics only). */
