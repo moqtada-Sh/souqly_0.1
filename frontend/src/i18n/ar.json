@@ -302,7 +302,8 @@
     "inStore_few": "{{count}} منتجات",
     "inStore_many": "{{count}} منتجًا",
     "inStore_other": "{{count}} منتج",
-    "noResultsBody": "جرّب كلمة أقصر أو أكثر شيوعًا."
+    "noResultsBody": "جرّب كلمة أقصر أو أكثر شيوعًا.",
+    "browseStores": "تصفّح المتاجر"
   },
   "hud": {
     "legend": "زمن الخادم بالملّي ثانية · Shift+D",

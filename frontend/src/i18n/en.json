@@ -274,7 +274,8 @@
     "summary_other": "The {{n}} cheapest matches, from {{stores}} stores.",
     "inStore_one": "{{count}} product",
     "inStore_other": "{{count}} products",
-    "noResultsBody": "Try a shorter or more common word."
+    "noResultsBody": "Try a shorter or more common word.",
+    "browseStores": "Browse the stores"
   },
   "hud": {
     "legend": "server time, ms · Shift+D",

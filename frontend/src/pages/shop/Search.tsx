@@ -13,6 +13,7 @@ import { recentSearches, rememberSearch } from '@/components/palette/palette-sto
 import { EmptyState } from '@/components/shop/EmptyState';
 import { PRODUCT_GRID, ProductTile, ProductTileSkeleton } from '@/components/shop/ProductTile';
 import { SearchField } from '@/components/shop/SearchField';
+import { Button } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMedia } from '@/hooks/useMedia';
@@ -102,7 +103,8 @@ function Results({ term }: { term: string }) {
       </>
     );
   const n = q.data.products.length;
-  if (n === 0) return <EmptyState title={t('palette.noResults', { q: term })} body={t('search.noResultsBody')} />;
+  if (n === 0) return <EmptyState title={t('palette.noResults', { q: term })} body={t('search.noResultsBody')}
+      action={<Button asChild variant="outline"><Link to="/">{t('search.browseStores')}</Link></Button>} />;
   return (
     <>
       <p className="mt-8 text-muted-foreground" aria-live="polite">
