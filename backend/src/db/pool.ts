@@ -131,11 +131,17 @@ function timeQueries<T extends Timeable>(target: T): T {
   return target;
 }
 
+const closers: (() => Promise<void>)[] = [];
+/** Pools opened elsewhere (X1 shard pools, the directory subscriber) close with these, so scripts exit. */
+export function closeWithPool(fn: () => Promise<void>): void {
+  if (!closers.includes(fn)) closers.push(fn);
+}
+
 export async function closePool(): Promise<void> {
   const ps = [pool, batchPool].filter((p): p is mysql.Pool => p !== null);
   pool = null;
   batchPool = null;
-  await Promise.all(ps.map((p) => p.end()));
+  await Promise.all([...ps.map((p) => p.end()), ...closers.splice(0).map((f) => f())]);
 }
 
 export interface PoolStats {

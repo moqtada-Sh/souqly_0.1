@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 C:/Users/moqta/Desktop/souqly/backend
+
+
+ Test Files  20 passed (20)
+      Tests  279 passed (279)
+   Start at  04:47:51
+   Duration  95.60s (tests 87%, import 13%)
+

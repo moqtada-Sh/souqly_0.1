@@ -1,6 +1,7 @@
 import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
+import { config } from '../src/config.js';
 import { signToken, type AuthUser } from '../src/lib/jwt.js';
 import { authenticate } from '../src/middleware/auth.js';
 import { errorHandler } from '../src/middleware/errors.js';
@@ -29,11 +30,14 @@ function app() {
 const tok = (u: Partial<AuthUser>) =>
   `Bearer ${signToken({ id: 1, role: 'merchant', storeId: 201, tenantId: 181, customerId: null, ...u }).token}`;
 
+// with SHARDING_ENABLED=true the context also names the store's shard (all stores on shard 0 until a move)
+const TENANT_201 = { storeId: 201, tenantId: 181, ...(config.SHARDING_ENABLED ? { shardId: 0 } : {}) };
+
 describe('tenantScope', () => {
   it('builds the tenant from the token only', async () => {
     const r = await request(app()).get('/scoped').set('Authorization', tok({}));
     expect(r.status).toBe(200);
-    expect(r.body.tenant).toEqual({ storeId: 201, tenantId: 181 });
+    expect(r.body.tenant).toEqual(TENANT_201);
   });
 
   it('strips store/tenant params from query, body and headers and logs the tampering', async () => {
@@ -43,7 +47,7 @@ describe('tenantScope', () => {
       .set('X-Store-Id', '2')
       .send({ store_id: 2, tenantId: 99, name: 'x' });
     expect(r.status).toBe(200);
-    expect(r.body.tenant).toEqual({ storeId: 201, tenantId: 181 });
+    expect(r.body.tenant).toEqual(TENANT_201);
     expect(r.body.query).toEqual({ keep: '1' });
     expect(r.body.body).toEqual({ name: 'x' });
     expect(r.body.storeHeader).toBeNull();

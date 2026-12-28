@@ -96,13 +96,15 @@ export function adminRouter(): Router {
       const cur = currency ?? currencies[0]?.currency ?? 'USD';
       const t0 = performance.now();
       // X1: with sharding on, every shard answers for the stores it owns (scatter-gather, db/shards.ts)
+      // shard 0's part still reads the replica behind the GTID guard; readFrom.shards has each part's source and time
       const read = config.SHARDING_ENABLED
-        ? {
-            rows: await gmvAcrossShards(since, end, cur),
+        ? await gmvAcrossShards(since, end, cur).then((g) => ({
+            rows: g.rows,
             target: `shards:${shardTargets().join(',')}`,
             reason: 'scatter_gather',
-            waitMs: 0,
-          }
+            waitMs: g.shards.find((p) => p.shard === 0)?.waitMs,
+            shards: g.shards,
+          }))
         : await readPreferReplica(SQL.ADMIN_DAILY_GMV_CURRENCY, [since, end, cur]);
       res.json({
         since,
@@ -111,7 +113,12 @@ export function adminRouter(): Router {
         currencies,
         days: read.rows,
         ms: round1(performance.now() - t0),
-        readFrom: { target: read.target, reason: read.reason, waitMs: read.waitMs },
+        readFrom: {
+          target: read.target,
+          reason: read.reason,
+          waitMs: read.waitMs,
+          ...('shards' in read ? { shards: read.shards } : {}),
+        },
       });
     }),
   );

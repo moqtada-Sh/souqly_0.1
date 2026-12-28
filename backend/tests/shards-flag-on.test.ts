@@ -21,6 +21,7 @@ const world = vi.hoisted(() => ({
   writes: [] as { shard: number; sql: string }[],
   commits: [] as number[],
   rollbacks: [] as number[],
+  replicaReads: [] as string[],
 }));
 
 // the real config is frozen: the code under test gets a mutable copy, so the flag can be switched per test
@@ -110,7 +111,20 @@ vi.mock('../src/db/pool.js', () => {
     getBatchPool: () => b0,
     createAppPool: () => pool(1),
     closePool: async () => undefined,
+    closeWithPool: () => undefined,
     poolStats: () => null,
+  };
+});
+
+// X2 on shard 0: the replica path answers from shard 0's tables and records that it was used
+vi.mock('../src/db/replica.js', async () => {
+  const pools = await import('../src/db/pool.js');
+  return {
+    readPreferReplica: async (sql: string, args: unknown[]) => {
+      world.replicaReads.push(sql);
+      const [rows] = (await pools.getPool().query(sql, args)) as [unknown[], unknown];
+      return { rows, target: 'replica', reason: 'ok', waitMs: 1.5 };
+    },
   };
 });
 
@@ -172,6 +186,7 @@ beforeEach(() => {
   world.writes = [];
   world.commits = [];
   world.rollbacks = [];
+  world.replicaReads = [];
 });
 afterEach(async () => {
   await shards.closeShards();
@@ -231,12 +246,12 @@ describe('marketplace reads (flag on): owned rows only', () => {
     ]);
   });
 
-  it('ES hydration asks every shard and keeps owned rows only', async () => {
-    const rows = await catalog.hydrateMarketplace([900, 70]);
-    expect(rows.map((r) => [r.id, r.price]).sort()).toEqual([
-      [70, '7.00'],
+  it('ES hydration asks every shard, keeps owned rows only, in the relevance order of the ES ids', async () => {
+    expect((await catalog.hydrateMarketplace([900, 70])).map((r) => [r.id, r.price])).toEqual([
       [900, '2.00'],
+      [70, '7.00'],
     ]);
+    expect((await catalog.hydrateMarketplace([70, 900])).map((r) => r.id)).toEqual([70, 900]);
   });
 
   it('one shard down → 503, never a partial page', async () => {
@@ -279,7 +294,22 @@ describe('owner lookups and write-through (flag on)', () => {
 
 describe('admin GMV across shards (flag on, B8)', () => {
   it('owned stores only, inside [since, until]: no moved or incoming copy, no order after the end date', async () => {
-    const days = await shards.gmvAcrossShards('2026-08-14 00:00:00', '2026-09-12 23:59:59', 'USD');
-    expect(days).toEqual([{ d: '2026-09-10', orders: 2, gmv: '12.50' }]);
+    const { rows } = await shards.gmvAcrossShards('2026-08-14 00:00:00', '2026-09-12 23:59:59', 'USD');
+    expect(rows).toEqual([{ d: '2026-09-10', orders: 2, gmv: '12.50' }]);
+  });
+
+  it("shard 0's part reads the replica behind the GTID guard (X2); shard 1 has no replica: its primary", async () => {
+    const { shards: parts } = await shards.gmvAcrossShards(
+      '2026-08-14 00:00:00',
+      '2026-09-12 23:59:59',
+      'USD',
+    );
+    expect(parts.map((p) => [p.shard, p.target, p.reason, p.waitMs])).toEqual([
+      [0, 'replica', 'ok', 1.5],
+      [1, 'primary', 'not_configured', undefined],
+    ]);
+    expect(parts.every((p) => typeof p.ms === 'number')).toBe(true);
+    expect(world.replicaReads).toHaveLength(1);
+    expect(world.log.filter((l) => l.sql.includes('SUM(o.total)')).map((l) => l.shard)).toEqual([0, 1]);
   });
 });

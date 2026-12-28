@@ -118,7 +118,8 @@ describe('fence', () => {
   });
 });
 
-describe('routing with the flag off', () => {
+// these describe the flag-off behaviour; with SHARDING_ENABLED=true the flag-on suites cover routing
+describe.skipIf(config.SHARDING_ENABLED)('routing with the flag off', () => {
   it('SHARDING_ENABLED is false by default and every store goes to shard 0 without any read', async () => {
     expect(config.SHARDING_ENABLED).toBe(false);
     expect(await routeStore(201)).toBe(0);

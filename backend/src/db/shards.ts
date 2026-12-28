@@ -6,7 +6,8 @@ import { logger } from '../lib/logger.js';
 import { registry } from '../lib/metrics.js';
 import { getRedis } from '../redis.js';
 import { H } from './hint.js';
-import { createAppPool, getBatchPool, getPool } from './pool.js';
+import { closeWithPool, createAppPool, getBatchPool, getPool } from './pool.js';
+import { readPreferReplica, type ReadReason, type ReadTarget } from './replica.js';
 
 // X1 sharding (docs/sharding.md §2, §5, §8). Nothing here runs unless SHARDING_ENABLED=true: with the flag off the
 // app has one database and every caller keeps its old path. Three layers keep a store's data on one shard:
@@ -178,6 +179,7 @@ export function getShardPool(shardId: ShardId, kind: 'main' | 'batch' = 'main'):
       tls: true,
     });
     shardPools.set(key, p);
+    closeWithPool(closeShards);
   }
   return p;
 }
@@ -196,6 +198,7 @@ export function getDirectory(): ShardDirectory {
     config.SHARD_DIRECTORY_TTL_MS,
   );
   directory = dir;
+  closeWithPool(closeShards);
   // A dedicated connection (a subscribed Redis client cannot run other commands). Redis down: the TTL still works.
   try {
     const sub = getRedis().duplicate();
@@ -364,12 +367,49 @@ export function mergeDailyGmv(perShard: GmvDay[][]): GmvDay[] {
 }
 
 /** The admin report across shards: every shard answers for the stores it owns, the API adds the days up. */
-export async function gmvAcrossShards(since: string, until: string, currency: string): Promise<GmvDay[]> {
+/** Where one shard's part of a scatter-gather read came from, and how long it took. */
+export interface ShardRead {
+  shard: ShardId;
+  target: ReadTarget;
+  reason: ReadReason;
+  waitMs?: number;
+  ms: number;
+}
+
+/**
+ * Admin GMV over every shard. Shard 0 keeps X2: the replica once it has caught up with the primary (GTID guard),
+ * else the primary. Shard 1 has no replica: its own primary. Each part reports its source and time.
+ */
+export async function gmvAcrossShards(
+  since: string,
+  until: string,
+  currency: string,
+): Promise<{ rows: GmvDay[]; shards: ShardRead[] }> {
+  const args = [since, until, currency];
   const parts = await scatterGather(shardTargets(), async (s) => {
-    const [rows] = await getShardPool(s).query<RowDataPacket[]>(GMV_OWNED_SQL, [since, until, currency]);
-    return rows as unknown as GmvDay[];
+    const t0 = performance.now();
+    const r =
+      s === 0
+        ? await readPreferReplica(GMV_OWNED_SQL, args)
+        : {
+            rows: (await getShardPool(s).query<RowDataPacket[]>(GMV_OWNED_SQL, args))[0],
+            target: 'primary' as const,
+            reason: 'not_configured' as const,
+            waitMs: undefined,
+          };
+    const info: ShardRead = {
+      shard: s,
+      target: r.target,
+      reason: r.reason,
+      ...(r.waitMs === undefined ? {} : { waitMs: r.waitMs }),
+      ms: Math.round((performance.now() - t0) * 10) / 10,
+    };
+    return { rows: r.rows as unknown as GmvDay[], info };
   });
-  return mergeDailyGmv(parts.map((p) => p.result));
+  return {
+    rows: mergeDailyGmv(parts.map((p) => p.result.rows)),
+    shards: parts.map((p) => p.result.info),
+  };
 }
 
 export async function closeShards(): Promise<void> {

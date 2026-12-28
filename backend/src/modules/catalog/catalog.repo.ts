@@ -199,7 +199,8 @@ export async function hydrateMarketplace(ids: number[]): Promise<SearchHitRow[]>
   if (ids.length === 0) return [];
   if (config.SHARDING_ENABLED) {
     // X1: the ES ids hydrated on every shard, each returning only rows of stores it owns
-    return ownedAcrossShards<SearchHitRow>(HYDRATE_MARKETPLACE_OWNED, [ids]);
+    // in Elasticsearch's relevance order, as on the flag-off path
+    return inOrder(ids, await ownedAcrossShards<SearchHitRow>(HYDRATE_MARKETPLACE_OWNED, [ids]));
   }
   const [rows] = await getPool().query<SearchHitRow[]>(SEARCH_SQL.SEARCH_HYDRATE_MARKETPLACE, [ids]);
   return inOrder(ids, rows);
