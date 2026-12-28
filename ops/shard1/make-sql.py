@@ -84,6 +84,7 @@ user=souqly_monitor
 password={mon}
 host=host.docker.internal
 port=13308
-ssl-mode=REQUIRED
-""")
+tls=skip-verify
+""")  # mysqld_exporter (Go driver) reads tls=, not ssl-mode=; shard 1 requires TLS for this user
+
 print(f"wrote 4 files in {out} ({'earlier' if a.reuse else 'new'} passwords, not printed)")
