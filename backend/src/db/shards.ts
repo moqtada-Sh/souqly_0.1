@@ -4,7 +4,7 @@ import { config } from '../config.js';
 import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { registry } from '../lib/metrics.js';
-import { getRedis } from '../redis.js';
+import { closeRedis, getRedis } from '../redis.js';
 import { H } from './hint.js';
 import { closeWithPool, createAppPool, getBatchPool, getPool } from './pool.js';
 import { readPreferReplica, type ReadReason, type ReadTarget } from './replica.js';
@@ -202,6 +202,7 @@ export function getDirectory(): ShardDirectory {
   // A dedicated connection (a subscribed Redis client cannot run other commands). Redis down: the TTL still works.
   try {
     const sub = getRedis().duplicate();
+    closeWithPool(closeRedis); // getRedis() opened the main client too: scripts close it with the pool
     sub.on('message', (_ch: string, body: string) => dir.onMessage(body));
     sub.on('error', () => undefined);
     void sub

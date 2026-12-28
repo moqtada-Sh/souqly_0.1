@@ -1,0 +1,164 @@
+[
+  {
+    "case": "1",
+    "method": "GET",
+    "path": "/api/merchant/products/60002",
+    "status": 200,
+    "code": null,
+    "ms": 124,
+    "requestId": "90c08fc2-7e01-4bb2-b277-9f9ab652b2d8"
+  },
+  {
+    "case": "2",
+    "method": "GET",
+    "path": "/api/merchant/products/2544",
+    "status": 404,
+    "code": "NOT_FOUND",
+    "ms": 831,
+    "requestId": "bc01e1ce-469d-4a4d-9aa8-86bf14a7b691"
+  },
+  {
+    "case": "3",
+    "method": "PATCH",
+    "path": "/api/merchant/products/60002",
+    "status": 404,
+    "code": "NOT_FOUND",
+    "ms": 775,
+    "requestId": "45fd4f9d-0f7a-4c81-b1c0-e86d2989905a"
+  },
+  {
+    "case": "4",
+    "method": "GET",
+    "path": "/api/merchant/orders/5999991",
+    "status": 404,
+    "code": "NOT_FOUND",
+    "ms": 250,
+    "requestId": "f5732d5d-7e0c-4671-8255-9c5f465e62ec"
+  },
+  {
+    "case": "5",
+    "method": "GET",
+    "path": "/api/me/orders/S001-00719306",
+    "status": 404,
+    "code": "NOT_FOUND",
+    "ms": 126,
+    "requestId": "d506249b-c9d5-44bb-a1ee-cbf96f94c225"
+  },
+  {
+    "case": "5c",
+    "method": "GET",
+    "path": "/api/me/orders/S001-00719306",
+    "status": 200,
+    "code": null,
+    "ms": 232,
+    "requestId": "c4fc14f2-e8e3-4b13-89c2-e1c94a6b4a67"
+  },
+  {
+    "case": "6",
+    "method": "GET",
+    "path": "/api/merchant/products/60002",
+    "status": 200,
+    "code": null,
+    "ms": 147,
+    "requestId": "0c521f85-0db3-4b29-b9bb-960ec66b6207"
+  },
+  {
+    "case": "7",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "status": 401,
+    "code": "INVALID_CREDENTIALS",
+    "ms": 1276,
+    "requestId": "a17a4160-7ac1-4892-9c55-42b45c363c4f"
+  },
+  {
+    "case": "8a",
+    "method": "GET",
+    "path": "/api/merchant/products/2544",
+    "status": 401,
+    "code": "TOKEN_INVALID",
+    "ms": 17,
+    "requestId": "d79b7dc2-d823-48a8-b50f-d35c4f00cc78"
+  },
+  {
+    "case": "8b",
+    "method": "GET",
+    "path": "/api/merchant/products/2544",
+    "status": 401,
+    "code": "TOKEN_INVALID",
+    "ms": 16,
+    "requestId": "831eef70-679c-420b-8b75-78c60b66cf94"
+  },
+  {
+    "case": "8c",
+    "method": "GET",
+    "path": "/api/merchant/products/2544",
+    "status": 401,
+    "code": "TOKEN_EXPIRED",
+    "ms": 26,
+    "requestId": "a7f63975-c071-4d18-8b37-dd99bed88c47"
+  },
+  {
+    "case": "9",
+    "method": "GET",
+    "path": "/api/merchant/products/60002",
+    "status": 403,
+    "code": "FORBIDDEN_ROLE",
+    "ms": 15,
+    "requestId": "61aa66ac-b3c4-4bbd-b2d3-83caf2c5f667"
+  },
+  {
+    "case": "10",
+    "method": "GET",
+    "path": "/api/merchant/products/60002",
+    "status": 401,
+    "code": "TOKEN_MISSING",
+    "ms": 28,
+    "requestId": "cdb5eba9-3ab1-4da0-81cd-cde6fa53e845"
+  },
+  {
+    "case": "11",
+    "method": "PATCH",
+    "path": "/api/merchant/products/60002/stock",
+    "status": 404,
+    "code": "NOT_FOUND",
+    "ms": 548,
+    "requestId": "0b823764-b81d-42b5-b5b8-5301c727fe19"
+  },
+  {
+    "case": "12",
+    "method": "PATCH",
+    "path": "/api/merchant/orders/6002911/status",
+    "status": 404,
+    "code": "NOT_FOUND",
+    "ms": 435,
+    "requestId": "9e0efcb9-23ae-431a-b96c-0e35b9d17ec3"
+  },
+  {
+    "case": "13",
+    "method": "GET",
+    "path": "/api/merchant/customers",
+    "status": 200,
+    "code": null,
+    "ms": 120,
+    "requestId": "24b654f8-2846-4448-b965-2b870e51e8e6"
+  },
+  {
+    "case": "14",
+    "method": "GET",
+    "path": "/api/merchant/dashboard",
+    "status": 403,
+    "code": "FORBIDDEN_ROLE",
+    "ms": 29,
+    "requestId": "1cd5610e-8b90-4f0c-b48f-1346315fda14"
+  },
+  {
+    "case": "15",
+    "method": "GET",
+    "path": "/api/admin/tenants",
+    "status": 403,
+    "code": "FORBIDDEN_ROLE",
+    "ms": 33,
+    "requestId": "1ac8957b-ca0a-4a67-bcdc-826750a20334"
+  }
+]
