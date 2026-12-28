@@ -19,7 +19,9 @@ export function LanguageToggle({ className }: { className?: string }) {
       <Button
         variant="ghost"
         size="icon"
-        className={cn('text-sm font-semibold', className)}
+        // On English pages the label is the one Arabic glyph: the system font draws it, so the page does not download
+        // the Arabic webfont (46 KB) for a single letter.
+        className={cn('text-sm font-semibold', next === 'ar' && 'font-[system-ui]', className)}
         onClick={() => setLanguage(next)}
         aria-label={`${t('prefs.language')}: ${t('prefs.switchTo')}`}
         lang={next}
