@@ -6,7 +6,8 @@ const PHOTOS: Record<string, string> = Object.fromEntries(
   Object.entries(files).map(([path, url]) => [path.split('/').pop()!.replace('.webp', ''), url]),
 );
 
-/** The photo URL for a category, or undefined (then ProductArt draws its pattern art). */
-export function categoryPhoto(category: string): string | undefined {
-  return PHOTOS[category.toLowerCase()];
+/** The photo URL for a category, or undefined (then ProductArt draws its pattern art). Some products have no
+ *  category (the merchant API returns null for them), so the argument is not trusted to be a string. */
+export function categoryPhoto(category: string | null | undefined): string | undefined {
+  return category ? PHOTOS[category.toLowerCase()] : undefined;
 }
