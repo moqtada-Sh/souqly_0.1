@@ -1,0 +1,62 @@
+{
+  "rtt": 104.1,
+  "results": [
+    {
+      "isolation": "READ COMMITTED",
+      "workers": 50,
+      "stockBefore": 20,
+      "ok": 20,
+      "outOfStock": 30,
+      "other": {},
+      "stockAfter": 0,
+      "orders": 20,
+      "payments": 20,
+      "idempotencyKeys": 20,
+      "numbers": [
+        "S201-00000002",
+        "S201-00000003",
+        "S201-00000004",
+        "S201-00000005",
+        "S201-00000006",
+        "S201-00000007",
+        "S201-00000008",
+        "S201-00000009",
+        "S201-00000010",
+        "S201-00000011",
+        "S201-00000012",
+        "S201-00000013",
+        "S201-00000014",
+        "S201-00000015",
+        "S201-00000016",
+        "S201-00000017",
+        "S201-00000018",
+        "S201-00000019",
+        "S201-00000020",
+        "S201-00000021"
+      ],
+      "consecutive": true,
+      "unique": true,
+      "gapFree": true,
+      "deadlocks": 0,
+      "lockWaitTimeouts": 32,
+      "retries": 32,
+      "retriesExhausted": 0,
+      "msOk": {
+        "p50": 3409.4,
+        "p95": 6292.9,
+        "max": 6618.4
+      },
+      "ms409": {
+        "p50": 8139,
+        "p95": 9544.3,
+        "max": 9649.1
+      },
+      "wallMs": 9651,
+      "verdict": [],
+      "restored": {
+        "gapFree": true,
+        "kept": "S201-00000001 id 6001794 fulfilled"
+      }
+    }
+  ]
+}

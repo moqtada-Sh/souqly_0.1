@@ -12,8 +12,9 @@ coverage/
 *.local.md
 *.local.json
 
-# Logs and OS noise
+# Logs and OS noise (evidence logs are kept: they are named in the evidence reports)
 *.log
+!evidence/**/*.log
 logs/
 .DS_Store
 Thumbs.db
@@ -52,3 +53,10 @@ ops/replica/*.local.sql
 ops/shard1/*.local.sql
 ops/shard1/*.local.env
 ops/shard1/*.local.cnf
+
+# Scratch and generated output
+*.tmp
+*.trial.*
+**/test-results/
+**/playwright-report/
+docs/report/*.html

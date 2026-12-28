@@ -20,6 +20,23 @@ every number → evidence → command: `docs/evidence-index.md` · video script:
 | `ops/` | Redis (`docker-compose.yml`), backup, monitoring, replica, shard 1, search |
 | `docs/` | report, ERD, design notes per topic, runbooks |
 
+## Docs map
+| File | What it explains |
+|---|---|
+| `docs/report/` | final report (PDF + markdown source), appendix, video script |
+| `docs/evidence-index.md` | every number in the report → evidence file → command to re-run it |
+| `docs/defense-guide.md` / `.pdf` | per topic: problem, choice, numbers, limits, hard questions (Arabic) |
+| `docs/erd.md`, `docs/erd/` | full ERD (server export) and the core ERD used in the report |
+| `docs/api.md` | API contract for the frontend |
+| `docs/tenant-isolation.md` | the three isolation layers and the proof (T03) |
+| `docs/transactions.md` | checkout transaction rules (T04) |
+| `docs/backup-recovery.md` | backup, PITR, RPO/RTO (T07) |
+| `docs/release.md`, `docs/runbooks/` | release/rollback and one runbook per alert (T09) |
+| `docs/replication.md` | replica, GTID guard, lag (X2) |
+| `docs/sharding.md` | shard directory, fence, store moves (X1) |
+| `docs/search.md` | Elasticsearch and Kibana (X3, X4) |
+| `docs/server-access.md` | SSH tunnel and ports |
+
 ## Database access
 The server is reached through an SSH tunnel:
 `ssh -p 443 -N -L 13306:127.0.0.1:3306 -L 13307:127.0.0.1:3307 -L 13308:127.0.0.1:3308 dbadmin@<server>`

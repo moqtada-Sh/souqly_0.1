@@ -26,6 +26,17 @@ and `.json` (raw numbers) here.
 | `deadlock_2026-12-19T12-19-43.md` | the live default (5 pairs): same pattern |
 | `isolation_2026-12-19T12-18-06.md` | both parts |
 
+## Repeat runs (19 Dec 2026, 21:41–21:51 UTC)
+
+The race and the deadlock scripts were run again **11 times each**, one after another, about a minute apart
+(`npm run t05:race -- --runs 1`, `npm run t05:deadlock`, default 5 pairs). **All 11 gave the same result:**
+- race: PASS every time, 20 sold, 30 × 409, stock 0, 0 gave up, numbers consecutive and gap-free, restored gap-free;
+- deadlock: every time 5 / 5 deadlocks with the opposite order, 0 with the fixed order, 0 with the real checkout,
+  and every pair committed with the retry.
+
+Only the last run of each is kept: `race_2026-12-19T21-51-18.{md,json}`, `deadlock_2026-12-19T21-51-46.{md,json}`.
+The other 10 of each were identical and were removed before submission (28 Dec), after this summary was written.
+
 ## The tunnel, next to every number
 
 The database is behind an SSH tunnel: each run measures the round trip, 101–107 ms (median of 7 `SELECT 1`).
