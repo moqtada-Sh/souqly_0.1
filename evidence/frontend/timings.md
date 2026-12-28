@@ -36,6 +36,19 @@ Production build on `vite preview`, real API through its proxy, backend on the d
 | F4 | admin | stores | `/admin/stores` | 104.5 | 101.0 | 327 | 1000 | met |
 | F4 | admin | health | `/admin/health` | 103.0 | 98.6 | 322 | 1000 | met |
 
+## Admin GMV report after X2 (replica + GTID guard), 28 Dec 2026
+
+The rows above were measured on 19 Dec, before X2, when the report read the primary directly. Since X2 the report reads the replica, after two extra round trips: reading the primary's `@@global.gtid_executed`, and `WAIT_FOR_EXECUTED_GTID_SET` on the replica (≈100 ms when it is already caught up). That is about **+200 ms**, the price of never showing data older than the primary. The statement itself takes the same time on both servers. API in process, warm, `Server-Timing: total`. Details and the cold call: `evidence/x2/gmv_report_after_x2_b8_2026-12-28.md`.
+
+| phase | area | page | path | server ms | db ms | content ms | target ms | |
+|---|---|---|---|---|---|---|---|---|
+| after X2 (replica + GTID guard) | admin | GMV report (ILS, 44 stores) | `/admin` | 866.9 | — | — | 2000 | met |
+| after X2 (replica + GTID guard) | admin | GMV report (EUR, 35 stores) | `/admin?currency=EUR` | 614.2 | — | — | 2000 | met |
+| after X2 (replica + GTID guard) | admin | GMV report (INR, 2 stores) | `/admin?currency=INR` | 452.7 | — | — | 2000 | met |
+| after X2, first call after API start (cold) | admin | GMV report (ILS, 44 stores) | `/admin` | 2519.2 | — | — | 2000 | **not met** |
+
+db ms and content ms were not measured in this run (API in process, no browser).
+
 ## Writes (store 201, one run each: journey-201/report.md)
 
 | step | call | status | server ms | db ms |

@@ -1,0 +1,9 @@
+# Checkout latency — 2026-12-28T01:04:57.364Z — demo store 201, 20 checkouts (3 lines, card)
+Client → API in process (supertest) → MySQL through the SSH tunnel; 5 database round trips per checkout.
+
+              p50       p95       max   (ms)
+request     516.4     538.1     543.6
+db part     506.8     522.1     528.6
+
+target p95 < 1000 ms: MET
+cleanup: {"orders":0,"order_items":0,"payments":0,"events":0,"idempotency_keys":0} rows left in the demo store

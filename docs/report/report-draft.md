@@ -228,6 +228,13 @@ shows older data than the primary; if the replica is late, the primary answers. 
 replica 201 ms. Reports from the replica had a median of 515 ms; with the replica stopped they fell back to the primary
 at a median of 1552 ms (max 1799 ms), still under the 2 s target. <!-- evidence/x2/replica_server_2026-12-20.md (R7.3, R7.4) -->
 
+**Trade-off: consistency for about 200 ms.** The guard costs two round trips before the report runs: reading the
+primary's GTID set, and the wait on the replica (about 100 ms when the replica is already caught up). Measured on
+28 Dec, warm: ILS 866.9 ms, EUR 614.2 ms, INR 452.7 ms, against 615.1, 397.0 and 228.0 ms when the report read the
+primary directly. The statement itself takes the same time on both servers (ILS 524–537 ms on the primary, 525–561 ms
+on the replica). We chose this: an admin report that can never be older than the primary, still under its 2 s
+target, in exchange for about 200 ms. <!-- evidence/x2/gmv_report_after_x2_b8_2026-12-28.md; evidence/frontend/timings.md -->
+
 **Alerts proved:** ReplicaNotRunning (applier stopped) and ReplicaLagHigh (a 60 s delayed replica) each fired and
 resolved; ReplicaDown fired once by accident before its exporter existed. <!-- evidence/x2/replica_server_2026-12-20.md (R7.4) -->
 
@@ -266,9 +273,9 @@ meet their target**. <!-- evidence/frontend/timings.md -->
 | Shop | store page | 205.6 ms | 1 s |
 | Shop | search | 251.1 ms | 2 s |
 | Merchant | dashboard, largest store | 595.5 ms | 2 s |
-| Admin | GMV report, 44 stores | 615.1 ms | 2 s |
+| Admin | GMV report, 44 stores (from the replica, after X2) | 866.9 ms (615.1 ms before X2) | 2 s |
 
-<!-- evidence/frontend/timings.md -->
+<!-- evidence/frontend/timings.md (after-X2 rows); evidence/x2/gmv_report_after_x2_b8_2026-12-28.md -->
 
 Checkout (20 checkouts, 3 lines each): **p50 517.3 ms, p95 539.2 ms** against a 1 s target, about 5 round trips of
 ~100 ms each through the tunnel. <!-- evidence/perf/checkout_2026-12-18T21-18-27.txt -->
@@ -299,6 +306,11 @@ Checkout (20 checkouts, 3 lines each): **p50 517.3 ms, p95 539.2 ms** against a 
 - **The tunnel.** About 100 ms per database round trip is inside every client-side number; server-side times are
   reported next to them.
 - **Monitoring runs on a laptop.** It cannot see an outage of the laptop itself (section 9).
+- **The first admin report after a restart is over its target.** The first ILS report after the API started took
+  2.5 s (target 2 s): the replica pool opens its TLS connections and the replica's small buffer pool (512 MB, sized
+  so it cannot hurt the primary) does not yet hold the pages. From the second call on it is under 1 s. A warm-up call
+  at start-up would hide this; we did not add one, and we show it as measured.
+  <!-- evidence/x2/gmv_report_after_x2_b8_2026-12-28.md -->
 - **Not built:** a sales summary table for "top products" (the remaining slow part of the dashboard), FULLTEXT in
   MySQL (replaced by Elasticsearch), the deletion of the unpartitioned `events` copy (after submission).
 

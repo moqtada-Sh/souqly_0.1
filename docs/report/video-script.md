@@ -135,6 +135,9 @@ response with `readFrom` (browser network panel), Grafana Replica row.
 - [ ] API: `npm run dev` in `backend/` (`SEARCH_ENGINE=es`, `DB_REPLICA_PORT=13307`, `SHARDING_ENABLED` as needed for X1)
 - [ ] Frontend: `npm run dev` in `frontend/` → `http://localhost:5173`
 - [ ] HUD visible; language switch works; the site starts in Arabic for Batool
+- [ ] **Warm-up** (after every API start, before recording): open `/admin` and switch ILS → EUR → INR once, and open
+      the merchant dashboard of store 201 once. The first admin report after a start takes ~2.5 s (replica pool
+      connecting, replica buffer pool cold); warm it is under 1 s
 
 **Accounts and tabs**
 - [ ] Batool: logged out, demo shopper credentials at hand (not on screen)
