@@ -26,3 +26,12 @@ export const ADMIN_CURRENCIES = `SELECT ${H} currency, COUNT(*) AS stores FROM s
 
 /** Newest order time of the platform (end of idx_orders_created, T02): default end of the report window. */
 export const PLATFORM_ANCHOR = `SELECT ${H} MAX(created_at) AS created_at FROM orders`;
+
+/** X1 shard map page and /metrics: the shards of the directory (2 rows, on shard 0). */
+export const ADMIN_SHARDS = `SELECT ${H} shard_id, name, status, id_base FROM shards ORDER BY shard_id`;
+
+/** X1: every store with its shard and state (shard_map PK, 200 rows, joined to stores and tenants by PK, on shard 0). */
+export const ADMIN_SHARD_MAP = `SELECT ${H} m.store_id, m.shard_id, m.state, m.version, m.updated_at, s.name, s.slug, s.currency, t.plan FROM shard_map m JOIN stores s ON s.id = m.store_id JOIN tenants t ON t.id = s.tenant_id ORDER BY m.store_id`;
+
+/** X1: the fence rows of one shard by state (store_shard_state, one row per store copy on that shard). */
+export const ADMIN_SHARD_FENCE = `SELECT ${H} state, COUNT(*) AS n FROM store_shard_state GROUP BY state`;

@@ -12,6 +12,7 @@ import { authenticate } from '../../middleware/auth.js';
 import { requireRole } from '../../middleware/tenant.js';
 import { readyRedis } from '../../redis.js';
 import * as SQL from '../../sql/admin.js';
+import { shardOverview } from './shard-overview.js';
 
 const startedAt = Date.now();
 const rows = async (sql: string, args: unknown[] = []) =>
@@ -120,6 +121,15 @@ export function adminRouter(): Router {
           ...('shards' in read ? { shards: read.shards } : {}),
         },
       });
+    }),
+  );
+
+  // X1 shard map page: which store is on which shard, each shard's state. Read-only, admin only.
+  r.get(
+    '/shards',
+    ...guard,
+    ah(async (_req, res) => {
+      res.json(await shardOverview());
     }),
   );
 
