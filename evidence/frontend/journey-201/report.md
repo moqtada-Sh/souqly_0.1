@@ -1,13 +1,13 @@
 # Journey on store 201: buy (keyboard, LTR) → fulfil → decline (keyboard, RTL) → restore
 
-Run 2026-12-19T02:01:16.250Z · demo build (vite build --mode demo) on vite preview · backend on the dev machine, MySQL through the SSH tunnel.
+Run 2026-12-28T04:20:58.940Z · demo build (vite build --mode demo) on vite preview · backend on the dev machine, MySQL through the SSH tunnel.
 The shopper steps use the keyboard only (Tab / Shift+Tab / Enter / Space / typing); the merchant step uses the mouse.
 
 - en: cart live region said "Cart updated: 1 item"
-- 1. shopper (keyboard, en): POST /checkout → 201 S201-00000002, total 37.00 · Server-Timing `db;dur=497.6;desc="5 queries", app;dur=7, total;dur=504.5`
-- 2. merchant201: PATCH /merchant/orders/6001875/status → 200 {"from":"paid","to":"fulfilled","restocked":0} · Server-Timing `db;dur=495.6;desc="5 queries", app;dur=1.9, total;dur=497.5`
+- 1. shopper (keyboard, en): POST /checkout → 201 S201-00000002, total 37.00 · Server-Timing `db;dur=499.5;desc="5 queries", app;dur=10.8, total;dur=510.3`
+- 2. merchant201: PATCH /merchant/orders/6003098/status → 200 {"from":"paid","to":"fulfilled","restocked":0} · Server-Timing `db;dur=492.8;desc="5 queries", app;dur=2.3, total;dur=495`
 - ar: cart live region said "تم تحديث السلة: منتج واحد"
-- 3. shopper (keyboard, ar): POST /checkout (simulate decline) → 402 PAYMENT_FAILED · Server-Timing `db;dur=404.7;desc="4 queries", app;dur=4.2, total;dur=408.9`
+- 3. shopper (keyboard, ar): POST /checkout (simulate decline) → 402 PAYMENT_FAILED · Server-Timing `db;dur=504.3;desc="5 queries", app;dur=6.9, total;dur=511.2`
    cart before = after: [{"productId":60009,"qty":1,"sku":"DEMO-0008","title":"Demo Ceramic Mug","price":"6.75","stockQty":100,"lineTotal":"6.75","problem":null}]; demo-state before = after (orders 2, next_seq 3, payments {"captured":2})
 
 ## Database (backend/scripts/demo-state.ts, store_id = 201)
