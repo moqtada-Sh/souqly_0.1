@@ -45,3 +45,26 @@ Limits: the copies live on the same server (a lost server loses them), and an of
 ## Rollback
 
 `sudo bash setup-server.sh --uninstall` removes the cron, the scripts, the .cnf and the MySQL user; `/backup` is kept.
+
+## Shard 1 (X1)
+
+Shard 1 (port 3308, `mysql-shard1.service`) is backed up by the **same scripts** in a second mode:
+`SOUQLY_BACKUP_INSTANCE=shard1` switches the dump folder to `/backup/shard1`, the option file to
+`/etc/mysql/souqly-backup-shard1.cnf` (socket `/run/mysqld-shard1/mysqld.sock`), the locks, and the binlog name
+(`shard1-bin.*`). Without the variable everything is exactly shard 0's job. Metrics go to `souqly_backup_shard1.prom`
+with the label `db="shard1"`, so `BackupTooOld` covers both.
+
+| File | Installed as | Runs |
+|---|---|---|
+| `setup-shard1.sh` | — | once, `sudo bash setup-shard1.sh` (creates `souqly_backup` on shard 1, writes the cnf) |
+| `souqly-backup-shard1.cron` | `/etc/cron.d/souqly-backup-shard1` | dump 01:10 UTC (after shard 0's window), binlog copy every 15 min at :07 |
+
+Install (on the server, from a checkout of `ops/backup`):
+```bash
+sudo bash setup-shard1.sh
+sudo SOUQLY_BACKUP_INSTANCE=shard1 /usr/local/bin/souqly-backup.sh        # first manual run, must end with OK
+sudo ls -l /backup/shard1/dumps /backup/shard1/binlog
+sudo install -m 644 souqly-backup-shard1.cron /etc/cron.d/souqly-backup-shard1
+```
+Tested in a MySQL 8.4 container (shard 1's socket path and `log_bin=shard1-bin`): setup, dump with the binlog
+position, binlog copy, metrics, and shard 0's mode unchanged.

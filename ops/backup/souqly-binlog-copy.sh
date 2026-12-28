@@ -7,7 +7,7 @@ TAG=binlog
 # shellcheck source=souqly-backup-lib.sh
 source /usr/local/lib/souqly-backup-lib.sh
 
-exec 8>/run/lock/souqly-binlog.lock
+exec 8>/run/lock/souqly-binlog${LOCK_SUFFIX}.lock
 flock -n 8 || {
   log "skip: previous copy still running"
   exit 0

@@ -9,7 +9,7 @@ TAG=dump
 # shellcheck source=souqly-backup-lib.sh
 source /usr/local/lib/souqly-backup-lib.sh
 
-exec 9>/run/lock/souqly-dump.lock
+exec 9>/run/lock/souqly-dump${LOCK_SUFFIX}.lock
 flock -n 9 || die "another dump is still running"
 [ -r "$CNF" ] || die "missing $CNF (run setup-server.sh)"
 mkdir -p "$DUMPS" "$BINLOGS"

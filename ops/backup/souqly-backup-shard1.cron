@@ -1,0 +1,9 @@
+# /etc/cron.d/souqly-backup-shard1  (X1: shard 1, port 3308; server clock is UTC)
+# After shard 0's nightly dump window (00:15-01:00), so the two never overlap. Shard 1 is small (two stores).
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+SOUQLY_BACKUP_INSTANCE=shard1
+# nightly consistent dump of shard 1 + binlog flush/copy + 7-day retention, into /backup/shard1
+10 1 * * * root /usr/local/bin/souqly-backup.sh >> /var/log/souqly-backup.log 2>&1
+# every 15 min, 7 min after shard 0's copy: close and copy shard 1's binlog (RPO <= 15 min)
+7-59/15 * * * * root /usr/local/bin/souqly-binlog-copy.sh >> /var/log/souqly-backup.log 2>&1
