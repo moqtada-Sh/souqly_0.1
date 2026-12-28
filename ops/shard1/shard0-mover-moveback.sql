@@ -4,6 +4,7 @@
 -- The move tool scopes every write to store_id = 201 (or that store's orders); the delta deletes on the target only
 -- the rows that are gone on the source (the 35 demo orders S201-00000002..36 and their rows).
 
+USE shopdb_full;
 -- before the move
 GRANT INSERT, UPDATE, DELETE ON shopdb_full.customers        TO 'souqly_mover'@'localhost';
 GRANT INSERT, UPDATE, DELETE ON shopdb_full.users            TO 'souqly_mover'@'localhost';
