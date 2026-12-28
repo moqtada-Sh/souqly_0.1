@@ -15,6 +15,7 @@ import {
   StoreMovedError,
   type DirectoryRow,
 } from '../src/db/shards.js';
+import { beginTx } from '../src/db/tx.js';
 
 // X1 sharding (db/shards.ts), driven with fakes: no database, no Redis.
 function fakeDirectory(rows: DirectoryRow[], ttlMs = 5000) {
@@ -182,5 +183,63 @@ describe('GMV scatter-gather', () => {
   it('each shard counts only the stores it owns (fence active), so a moved store is never counted twice', () => {
     expect(GMV_OWNED_SQL).toContain("JOIN store_shard_state f ON f.store_id = s.id AND f.state = 'active'");
     expect(GMV_OWNED_SQL).toMatch(/^SELECT \/\*\+ MAX_EXECUTION_TIME\(\d+\) \*\//);
+  });
+});
+
+describe('fence in the BEGIN round trip (checkout)', () => {
+  function fakeConn(fenceRow?: Record<string, unknown>) {
+    const sent: { sql: string; params?: unknown }[] = [];
+    let begins = 0;
+    const conn = {
+      query: async (sql: string, params?: unknown) => {
+        sent.push({ sql, params });
+        return [sql.includes('FOR SHARE') ? [{}, {}, fenceRow ? [fenceRow] : []] : [{}], []];
+      },
+      beginTransaction: async () => {
+        begins++;
+      },
+    };
+    return { conn: conn as unknown as Parameters<typeof beginTx>[0], sent, begins: () => begins };
+  }
+
+  it('flag off (no store): exactly the old statements', async () => {
+    const f = fakeConn();
+    await beginTx(f.conn, 'READ COMMITTED', true, undefined);
+    expect(f.sent.map((s) => s.sql)).toEqual([
+      'SET TRANSACTION ISOLATION LEVEL READ COMMITTED; START TRANSACTION',
+    ]);
+  });
+
+  it('batch + fence: one round trip, fence after START TRANSACTION, active passes', async () => {
+    const f = fakeConn({ state: 'active', version: 1, moved_to: null });
+    await beginTx(f.conn, 'READ COMMITTED', true, 201);
+    expect(f.sent).toHaveLength(1);
+    expect(f.sent[0]?.sql).toBe(
+      `SET TRANSACTION ISOLATION LEVEL READ COMMITTED; START TRANSACTION; ${FENCE_SQL}`,
+    );
+    expect(f.sent[0]?.params).toEqual([201]);
+  });
+
+  it('batch + fence: migrating or missing row refuses before any write', async () => {
+    await expect(
+      beginTx(fakeConn({ state: 'migrating', version: 2, moved_to: null }).conn, 'READ COMMITTED', true, 201),
+    ).rejects.toMatchObject({ code: 'STORE_MIGRATING' });
+    await expect(beginTx(fakeConn().conn, 'READ COMMITTED', true, 201)).rejects.toMatchObject({
+      code: 'STORE_MIGRATING',
+    });
+  });
+
+  it('non-batch + fence: BEGIN, then the fence', async () => {
+    const f = fakeConn();
+    const conn = {
+      ...f.conn,
+      query: async (sql: string, params?: unknown) => {
+        f.sent.push({ sql, params });
+        return [sql === FENCE_SQL ? [{ state: 'active', version: 1, moved_to: null }] : [], []];
+      },
+    } as unknown as Parameters<typeof beginTx>[0];
+    await beginTx(conn, 'READ COMMITTED', false, 201);
+    expect(f.sent.map((s) => s.sql)).toEqual(['SET TRANSACTION ISOLATION LEVEL READ COMMITTED', FENCE_SQL]);
+    expect(f.begins()).toBe(1);
   });
 });

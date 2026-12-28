@@ -1,11 +1,20 @@
-import type { PoolConnection } from 'mysql2/promise';
+import type { PoolConnection, RowDataPacket } from 'mysql2/promise';
 import client from 'prom-client';
 import { config } from '../config.js';
 import { MYSQL, isMysqlError } from '../lib/errors.js';
 import { logger as rootLogger, type Logger } from '../lib/logger.js';
 import { registry } from '../lib/metrics.js';
 import { getBatchPool, getPool } from './pool.js';
-import { checkFence, getDirectory, getShardPool, routeStore, StoreMovedError } from './shards.js';
+import {
+  checkFence,
+  evaluateFence,
+  FENCE_SQL,
+  type FenceRow,
+  getDirectory,
+  getShardPool,
+  routeStore,
+  StoreMovedError,
+} from './shards.js';
 
 export type Isolation = 'READ UNCOMMITTED' | 'READ COMMITTED' | 'REPEATABLE READ' | 'SERIALIZABLE';
 const ISOLATIONS: ReadonlySet<string> = new Set([
@@ -57,6 +66,34 @@ export function backoffMs(attempt: number, base = config.TX_BACKOFF_BASE_MS): nu
   return Math.round(base * 2 ** (attempt - 1) * (0.5 + Math.random()));
 }
 
+type BeginConn = Pick<PoolConnection, 'query' | 'beginTransaction'>;
+
+/**
+ * BEGIN with the isolation level and, when sharding routes this transaction (fenceStore set), the store fence as
+ * its first statement. Batch connections send all of it in ONE round trip (the checkout pays nothing extra);
+ * the others send the fence right after BEGIN. fenceStore undefined (flag off): exactly the old statements.
+ */
+export async function beginTx(
+  conn: BeginConn,
+  isolation: Isolation,
+  batch: boolean,
+  fenceStore: number | undefined,
+): Promise<void> {
+  if (batch && fenceStore !== undefined) {
+    const [res] = await conn.query(
+      `SET TRANSACTION ISOLATION LEVEL ${isolation}; START TRANSACTION; ${FENCE_SQL}`,
+      [fenceStore],
+    );
+    evaluateFence(fenceStore, ((res as unknown as RowDataPacket[][])[2] ?? [])[0] as FenceRow | undefined);
+  } else if (batch) {
+    await conn.query(`SET TRANSACTION ISOLATION LEVEL ${isolation}; START TRANSACTION`);
+  } else {
+    await conn.query(`SET TRANSACTION ISOLATION LEVEL ${isolation}`);
+    await conn.beginTransaction();
+    if (fenceStore !== undefined) await checkFence(conn as PoolConnection, fenceStore);
+  }
+}
+
 /**
  * Run `fn` inside one transaction: BEGIN → fn → COMMIT, ROLLBACK on any error.
  * Deadlock (1213) and lock-wait timeout (1205) re-run the WHOLE transaction (fn again, from scratch)
@@ -88,13 +125,7 @@ export async function withTransaction<T>(
     let committing = false;
     try {
       // SET TRANSACTION applies to the next transaction on this connection only.
-      if (opts.batch) {
-        await conn.query(`SET TRANSACTION ISOLATION LEVEL ${isolation}; START TRANSACTION`);
-      } else {
-        await conn.query(`SET TRANSACTION ISOLATION LEVEL ${isolation}`);
-        await conn.beginTransaction();
-      }
-      if (fenceStore !== undefined) await checkFence(conn, fenceStore);
+      await beginTx(conn, isolation, opts.batch === true, fenceStore);
       const result = await fn(conn, attempt);
       committing = true;
       await conn.commit();
