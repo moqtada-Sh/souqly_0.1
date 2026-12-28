@@ -1,0 +1,10 @@
+| check | primary | replica | equal |
+|---|---|---|---|
+| gtid_executed | 48b0c255-e6b7-11f1-94ec-92000a90608f:1-2674 | 48b0c255-e6b7-11f1-94ec-92000a90608f:1-2674 | yes |
+| orders of 201 (count, max number) | 1 / S201-00000001 | 1 / S201-00000001 | yes |
+| store_order_seq.next_seq | 2 | 2 | yes |
+| products of 201 (checksum of id, stock, price, active) | 12 / 26998300113 | 12 / 26998300113 | yes |
+| S201-00000001 | 6001794 fulfilled | 6001794 fulfilled | yes |
+| max(orders.id) global | 6001794 | 6001794 | yes |
+
+assertGapFree (primary): passed

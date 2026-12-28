@@ -1,0 +1,3 @@
+rows since the snapshot, before restore: {"orders":0,"order_items":0,"payments":0,"events":0,"idempotency_keys":0}
+after restore: {"orders":0,"order_items":0,"payments":0,"events":0,"idempotency_keys":0} · assertGapFree passed
+assertGapFree passed
