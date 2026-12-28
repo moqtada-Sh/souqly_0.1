@@ -3,6 +3,7 @@ import { getPool } from '../../db/pool.js';
 import type { StoreId } from '../../lib/tenant.js';
 import * as SQL from '../../sql/catalog.js';
 import * as SEARCH_SQL from '../../sql/search.js';
+import { poolForStore } from '../../db/shards.js';
 
 export const PAGE_SIZE = 24;
 export const STORES_PAGE_SIZE = 24;
@@ -83,7 +84,11 @@ export async function listStores(afterId: number): Promise<RowDataPacket[]> {
     list.push({ id: Number(p.id), category: String(p.category), title: String(p.title) });
     preview.set(Number(p.store_id), list);
   }
-  return rows.map((r) => ({ ...r, products: count.get(Number(r.id)) ?? 0, preview: preview.get(Number(r.id)) ?? [] })) as RowDataPacket[];
+  return rows.map((r) => ({
+    ...r,
+    products: count.get(Number(r.id)) ?? 0,
+    preview: preview.get(Number(r.id)) ?? [],
+  })) as RowDataPacket[];
 }
 
 /** T01 store_page. The slug is public; the id it yields is what the storefront queries use. */
@@ -99,7 +104,7 @@ export async function storesByIds(ids: number[]): Promise<RowDataPacket[]> {
 }
 
 export async function categories(storeId: StoreId): Promise<RowDataPacket[]> {
-  const [rows] = await getPool().query<RowDataPacket[]>(SQL.STORE_CATEGORIES, [storeId]);
+  const [rows] = await (await poolForStore(storeId)).query<RowDataPacket[]>(SQL.STORE_CATEGORIES, [storeId]);
   return rows;
 }
 
@@ -108,7 +113,7 @@ export async function categories(storeId: StoreId): Promise<RowDataPacket[]> {
  * the first page of the two T01 lists runs the T01 statement itself.
  */
 export async function listProducts(storeId: StoreId, q: ListQuery): Promise<ProductCard[]> {
-  const pool = getPool();
+  const pool = await poolForStore(storeId);
   let sql: string;
   let args: unknown[];
   const c = q.category;
@@ -138,7 +143,9 @@ export async function productDetail(
   storeId: StoreId,
   productId: number,
 ): Promise<ProductDetailRow | undefined> {
-  const [rows] = await getPool().query<ProductDetailRow[]>(SQL.PRODUCT_DETAIL, [storeId, productId]);
+  const [rows] = await (
+    await poolForStore(storeId)
+  ).query<ProductDetailRow[]>(SQL.PRODUCT_DETAIL, [storeId, productId]);
   return rows[0];
 }
 
@@ -148,7 +155,9 @@ export function containsPattern(term: string): string {
 }
 
 export async function searchInStore(storeId: StoreId, term: string): Promise<SearchHitRow[]> {
-  const [rows] = await getPool().query<SearchHitRow[]>(SQL.SEARCH_IN_STORE, [storeId, containsPattern(term)]);
+  const [rows] = await (
+    await poolForStore(storeId)
+  ).query<SearchHitRow[]>(SQL.SEARCH_IN_STORE, [storeId, containsPattern(term)]);
   return rows;
 }
 
@@ -167,7 +176,9 @@ function inOrder<T extends { id: number }>(ids: number[], rows: T[]): T[] {
 
 export async function hydrateInStore(storeId: StoreId, ids: number[]): Promise<SearchHitRow[]> {
   if (ids.length === 0) return [];
-  const [rows] = await getPool().query<SearchHitRow[]>(SEARCH_SQL.SEARCH_HYDRATE_IN_STORE, [storeId, ids]);
+  const [rows] = await (
+    await poolForStore(storeId)
+  ).query<SearchHitRow[]>(SEARCH_SQL.SEARCH_HYDRATE_IN_STORE, [storeId, ids]);
   return inOrder(ids, rows);
 }
 

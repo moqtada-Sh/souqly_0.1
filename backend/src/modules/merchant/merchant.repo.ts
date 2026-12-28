@@ -1,5 +1,4 @@
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { getPool } from '../../db/pool.js';
 import { withTransaction } from '../../db/tx.js';
 import { AppError } from '../../lib/errors.js';
 import type { Logger } from '../../lib/logger.js';
@@ -7,6 +6,7 @@ import type { TenantCtx } from '../../lib/tenant.js';
 import { LOCK_PRODUCTS } from '../../sql/checkout.js';
 import * as SQL from '../../sql/merchant.js';
 import * as ORDERS from '../../sql/orders.js';
+import { poolFor } from '../../db/shards.js';
 
 export interface ProductRow extends RowDataPacket {
   id: number;
@@ -37,7 +37,7 @@ export const LIST_SIZE = 50;
 
 // ---------------- products ----------------
 export async function productById(t: TenantCtx, id: number): Promise<ProductRow | undefined> {
-  const [rows] = await getPool().query<ProductRow[]>(SQL.MERCHANT_PRODUCT_BY_ID, [id, t.storeId]);
+  const [rows] = await poolFor(t).query<ProductRow[]>(SQL.MERCHANT_PRODUCT_BY_ID, [id, t.storeId]);
   return rows[0];
 }
 
@@ -45,7 +45,7 @@ export async function listProducts(
   t: TenantCtx,
   q: { cursor?: number; search?: string; low?: boolean },
 ): Promise<RowDataPacket[]> {
-  const pool = getPool();
+  const pool = poolFor(t);
   if (q.low) return (await pool.query<RowDataPacket[]>(SQL.DASH_LOW_STOCK, [t.storeId]))[0];
   if (q.search) {
     const like = `%${q.search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -68,7 +68,7 @@ export interface NewProduct {
 }
 
 export async function createProduct(t: TenantCtx, p: NewProduct): Promise<number> {
-  const [r] = await getPool().query<ResultSetHeader>(SQL.MERCHANT_INSERT_PRODUCT, [
+  const [r] = await poolFor(t).query<ResultSetHeader>(SQL.MERCHANT_INSERT_PRODUCT, [
     t.tenantId,
     t.storeId,
     p.sku,
@@ -90,7 +90,7 @@ export interface ProductPatch {
 
 /** true when the product belongs to the store. */
 export async function updateProduct(t: TenantCtx, id: number, p: ProductPatch): Promise<boolean> {
-  const [r] = await getPool().query<ResultSetHeader>(SQL.MERCHANT_UPDATE_PRODUCT, [
+  const [r] = await poolFor(t).query<ResultSetHeader>(SQL.MERCHANT_UPDATE_PRODUCT, [
     p.title ?? null,
     p.category ?? null,
     p.price ?? null,
@@ -103,7 +103,7 @@ export async function updateProduct(t: TenantCtx, id: number, p: ProductPatch): 
 
 /** One atomic statement. false = not this store's product, or the change would make stock negative. */
 export async function adjustStock(t: TenantCtx, id: number, delta: number): Promise<boolean> {
-  const [r] = await getPool().query<ResultSetHeader>(SQL.MERCHANT_ADJUST_STOCK, [
+  const [r] = await poolFor(t).query<ResultSetHeader>(SQL.MERCHANT_ADJUST_STOCK, [
     delta,
     id,
     t.storeId,
@@ -114,12 +114,12 @@ export async function adjustStock(t: TenantCtx, id: number, delta: number): Prom
 
 // ---------------- orders ----------------
 export async function orderById(t: TenantCtx, id: number): Promise<MerchantOrderRow | undefined> {
-  const [rows] = await getPool().query<MerchantOrderRow[]>(SQL.MERCHANT_ORDER_BY_ID, [id, t.storeId]);
+  const [rows] = await poolFor(t).query<MerchantOrderRow[]>(SQL.MERCHANT_ORDER_BY_ID, [id, t.storeId]);
   return rows[0];
 }
 
 export async function orderLines(t: TenantCtx, id: number) {
-  const pool = getPool();
+  const pool = poolFor(t);
   const [[items], [payments]] = await Promise.all([
     pool.query<RowDataPacket[]>(ORDERS.ORDER_ITEMS, [id, t.storeId]),
     pool.query<RowDataPacket[]>(ORDERS.ORDER_PAYMENT, [id, t.storeId]),
@@ -131,7 +131,7 @@ export async function listOrders(
   t: TenantCtx,
   q: { status?: OrderStatus; cursor?: number },
 ): Promise<RowDataPacket[]> {
-  const pool = getPool();
+  const pool = poolFor(t);
   const s = t.storeId;
   let sql: string;
   let args: unknown[];
@@ -250,11 +250,12 @@ async function timed<T>(fn: () => Promise<T>): Promise<{ data: T; ms: number }> 
   const data = await fn();
   return { data, ms: Math.round((performance.now() - t0) * 10) / 10 };
 }
-const rowsOf = async (sql: string, args: unknown[]) => (await getPool().query<RowDataPacket[]>(sql, args))[0];
+const rowsOf = async (t: TenantCtx, sql: string, args: unknown[]) =>
+  (await poolFor(t).query<RowDataPacket[]>(sql, args))[0];
 
 /** The store's newest order time, or null for a store without orders. */
 export async function storeAnchor(t: TenantCtx): Promise<string | null> {
-  const rows = await rowsOf(SQL.STORE_ANCHOR, [t.storeId]);
+  const rows = await rowsOf(t, SQL.STORE_ANCHOR, [t.storeId]);
   return (rows[0]?.created_at as string | undefined) ?? null;
 }
 
@@ -262,22 +263,22 @@ export async function storeAnchor(t: TenantCtx): Promise<string | null> {
 export async function dashboard(t: TenantCtx, since: string) {
   const s = t.storeId;
   const [kpis, activeCustomers, dailySales, topProducts, paymentMix, lowStock] = await Promise.all([
-    timed(async () => (await rowsOf(SQL.DASH_KPIS, [s, since]))[0]),
-    timed(async () => (await rowsOf(SQL.DASH_ACTIVE_CUSTOMERS, [s, since]))[0]),
-    timed(() => rowsOf(SQL.DASH_DAILY_SALES, [s, since])),
-    timed(() => rowsOf(SQL.DASH_TOP_PRODUCTS, [s, since])),
-    timed(() => rowsOf(SQL.DASH_PAYMENT_MIX, [s, since])),
-    timed(() => rowsOf(SQL.DASH_LOW_STOCK, [s])),
+    timed(async () => (await rowsOf(t, SQL.DASH_KPIS, [s, since]))[0]),
+    timed(async () => (await rowsOf(t, SQL.DASH_ACTIVE_CUSTOMERS, [s, since]))[0]),
+    timed(() => rowsOf(t, SQL.DASH_DAILY_SALES, [s, since])),
+    timed(() => rowsOf(t, SQL.DASH_TOP_PRODUCTS, [s, since])),
+    timed(() => rowsOf(t, SQL.DASH_PAYMENT_MIX, [s, since])),
+    timed(() => rowsOf(t, SQL.DASH_LOW_STOCK, [s])),
   ]);
   return { kpis, activeCustomers, dailySales, topProducts, paymentMix, lowStock };
 }
 
 export const funnel = (t: TenantCtx, since: string) =>
-  timed(() => rowsOf(SQL.DASH_FUNNEL, [t.storeId, since]));
+  timed(() => rowsOf(t, SQL.DASH_FUNNEL, [t.storeId, since]));
 
 // ---------------- customers ----------------
 export async function listCustomers(t: TenantCtx, cursor?: number): Promise<RowDataPacket[]> {
   return cursor === undefined
-    ? rowsOf(SQL.MERCHANT_CUSTOMERS, [t.storeId])
-    : rowsOf(SQL.MERCHANT_CUSTOMERS_AFTER, [t.storeId, t.storeId, cursor]);
+    ? rowsOf(t, SQL.MERCHANT_CUSTOMERS, [t.storeId])
+    : rowsOf(t, SQL.MERCHANT_CUSTOMERS_AFTER, [t.storeId, t.storeId, cursor]);
 }

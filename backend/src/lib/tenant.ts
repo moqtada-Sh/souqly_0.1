@@ -11,6 +11,11 @@ export type StoreId = number & { readonly __brand: 'StoreId' };
 export interface TenantCtx {
   readonly storeId: StoreId;
   readonly tenantId: number;
+  /**
+   * X1: the shard that serves this store, set by tenantScope() from the directory (never from the request). Absent
+   * while SHARDING_ENABLED=false: repositories then use the primary pools exactly as before (db/shards.ts poolFor).
+   */
+  readonly shardId?: number;
 }
 
 /** Only middleware/tenant.ts (from the token) and trusted server code may mint a StoreId. */

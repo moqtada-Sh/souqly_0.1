@@ -213,7 +213,28 @@ export function getDirectory(): ShardDirectory {
   return dir;
 }
 
-/** Which shard serves this store. Flag off: always shard 0, nothing is read. */
+/**
+ * Which shard holds the store's data for READS: during a move ('migrating') reads keep going to the source, which is
+ * still the owner until the flip. Flag off: undefined, nothing is read.
+ */
+export async function shardForRead(storeId: number): Promise<ShardId | undefined> {
+  if (!config.SHARDING_ENABLED) return undefined;
+  return (await getDirectory().lookup(storeId)).shardId;
+}
+
+/** The pool for a tenant's statements. No shardId (flag off): the very same primary pools as before. */
+export function poolFor(t: { readonly shardId?: number }, kind: 'main' | 'batch' = 'main'): Pool {
+  if (t.shardId === undefined) return kind === 'batch' ? getBatchPool() : getPool();
+  return getShardPool(t.shardId, kind);
+}
+
+/** Same for code that has only a store id (public catalog reads): routed by the directory when the flag is on. */
+export async function poolForStore(storeId: number): Promise<Pool> {
+  const shardId = await shardForRead(storeId);
+  return shardId === undefined ? getPool() : getShardPool(shardId);
+}
+
+/** Which shard serves this store for WRITES. Flag off: always shard 0, nothing is read. */
 export async function routeStore(storeId: number): Promise<ShardId> {
   if (!config.SHARDING_ENABLED) return 0;
   const e = await getDirectory().lookup(storeId);

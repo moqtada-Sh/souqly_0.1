@@ -3,6 +3,8 @@ import { AppError } from '../lib/errors.js';
 import type { Role } from '../lib/jwt.js';
 import { logTenantViolation } from '../lib/security-log.js';
 import { trustedStoreId } from '../lib/tenant.js';
+import { config } from '../config.js';
+import { shardForRead } from '../db/shards.js';
 
 /** 401 without a user (authenticate must run first), 403 FORBIDDEN_ROLE when the role is not allowed. */
 export function requireRole(...roles: Role[]): RequestHandler {
@@ -77,7 +79,20 @@ export function tenantScope(): RequestHandler {
       return next(new AppError(403, 'TENANT_MISSING', 'Token carries no store'));
     }
     stripTenantParams(req, u.storeId, u.tenantId);
-    req.tenant = Object.freeze({ storeId: trustedStoreId(u.storeId), tenantId: u.tenantId });
-    next();
+    const storeId = trustedStoreId(u.storeId);
+    const tenantId = u.tenantId;
+    if (!config.SHARDING_ENABLED) {
+      // flag off: synchronous and unchanged, no shardId (the primary pools)
+      req.tenant = Object.freeze({ storeId, tenantId });
+      return next();
+    }
+    // X1: the shard comes from the directory for the TOKEN's store (layer 2), never from the request
+    shardForRead(storeId).then(
+      (shardId) => {
+        req.tenant = Object.freeze({ storeId, tenantId, ...(shardId === undefined ? {} : { shardId }) });
+        next();
+      },
+      (err: unknown) => next(err),
+    );
   };
 }

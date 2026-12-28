@@ -6,7 +6,9 @@ import {
   FENCE_SQL,
   GMV_OWNED_SQL,
   mergeDailyGmv,
+  poolFor,
   routeStore,
+  shardForRead,
   scatterGather,
   ShardDirectory,
   StoreMovedError,
@@ -118,6 +120,14 @@ describe('routing with the flag off', () => {
     expect(config.SHARDING_ENABLED).toBe(false);
     expect(await routeStore(201)).toBe(0);
     expect(await routeStore(123456)).toBe(0);
+  });
+
+  it('reads: no shard is resolved, so tenant contexts carry no shardId and use the primary pools', async () => {
+    expect(await shardForRead(201)).toBeUndefined();
+  });
+
+  it('a shardId other than 0 needs DB_SHARD1_PORT (no silent fallback to the primary)', () => {
+    expect(() => poolFor({ shardId: 1 })).toThrow(expect.objectContaining({ code: 'SHARD_NOT_CONFIGURED' }));
   });
 });
 

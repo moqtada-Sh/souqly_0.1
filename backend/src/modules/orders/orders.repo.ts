@@ -1,7 +1,7 @@
 import type { RowDataPacket } from 'mysql2/promise';
-import { getPool } from '../../db/pool.js';
 import type { TenantCtx } from '../../lib/tenant.js';
 import * as SQL from '../../sql/orders.js';
+import { poolFor } from '../../db/shards.js';
 
 export interface OrderSummaryRow extends RowDataPacket {
   id: number;
@@ -19,7 +19,7 @@ export async function orderByNumber(
   customerId: number,
   orderNumber: string,
 ): Promise<OrderSummaryRow | undefined> {
-  const [rows] = await getPool().query<OrderSummaryRow[]>(SQL.ORDER_BY_NUMBER, [
+  const [rows] = await poolFor(t).query<OrderSummaryRow[]>(SQL.ORDER_BY_NUMBER, [
     t.storeId,
     customerId,
     orderNumber,
@@ -45,8 +45,8 @@ export async function orderHistory(
 ): Promise<OrderListRow[]> {
   const [rows] =
     cursor === undefined
-      ? await getPool().query<OrderListRow[]>(SQL.ORDER_HISTORY, [t.storeId, customerId])
-      : await getPool().query<OrderListRow[]>(SQL.ORDER_HISTORY_AFTER, [
+      ? await poolFor(t).query<OrderListRow[]>(SQL.ORDER_HISTORY, [t.storeId, customerId])
+      : await poolFor(t).query<OrderListRow[]>(SQL.ORDER_HISTORY_AFTER, [
           t.storeId,
           customerId,
           t.storeId,
@@ -61,7 +61,7 @@ export async function orderLines(
   t: TenantCtx,
   orderId: number,
 ): Promise<{ items: RowDataPacket[]; payments: RowDataPacket[] }> {
-  const pool = getPool();
+  const pool = poolFor(t);
   const [[items], [payments]] = await Promise.all([
     pool.query<RowDataPacket[]>(SQL.ORDER_ITEMS, [orderId, t.storeId]),
     pool.query<RowDataPacket[]>(SQL.ORDER_PAYMENT, [orderId, t.storeId]),
@@ -78,7 +78,7 @@ export interface ViewedProduct {
 
 /** T01 recently_viewed (+ titles from the same store; deactivated products are left out). */
 export async function recentlyViewed(t: TenantCtx, customerId: number): Promise<ViewedProduct[]> {
-  const pool = getPool();
+  const pool = poolFor(t);
   const [views] = await pool.query<(RowDataPacket & { product_id: number; last_seen: string })[]>(
     SQL.RECENTLY_VIEWED,
     [t.storeId, customerId],

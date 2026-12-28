@@ -1,8 +1,8 @@
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { getPool } from '../../db/pool.js';
 import type { TenantCtx } from '../../lib/tenant.js';
 import * as SQL from '../../sql/checkout.js';
 import * as ORDERS from '../../sql/orders.js';
+import { poolFor } from '../../db/shards.js';
 
 // Statements of one round trip are joined with "; " and sent on the checkout connection
 // (multipleStatements). mysql2 returns one result per statement, in order.
@@ -163,13 +163,13 @@ export async function writePaymentAndKey(
 
 /** Outside the transaction (main pool): the stored key, for replays. */
 export async function findKey(t: TenantCtx, idemKey: string): Promise<IdemRow | undefined> {
-  const [rows] = await getPool().query<Rows<IdemRow>>(SQL.IDEMPOTENCY_LOOKUP, [t.storeId, idemKey]);
+  const [rows] = await poolFor(t).query<Rows<IdemRow>>(SQL.IDEMPOTENCY_LOOKUP, [t.storeId, idemKey]);
   return rows[0];
 }
 
 /** A committed order as the checkout response shows it (replay path). */
 export async function readOrder(t: TenantCtx, orderId: number) {
-  const pool = getPool();
+  const pool = poolFor(t);
   const [[orders], [items], [payments]] = await Promise.all([
     pool.query<RowDataPacket[]>(SQL.ORDER_BY_ID, [t.storeId, orderId]),
     pool.query<RowDataPacket[]>(ORDERS.ORDER_ITEMS, [orderId, t.storeId]),

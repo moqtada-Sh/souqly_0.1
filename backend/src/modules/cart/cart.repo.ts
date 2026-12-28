@@ -1,7 +1,7 @@
 import type { RowDataPacket } from 'mysql2/promise';
-import { getPool } from '../../db/pool.js';
 import type { TenantCtx } from '../../lib/tenant.js';
 import * as SQL from '../../sql/cart.js';
+import { poolFor } from '../../db/shards.js';
 
 export interface CartProductRow extends RowDataPacket {
   id: number;
@@ -20,7 +20,7 @@ export async function checkProduct(
   customerId: number,
   productId: number,
 ): Promise<{ isActive: boolean; countryCode: string } | undefined> {
-  const [rows] = await getPool().query<(RowDataPacket & { is_active: number; country_code: string })[]>(
+  const [rows] = await poolFor(t).query<(RowDataPacket & { is_active: number; country_code: string })[]>(
     SQL.CART_PRODUCT_CHECK,
     [customerId, t.storeId, t.storeId, productId],
   );
@@ -30,7 +30,7 @@ export async function checkProduct(
 
 export async function cartProducts(t: TenantCtx, ids: number[]): Promise<CartProductRow[]> {
   if (ids.length === 0) return [];
-  const [rows] = await getPool().query<CartProductRow[]>(SQL.CART_PRODUCTS, [t.storeId, ids]);
+  const [rows] = await poolFor(t).query<CartProductRow[]>(SQL.CART_PRODUCTS, [t.storeId, ids]);
   return rows;
 }
 
@@ -45,7 +45,7 @@ export interface CartEvent {
 }
 
 export async function insertCartEvent(t: TenantCtx, e: CartEvent): Promise<void> {
-  await getPool().query(SQL.INSERT_CART_EVENT, [
+  await poolFor(t).query(SQL.INSERT_CART_EVENT, [
     t.tenantId,
     t.storeId,
     e.customerId,
