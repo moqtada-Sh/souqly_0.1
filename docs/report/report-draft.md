@@ -210,7 +210,31 @@ heartbeat ("watchdog") alert and a runbook note. <!-- evidence/t09/README.md -->
 
 ## 10. X1 — Sharding
 
-*(to be written after the implementation)*
+*(design, move and measurements: to be written after the live move)*
+
+### What the rehearsal found
+
+Before touching the server we rehearsed the move on two local MySQL 8.4 containers. They held the real rows of
+stores 201 and 200, and the real API ran against them with sharding on. Three shoppers checked out the whole time,
+and we checked every order afterwards. We simulated a failure after each of the five stages, each followed by a
+rollback, did a full move, and moved with the API's directory cache left stale on purpose. Every scenario ended with
+no order lost or duplicated and the numbering gap-free. A real move froze writes for 184 ms.
+
+The rehearsal also found four bugs in our move tool. Each one would have broken the live move:
+
+1. **JSON columns.** The driver library turns the JSON column `events.properties` into an object, and the copy wrote
+   it back as the text `[object Object]`. Now JSON is copied as text.
+2. **No snapshot during the copy.** A checkout between copying `orders` and copying `order_items` would bring items
+   whose order was not copied, and the foreign key stops the move. Now the whole copy reads one consistent snapshot.
+3. **The delta deleted changed rows before copying them again.** Every checkout changes a product's stock, so the
+   tool deleted products that order items still point to, and the foreign key refused it. Now changed rows are
+   updated in place and only rows that are gone are deleted, children first.
+4. **The delta assumed every table has an `id`.** It stopped on `store_order_seq`, whose key is `store_id`, and left
+   the store frozen until we ran the rollback (which worked). Now rows are compared by each table's real primary key.
+
+It also found two gaps in the API, both fixed with tests: the 503 during a move had no `Retry-After` header, and a
+cart change could count twice when retried (see Limitations).
+<!-- evidence/x1/rehearsal_2026-12-28.md, evidence/x1/drive_2026-12-28T02-0*_rehearsal_*.md, evidence/x1/move_201_2026-12-28T02-06-51_rehearsal.md -->
 
 ## 11. X2 — Replica with GTID and lag
 
@@ -311,6 +335,12 @@ Checkout (20 checkouts, 3 lines each): **p50 517.3 ms, p95 539.2 ms** against a 
   so it cannot hurt the primary) does not yet hold the pages. From the second call on it is under 1 s. A warm-up call
   at start-up would hide this; we did not add one, and we show it as measured.
   <!-- evidence/x2/gmv_report_after_x2_b8_2026-12-28.md -->
+- **Cart events lost during a store move.** Adding to the cart first changes the cart in Redis, then writes an
+  `add_to_cart` row to MySQL. During the short write freeze of a move (about 0.2 s) that row is refused. We now keep
+  the cart change, answer normally and drop the event (logged), because failing the request would make a retry add
+  the item twice. So a few `add_to_cart` events can be missing from the analytics for that store. A stronger fix
+  (future work) is to check the store's state before changing Redis, or to give cart changes an idempotency key like
+  checkout has. <!-- evidence/x1/rehearsal_2026-12-28.md; backend/tests/x1-retry.test.ts -->
 - **Not built:** a sales summary table for "top products" (the remaining slow part of the dashboard), FULLTEXT in
   MySQL (replaced by Elasticsearch), the deletion of the unpartitioned `events` copy (after submission).
 
