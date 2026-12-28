@@ -41,6 +41,7 @@ flowchart LR
   API -->|souqly_app<br/>raw SQL, placeholders| P[(MySQL 8.4 primary<br/>shopdb_full)]
   API -->|admin GMV report only<br/>GTID guard| RP[(MySQL replica<br/>port 3307)]
   P -->|GTID replication, TLS| RP
+  API -->|stores moved to shard 1, X1| S1[(MySQL shard 1<br/>port 3308)]
   API -->|search ids| ES[(Elasticsearch)]
   P -->|nightly dump + binlog copy| BK[/backup + off-site copy/]
   PR[Prometheus · Alertmanager · Grafana] -.->|exporters| P
