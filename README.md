@@ -6,8 +6,8 @@ Team: Moqtada Shehadeh (lead), Batool AbuYaman, Masa AbuLawi
 A multi-vendor marketplace on the course's multi-tenant MySQL database `shopdb_full`
 (71.9M rows imported, exact counts: 180 tenants, 200 stores, 1.5M customers, 60K products, 6.0M orders, 14.4M order items, 6.0M payments, 44M events).
 
-**Report:** `docs/report/DB102-Final-01-Souqly.pdf` · appendix `docs/report/DB102-Final-01-Souqly-Appendix.pdf` ·
-every number → evidence → command: `docs/evidence-index.md` · video script: `docs/report/video-script.pdf`.
+**Report:** submitted on its own, as a PDF with its appendix (not in this repository). Every number in it →
+evidence file → command to re-run it: `docs/evidence-index.md`.
 
 ## Layout
 | Folder | What is in it |
@@ -18,14 +18,12 @@ every number → evidence → command: `docs/evidence-index.md` · video script:
 | `db/t01/` … `db/t07/`, `db/x1/` … `db/x3/` | scripts that prove each course objective (run live in the video) |
 | `evidence/` | outputs of those scripts: rankings, plans, before/after numbers |
 | `ops/` | Redis (`docker-compose.yml`), backup, monitoring, replica, shard 1, search |
-| `docs/` | report, ERD, design notes per topic, runbooks |
+| `docs/` | evidence index, ERD, design notes per topic, runbooks |
 
 ## Docs map
 | File | What it explains |
 |---|---|
-| `docs/report/` | final report (PDF + markdown source), appendix, video script |
 | `docs/evidence-index.md` | every number in the report → evidence file → command to re-run it |
-| `docs/defense-guide.md` / `.pdf` | per topic: problem, choice, numbers, limits, hard questions (Arabic) |
 | `docs/erd.md`, `docs/erd/` | full ERD (server export) and the core ERD used in the report |
 | `docs/api.md` | API contract for the frontend |
 | `docs/tenant-isolation.md` | the three isolation layers and the proof (T03) |

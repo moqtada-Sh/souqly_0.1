@@ -59,4 +59,3 @@ ops/shard1/*.local.cnf
 *.trial.*
 **/test-results/
 **/playwright-report/
-docs/report/*.html

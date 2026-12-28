@@ -58,7 +58,7 @@ Every important number in the report, the file it comes from, and the command th
 |---|---|---|
 | Move 201 → 1: freeze 9.5 s, 119 checkouts, 0 lost/duplicated, 25 × 503 with `Retry-After`, longest gap 10.8 s | `evidence/x1/move_201_2026-12-28T08-31-09.md`, `evidence/x1/drive_2026-12-28T08-30-52_live.md` | `backend/`: `npx tsx ../db/x1/drive.mts --seconds 60` and `npx tsx ../db/x1/move-store.mts --store 201 --to 1`. Writes |
 | Move 200 → 1: freeze 6.2 s, 490 orders, verify equal | `evidence/x1/move_200_2026-12-28T08-34-51.md` | not repeated (real store; its old copy stays fenced on shard 0) |
-| Move back 201 → 0: freeze 8.2 s; replica equal | `evidence/x1/move_201_2026-12-28T10-00-48.md`, `evidence/x1/live/` | grant / move / revoke cycle: `docs/report/video-script.md` checklist |
+| Move back 201 → 0: freeze 8.2 s; replica equal | `evidence/x1/move_201_2026-12-28T10-00-48.md`, `evidence/x1/live/` | on the server `ops/shard1/shard0-mover-moveback.sql`, then `backend/`: `npx tsx ../db/x1/move-store.mts --store 201 --to 0`, then `ops/shard1/shard0-mover-revoke.sql` |
 | Rehearsal freeze 184 ms; 4 mover bugs | `evidence/x1/rehearsal_2026-12-28.md` | `backend/`: `npx tsx ../db/x1/rehearsal/setup.mts`, then the scenarios in the file |
 | `--rollback` guard: 28/28 in both directions | `evidence/x1/rollback_guard_local_2026-12-28T11-03-03.md` | `backend/`: `npx tsx ../db/x1/rehearsal/rollback-guard-test.mts` (local containers only) |
 | Flag on = flag off: suite 287/287 off, 283 + 4 skipped on; GMV equal to the cent | `evidence/x1/flag_on_regression/` | `backend/`: `npm test` with `SHARDING_ENABLED` unset, then `=true` |
