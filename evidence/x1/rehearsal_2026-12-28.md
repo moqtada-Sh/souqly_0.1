@@ -59,3 +59,13 @@ in the full-move run).
 ## Files
 - driver runs: `drive_2026-12-28T02-0*_rehearsal_*.json/.md`
 - mover logs: `move_20{0,1}_2026-12-28T02-0*_rehearsal.md`, rollbacks: `*_rollback_rehearsal.md`
+
+## Re-run after the API fixes (02:19 UTC, commit 005db3b)
+Full move of 201 with the freeze held 3 s, 3 shoppers checking out (`drive_2026-12-28T02-19-*_rehearsal_retry_after.md`):
+- **Retry-After:** present on **9/9** `STORE_MIGRATING` answers (value 1). The first success after the freeze came
+  on shard 1, 194 ms after the flip.
+- **Orders:** 90/90 on shard 1 with the same id; 1 + 90 = 91, gap-free; the source copy (25 orders) is entirely on
+  the target. Result OK.
+- **Cart add during the freeze** (`POST /api/cart/items` by another shopper): **201**, cart quantity 0 → 1 (exactly
+  once); checkout in the same moment: 503 `STORE_MIGRATING`, `Retry-After: 1`. The API logged
+  "cart event dropped during a store move" 4 times (the dropped analytics rows).
