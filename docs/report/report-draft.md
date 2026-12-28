@@ -272,7 +272,8 @@ This direction runs with no checkout traffic. An order placed on shard 1 during 
 The first attempt stopped at its first write, by design: on shard 0 the mover may only change the fence and the
 directory, never a store's rows. It ran after a grant limited to that one move, which was revoked straight after.
 We did not use the tool's rollback for that stop: written for a target with no earlier copy, it would have deleted
-the store's whole copy on shard 0. <!-- evidence/x1/move_back_201_stopped_2026-12-28.md, evidence/x1/move_201_2026-12-28T10-00-48.md -->
+the store's whole copy on shard 0. <!-- evidence/x1/move_back_201_stopped_2026-12-28.md, evidence/x1/move_201_2026-12-28T10-00-48.md,
+     evidence/x1/mover_grants_after_revoke_2026-12-28.md -->
 <!-- evidence/x1/drive_2026-12-28T08-30-52_live.md, evidence/x1/move_201_2026-12-28T08-31-09.md,
      evidence/x1/move_200_2026-12-28T08-34-51.md, evidence/x1/live/ -->
 
