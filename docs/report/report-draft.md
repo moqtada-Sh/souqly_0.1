@@ -341,6 +341,9 @@ Checkout (20 checkouts, 3 lines each): **p50 517.3 ms, p95 539.2 ms** against a 
   the item twice. So a few `add_to_cart` events can be missing from the analytics for that store. A stronger fix
   (future work) is to check the store's state before changing Redis, or to give cart changes an idempotency key like
   checkout has. <!-- evidence/x1/rehearsal_2026-12-28.md; backend/tests/x1-retry.test.ts -->
+- **Shard 1 has no replica.** With sharding on, the admin GMV report asks every shard. Shard 0's part still reads
+  the replica behind the GTID guard; shard 1 has no replica, so its part reads shard 1's primary. The report shows
+  where each part was read (`readFrom.shards`). <!-- evidence/x1/flag_on_regression/ -->
 - **Not built:** a sales summary table for "top products" (the remaining slow part of the dashboard), FULLTEXT in
   MySQL (replaced by Elasticsearch), the deletion of the unpartitioned `events` copy (after submission).
 
