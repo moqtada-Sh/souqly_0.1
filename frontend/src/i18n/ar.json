@@ -134,7 +134,7 @@
   "status": {
     "pending": "قيد الانتظار",
     "paid": "مدفوع",
-    "fulfilled": "قيد التجهيز",
+    "fulfilled": "تم التجهيز",
     "shipped": "تم الشحن",
     "delivered": "تم التسليم",
     "cancelled": "ملغى",
@@ -496,6 +496,7 @@
     "number": "رقم الطلب",
     "replayed": "إعادة متطابقة (idempotent replay): {{value}}",
     "track": "تتبّع هذا الطلب",
-    "keepShopping": "متابعة التسوّق"
+    "keepShopping": "متابعة التسوّق",
+    "next": "ماذا يحدث بعد ذلك"
   }
 }

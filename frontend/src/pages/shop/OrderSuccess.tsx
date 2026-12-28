@@ -1,18 +1,40 @@
-// Order placed: a check that draws itself once, the order number in big tabular digits, and the summary. The data
+// Order placed: under a Hebron arch, a check that draws itself once while saffron stars spring out of it (only on
+// arrival, and not with reduced motion), the order number in big tabular digits, what happens next, and the summary. The data
 // comes from the checkout answer (router state); after a reload it is read again from GET /api/me/orders/:n.
 import { useQuery } from '@tanstack/react-query';
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import type { CheckoutResult } from '@/api/checkout';
 import { meKeys, myOrder } from '@/api/me';
 import { AttemptLog, type Attempt } from '@/components/shop/AttemptLog';
-import { Items, Payments, StatusBadge, Totals } from '@/components/orders/OrderBits';
+import { StarPattern } from '@/components/brand/Pattern';
+import { Items, Payments, StatusBadge, Timeline, Totals } from '@/components/orders/OrderBits';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMe } from '@/hooks/useCart';
 import { useHud } from '@/hooks/useStores';
 import { useTitle } from '@/hooks/useTitle';
 import { ErrorView, kindOf } from '@/pages/errors/ErrorView';
+
+/** Eight small 8-point stars that spring out of the check once (CSS keyframes `spark`, motion-safe only). */
+function Sparks() {
+  return (
+    <span className="pointer-events-none absolute inset-0" aria-hidden="true">
+      {Array.from({ length: 8 }, (_, i) => (
+        <svg
+          key={i}
+          viewBox="-12 -12 24 24"
+          className="absolute inset-0 m-auto size-3 opacity-0 motion-safe:animate-[spark_900ms_cubic-bezier(.2,.7,.2,1)_350ms_forwards]"
+          style={{ '--a': `${i * 45 + 22}deg`, '--d': `${i % 2 ? 54 : 70}px` } as CSSProperties}
+        >
+          <rect x="-6" y="-6" width="12" height="12" rx="1" fill={i % 3 ? '#E8A317' : 'hsl(var(--primary))'} />
+          <rect x="-6" y="-6" width="12" height="12" rx="1" fill={i % 3 ? '#E8A317' : 'hsl(var(--primary))'} transform="rotate(45)" />
+        </svg>
+      ))}
+    </span>
+  );
+}
 
 function DrawnCheck() {
   return (
@@ -40,14 +62,22 @@ export function Component() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 pt-12 sm:px-6 sm:pt-16">
-      <div className="flex flex-col items-center text-center">
-        <DrawnCheck />
-        <h1 className="text-h2 mt-6">{t('success.title')}</h1>
-        <p className="mt-2 text-muted-foreground">{t('success.body')}</p>
-        <p className="mt-6 text-sm text-muted-foreground">{t('success.number')}</p>
-        <p className="num font-display text-[clamp(1.5rem,8vw,2.75rem)] leading-none font-bold tracking-tight whitespace-nowrap tabular-nums" dir="ltr">{orderNumber}</p>
-        {data && <div className="mt-4"><StatusBadge status={data.order.status} /></div>}
+      <div className="relative flex flex-col items-center overflow-hidden rounded-t-door rounded-b-store border bg-card px-5 pt-12 pb-8 text-center text-success">
+        <StarPattern size={44} />
+        <div className="relative grid size-24 place-items-center rounded-full bg-success/10">
+          <Sparks />
+          <DrawnCheck />
+        </div>
+        <h1 className="text-h2 relative mt-6 text-foreground">{t('success.title')}</h1>
+        <p className="relative mt-2 max-w-[44ch] text-muted-foreground">{t('success.body')}</p>
+        <p className="relative mt-6 text-sm text-muted-foreground">{t('success.number')}</p>
+        <p className="num relative text-foreground font-display text-[clamp(1.5rem,8vw,2.75rem)] leading-none font-bold tracking-tight whitespace-nowrap tabular-nums" dir="ltr">{orderNumber}</p>
+        {data && <div className="relative mt-4"><StatusBadge status={data.order.status} /></div>}
       </div>
+      <section className="mt-6 rounded-store border bg-card p-5" aria-label={t('success.next')}>
+        <h2 className="mb-3 text-sm font-semibold">{t('success.next')}</h2>
+        {data ? <Timeline status={data.order.status} placedAt={data.order.created_at} /> : <Skeleton className="h-14 w-full" />}
+      </section>
       <section className="mt-10 rounded-store border bg-card p-5" aria-label={t('checkout.summary')}>
         {!data ? (
           <div className="flex flex-col gap-3"><Skeleton className="h-4 w-3/4" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-8 w-40" /></div>

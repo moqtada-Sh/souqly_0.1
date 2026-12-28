@@ -468,6 +468,7 @@
     "number": "Order number",
     "replayed": "Idempotent replay: {{value}}",
     "track": "Track this order",
-    "keepShopping": "Keep shopping"
+    "keepShopping": "Keep shopping",
+    "next": "What happens next"
   }
 }
