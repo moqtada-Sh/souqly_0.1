@@ -1,3 +1,4 @@
+import { storeOfSlug } from '../../db/shards.js';
 import { withTransaction } from '../../db/tx.js';
 import { AppError, MYSQL, isMysqlError } from '../../lib/errors.js';
 import { signToken, type AuthUser, type Role } from '../../lib/jwt.js';
@@ -84,6 +85,8 @@ export async function register(
 ): Promise<AuthResult> {
   // bcrypt is slow (~100 ms): hash before BEGIN so no lock is held while hashing.
   const passwordHash = await hashPassword(input.password);
+  // X1 (flag on): the store's shard, so the transaction runs there and starts with its fence. Flag off: undefined.
+  const routedStore = await storeOfSlug(input.storeSlug);
   try {
     return await withTransaction(
       async (conn) => {
@@ -107,7 +110,11 @@ export async function register(
           input.email,
         );
       },
-      { label: 'register', ...(log ? { log } : {}) },
+      {
+        label: 'register',
+        ...(log ? { log } : {}),
+        ...(routedStore === undefined ? {} : { storeId: routedStore }),
+      },
     );
   } catch (err) {
     // A concurrent registration won the race: the UNIQUE key decided, the transaction rolled back.

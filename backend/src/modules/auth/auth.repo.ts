@@ -1,5 +1,6 @@
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { getPool } from '../../db/pool.js';
+import { poolForStore, storeOfSlug } from '../../db/shards.js';
 import type { Role } from '../../lib/jwt.js';
 import type { TenantCtx } from '../../lib/tenant.js';
 import * as SQL from '../../sql/auth.js';
@@ -42,7 +43,10 @@ export interface RegisterStoreRow extends RowDataPacket {
 
 /** undefined ⇒ unknown store; row with user_id null ⇒ store exists, user does not. */
 export async function findLogin(storeSlug: string, email: string): Promise<LoginRow | undefined> {
-  const [rows] = await getPool().query<LoginRow[]>(SQL.LOGIN_LOOKUP, [email, storeSlug]);
+  // X1 (flag on): the same statement on the store's shard, which holds its users and a copy of stores
+  const storeId = await storeOfSlug(storeSlug);
+  const pool = storeId === undefined ? getPool() : await poolForStore(storeId);
+  const [rows] = await pool.query<LoginRow[]>(SQL.LOGIN_LOOKUP, [email, storeSlug]);
   return rows[0];
 }
 
@@ -53,7 +57,9 @@ export async function findAdmin(email: string): Promise<AdminRow | undefined> {
 
 /** storeId: the token's store (null for admin) — the row must belong to it. */
 export async function findMe(userId: number, storeId: number | null): Promise<MeRow | undefined> {
-  const [rows] = await getPool().query<MeRow[]>(SQL.USER_BY_ID, [userId, storeId]);
+  // the admin (no store) lives on the global DB; a store's users on its shard (flag off: the primary)
+  const pool = storeId === null ? getPool() : await poolForStore(storeId);
+  const [rows] = await pool.query<MeRow[]>(SQL.USER_BY_ID, [userId, storeId]);
   return rows[0];
 }
 

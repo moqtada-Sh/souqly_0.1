@@ -234,6 +234,20 @@ export async function poolForStore(storeId: number): Promise<Pool> {
   return shardId === undefined ? getPool() : getShardPool(shardId);
 }
 
+/** Store id of a slug, on the global DB (shard 0 holds the real stores table). */
+export const STORE_ID_BY_SLUG = `SELECT ${H} id FROM stores WHERE slug = ?`;
+
+/**
+ * Login and register name the store by slug (docs/sharding.md §2.4): slug → store id on the global DB, then the
+ * store's shard. Flag off: undefined, nothing is read (callers keep their old single-database path).
+ */
+export async function storeOfSlug(slug: string): Promise<number | undefined> {
+  if (!config.SHARDING_ENABLED) return undefined;
+  const [rows] = await getPool().query<RowDataPacket[]>(STORE_ID_BY_SLUG, [slug]);
+  const id = rows[0]?.id as number | undefined;
+  return id === undefined ? undefined : Number(id);
+}
+
 /** Which shard serves this store for WRITES. Flag off: always shard 0, nothing is read. */
 export async function routeStore(storeId: number): Promise<ShardId> {
   if (!config.SHARDING_ENABLED) return 0;

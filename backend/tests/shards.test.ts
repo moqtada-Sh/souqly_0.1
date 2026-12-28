@@ -9,6 +9,7 @@ import {
   poolFor,
   routeStore,
   shardForRead,
+  storeOfSlug,
   scatterGather,
   ShardDirectory,
   StoreMovedError,
@@ -124,6 +125,10 @@ describe('routing with the flag off', () => {
 
   it('reads: no shard is resolved, so tenant contexts carry no shardId and use the primary pools', async () => {
     expect(await shardForRead(201)).toBeUndefined();
+  });
+
+  it('login and register: no slug lookup, the old single-database path', async () => {
+    expect(await storeOfSlug('any-store')).toBeUndefined();
   });
 
   it('a shardId other than 0 needs DB_SHARD1_PORT (no silent fallback to the primary)', () => {
