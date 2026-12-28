@@ -209,7 +209,8 @@
         "title": "Checkout is all or nothing",
         "body": "Your order, the stock and the payment are saved together. If any part fails, nothing is charged."
       }
-    }
+    },
+    "windowPane": "Open {{category}} in the biggest store"
   },
   "product": {
     "added": "Added to your cart",

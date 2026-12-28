@@ -351,3 +351,26 @@ html.theme-transition * {
     display: none;
   }
 }
+
+/* Home hero window (HeroWindow.tsx): leans toward the pointer (custom properties set on pointer move), with a soft
+   light on the glass where the pointer is. Nothing moves with reduced motion. */
+.hero-window {
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform-style: preserve-3d;
+}
+.hero-window .pane-glare {
+  background: radial-gradient(circle at var(--gx) var(--gy), rgb(255 255 255 / 0.22), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.hero-window:hover .pane-glare {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-window,
+  .hero-window * {
+    transition: none !important;
+    transform: none !important;
+  }
+}
