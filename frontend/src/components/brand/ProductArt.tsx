@@ -1,9 +1,10 @@
 // Deterministic product visual (the catalogue has no images): a muted, dark category-hue gradient (40–42 % saturation), one of six patterns drawn
 // from tatreez embroidery and Hebron glass (chosen by hash(id)), and the category icon. Pure: same props → same SVG.
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { hash } from '@/lib/hash';
 import { cn } from '@/lib/utils';
 import { categoryStyle } from './categories';
+import { categoryPhoto } from './categoryPhotos';
 
 export const PATTERNS = ['dots', 'grid', 'diagonal', 'rings', 'cross-stitch', 'waves'] as const;
 export type PatternName = (typeof PATTERNS)[number];
@@ -58,13 +59,23 @@ export interface ProductArtProps {
   className?: string;
 }
 
+/** Per-product framing of the category photo: zoom 1.0–1.35 around a hashed focal point, mirrored for half the
+ *  products, so neighbours of one category differ. */
+export function photoFrame(id: number | string): { scale: number; x: number; y: number; flip: boolean } {
+  const h = hash(`photo:${id}`);
+  return { scale: 1 + (h % 36) / 100, x: 20 + ((h >> 6) % 61), y: 20 + ((h >> 12) % 61), flip: ((h >> 18) & 1) === 1 };
+}
+
 export const ProductArt = memo(function ProductArt({ id, category, title, size = 'md', className }: ProductArtProps) {
   const { hue, icon: Icon } = categoryStyle(category);
+  const photo = categoryPhoto(category);
+  const [shown, setShown] = useState<'loading' | 'ok' | 'failed'>('loading');
   const kind = patternFor(id);
   const [h1, h2] = artHues(id, hue);
   const gid = `pa-g-${id}`;
   const pid = `pa-p-${id}`;
   const t = tile(kind);
+  const frame = photoFrame(id);
   const icon = { xs: 'size-4', sm: 'size-5', md: 'size-12', lg: 'size-24' }[size];
   const small = size === 'xs' || size === 'sm';
   return (
@@ -82,9 +93,40 @@ export const ProductArt = memo(function ProductArt({ id, category, title, size =
         <rect width="100" height="100" fill={`url(#${gid})`} />
         <rect width="100" height="100" fill={`url(#${pid})`} opacity="0.22" />
       </svg>
-      <div className="absolute inset-0 grid place-items-center text-white">
+      <div className={cn('absolute inset-0 grid place-items-center text-white', shown === 'ok' && 'invisible')}>
         <Icon className={cn(icon, 'transition-transform duration-200 ease-out group-hover:scale-110')} strokeWidth={size === 'lg' ? 1.2 : 1.5} aria-hidden="true" />
       </div>
+      {photo && shown !== 'failed' && (
+        <>
+          <img
+            src={photo}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            width={560}
+            height={560}
+            onLoad={() => setShown('ok')}
+            onError={() => setShown('failed')}
+            className={cn(
+              'absolute inset-0 size-full object-cover transition-opacity duration-300 ease-out',
+              shown === 'ok' ? 'opacity-100' : 'opacity-0',
+            )}
+            style={{ transformOrigin: `${frame.x}% ${frame.y}%`, scale: frame.flip ? `-${frame.scale} ${frame.scale}` : String(frame.scale) }}
+          />
+          {/* glass over the photo: the product's hue, deepening to the bottom edge, and the tatreez pattern faintly */}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" className={cn('absolute inset-0 size-full transition-opacity duration-300', shown === 'ok' ? 'opacity-100' : 'opacity-0')} aria-hidden="true">
+            <defs>
+              <linearGradient id={`${gid}-v`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0.45" stopColor={`hsl(${h2} ${ART_DARK})`} stopOpacity="0" />
+                <stop offset="1" stopColor={`hsl(${h2} ${ART_DARK})`} stopOpacity="0.55" />
+              </linearGradient>
+            </defs>
+            <rect width="100" height="100" fill={`hsl(${h1} ${ART_LIGHT})`} opacity="0.16" style={{ mixBlendMode: 'multiply' }} />
+            <rect width="100" height="100" fill={`url(#${gid}-v)`} />
+            {size !== 'lg' && <rect width="100" height="100" fill={`url(#${pid})`} opacity="0.07" />}
+          </svg>
+        </>
+      )}
     </div>
   );
 });
