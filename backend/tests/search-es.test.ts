@@ -109,6 +109,27 @@ describe.skipIf(!ready)('X3 search via Elasticsearch, MySQL rows, LIKE fallback'
     expect(searches()).toHaveLength(3); // breaker open: no 4th call
   });
 
+  it('inactive or deleted product: dropped by MySQL even if ES returns it, and never matched by the LIKE fallback', async () => {
+    const [[off]] = await getPool().query<RowDataPacket[]>(
+      'SELECT id, title FROM products WHERE store_id = ? AND is_active = 0 ORDER BY id LIMIT 1',
+      [storeId],
+    );
+    expect(off).toBeDefined(); // the demo store keeps one inactive product (DEMO-0011)
+    const inactive = Number(off?.id);
+    const deleted = 900_000_000_000; // no such row: an id ES still had after a delete
+    stubEs(() => hits([inactive, deleted, at(mine, 0).id]));
+    const inStore = await request(app).get(`/api/stores/${DEMO_SLUG}/search`).query({ q: 'demo' });
+    expect(inStore.headers['x-search-engine']).toBe('es');
+    expect(inStore.body.products.map((p: { id: number }) => p.id)).toEqual([at(mine, 0).id]);
+    const market = await request(app).get('/api/search').query({ q: 'demo' });
+    expect(market.body.products.map((p: { id: number }) => p.id)).toEqual([at(mine, 0).id]);
+    // fallback: the inactive product's own title does not bring it back
+    stubEs(() => new Response('boom', { status: 500 }));
+    const fb = await request(app).get(`/api/stores/${DEMO_SLUG}/search`).query({ q: String(off?.title) });
+    expect(fb.headers['x-search-engine']).toBe('mysql-fallback');
+    expect(fb.body.products.map((p: { id: number }) => p.id)).not.toContain(inactive);
+  });
+
   it('marketplace: no store filter (public catalog), active products only, store card attached', async () => {
     stubEs(() => hits([at(mine, 0).id, foreignId]));
     const res = await request(app).get('/api/search').query({ q: 'demo' });

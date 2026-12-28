@@ -92,11 +92,13 @@ The live drill (evidence/x3/fallback_2026-12-19.md) is the argument, measured ra
 ## Operating it
 
 ```bash
-cd ops/search && docker compose up -d          # Elasticsearch + Kibana (+ one-shot user setup)
-cd backend && npx tsx ../db/x3/sync.mts full   # (re)build products, alias swap
-npx tsx ../db/x3/sync.mts loop 60              # incremental safety net
-npx tsx ../db/x3/orders.mts load               # Kibana orders (not between 00:15 and 01:00 UTC)
-bash ops/search/kibana/import.sh               # dashboards (python ops/search/kibana/build_objects.py first)
+# each line from the repository root
+(cd ops/search && docker compose up -d)                 # Elasticsearch + Kibana (+ one-shot user setup)
+(cd backend && npx tsx ../db/x3/sync.mts full)          # (re)build products, alias swap
+(cd backend && npx tsx ../db/x3/sync.mts loop 60)       # incremental safety net
+(cd backend && npx tsx ../db/x3/orders.mts load)        # Kibana orders (not between 00:15 and 01:00 UTC)
+bash ops/search/kibana/import.sh                        # dashboards from the committed souqly-dashboards.ndjson
+                                                        # (to regenerate it: python ops/search/kibana/build_objects.py)
 ```
 
 To turn Elasticsearch off for the app: `SEARCH_ENGINE=mysql` in `backend/.env`, restart the API (the T01 statements
