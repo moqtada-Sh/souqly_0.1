@@ -72,6 +72,42 @@
         "down": "Down"
       },
       "note": "Latencies are measured by the API itself: a round trip to MySQL and Redis. MySQL is reached through the SSH tunnel, which is most of its number."
+    },
+    "sh": {
+      "lede": "Each store lives on exactly one shard. The directory (shard_map, on shard 0) says which one; this page reads it every {{s}} s.",
+      "flagOn": "Sharding on",
+      "flagOff": "Sharding off: every request goes to shard 0",
+      "reachable": "Reachable",
+      "down": "Unreachable",
+      "notConfigured": "Not configured",
+      "idBase": "New ids from",
+      "copies": "Store copies on this shard",
+      "fence": {
+        "active": "serving",
+        "incoming": "incoming",
+        "migrating": "frozen",
+        "moved": "moved away (kept)"
+      },
+      "state": {
+        "active": "active",
+        "migrating": "moving",
+        "readonly": "read-only"
+      },
+      "find": "Find a store by name or #",
+      "tip": "#{{id}} · {{currency}} · version {{v}}",
+      "recent": "Latest directory changes",
+      "recentNone": "No store has moved yet: every store is on the shard the migration placed it on.",
+      "moved": "now on {{shard}}",
+      "when": "{{time}}",
+      "empty": "No store on this shard yet.",
+      "legendActive": "Store (colour of its brand)",
+      "legendMoving": "Moving (writes frozen for a moment)",
+      "legendMatch": "Matches your search",
+      "note": "Read-only. Latency is one query from the API to each shard (store_shard_state counts), through the SSH tunnel.",
+      "primary": "Directory and {{n}} stores",
+      "shard": "Shard {{id}}",
+      "stores": "Stores: {{n}}",
+      "found": "Matches: {{n}}"
     }
   }
 }

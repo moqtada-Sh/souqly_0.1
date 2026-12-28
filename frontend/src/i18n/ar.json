@@ -45,7 +45,8 @@
     "report": "تقرير المبيعات",
     "tenants": "المستأجرون",
     "stores": "المتاجر",
-    "health": "حالة النظام"
+    "health": "حالة النظام",
+    "shards": "الأجزاء (Shards)"
   },
   "prefs": {
     "language": "اللغة",

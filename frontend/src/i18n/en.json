@@ -37,7 +37,8 @@
     "report": "GMV report",
     "tenants": "Tenants",
     "stores": "Stores",
-    "health": "System health"
+    "health": "System health",
+    "shards": "Shards"
   },
   "prefs": {
     "language": "Language",

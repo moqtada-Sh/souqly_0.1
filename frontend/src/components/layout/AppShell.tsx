@@ -2,7 +2,7 @@
 // language, theme and account. On small screens the sidebar becomes a sheet from the start side.
 import { useQuery } from '@tanstack/react-query';
 import {
-  Activity, BarChart3, Boxes, Building2, ChevronsLeft, LayoutDashboard, Menu, Package, Search, Store, Users, type LucideIcon,
+  Activity, BarChart3, Boxes, Building2, ChevronsLeft, Database, LayoutDashboard, Menu, Package, Search, Store, Users, type LucideIcon,
 } from 'lucide-react';
 import { Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -44,6 +44,7 @@ const NAV: Record<Area, Item[]> = {
     { to: '/admin/tenants', key: 'admin.tenants', icon: Building2 },
     { to: '/admin/stores', key: 'admin.stores', icon: Store },
     { to: '/admin/health', key: 'admin.health', icon: Activity },
+    { to: '/admin/shards', key: 'admin.shards', icon: Database },
   ],
 };
 

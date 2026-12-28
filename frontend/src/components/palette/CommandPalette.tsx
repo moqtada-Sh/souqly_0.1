@@ -4,7 +4,7 @@ import * as D from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
 import { Command } from 'cmdk';
 import {
-  Activity, BarChart3, Boxes, Clock, CornerDownLeft, Languages, LayoutDashboard, Moon, Package, Search, ShoppingBag, Store, Sun, Users,
+  Activity, Database, BarChart3, Boxes, Clock, CornerDownLeft, Languages, LayoutDashboard, Moon, Package, Search, ShoppingBag, Store, Sun, Users,
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -157,6 +157,7 @@ export default function CommandPalette({ open }: { open: boolean }) {
                       {act(<BarChart3 />, t('admin.report'), () => go('/admin'))}
                       {act(<Store />, t('admin.stores'), () => go('/admin/stores'))}
                       {act(<Activity />, t('admin.health'), () => go('/admin/health'))}
+                      {act(<Database />, t('admin.shards'), () => go('/admin/shards'))}
                     </>
                   )}
                   {act(isDark() ? <Sun /> : <Moon />, t(isDark() ? 'palette.lightTheme' : 'palette.darkTheme'), () => prefs.setTheme(isDark() ? 'light' : 'dark'))}

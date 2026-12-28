@@ -232,3 +232,34 @@ export interface Health {
   counters: { queryTimeouts: number; txRetries: number; tenantViolationAttempts: number; loginFailures: number };
   memoryMb: number;
 }
+
+/** X1 GET /api/admin/shards: the directory (which store is on which shard) and each shard's state. */
+export interface ShardInfo {
+  shardId: number;
+  name: string;
+  status: string;
+  idBase: number;
+  configured: boolean;
+  reachable: boolean;
+  ms: number;
+  error?: string;
+  stores: Record<string, number>;
+  fence: Record<string, number>;
+}
+export interface StorePlacement {
+  storeId: number;
+  name: string;
+  slug: string;
+  currency: string;
+  plan: string;
+  shardId: number;
+  state: string;
+  version: number;
+  updatedAt: string;
+}
+export interface ShardOverview {
+  shardingEnabled: boolean;
+  shards: ShardInfo[];
+  stores: StorePlacement[];
+  ms: number;
+}
