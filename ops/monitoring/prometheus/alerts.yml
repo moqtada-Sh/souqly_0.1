@@ -191,3 +191,18 @@ groups:
         annotations:
           summary: "systemd unit {{ $labels.unit }} is not enabled (will not start after a reboot)"
           runbook: docs/replication.md
+
+  - name: souqly-shards
+    # X1: shard 1 (port 3308). Shard 0 is the primary: MySQLDown covers it. The exporter's own up is included, so a
+    # dead exporter fires too: while it is down nobody watches shard 1 (and the stop-the-exporter drill uses this).
+    rules:
+      - alert: ShardDown
+        expr: |
+          up{job="mysqld-shard1"} == 0
+            or mysql_up{job="mysqld-shard1"} == 0
+            or souqly_shard_reachable{job="souqly-api", shard="1"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Shard 1 is unreachable (MySQL on 3308, its exporter, or the tunnel -L 13308): its stores answer 503 SHARD_UNAVAILABLE"
+          runbook: docs/runbooks/shard.md

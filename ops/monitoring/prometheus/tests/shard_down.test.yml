@@ -1,0 +1,23 @@
+# promtool test rules (from ops/monitoring/prometheus): ShardDown fires after 1 min of shard 1 unreachable, not before,
+# and resolves when it comes back. Run: promtool test rules tests/shard_down.test.yml
+rule_files: [../alerts.yml]
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      # exporter scraped until 2m, then stopped for 2m (the drill), then back
+      - series: 'up{job="mysqld-shard1", instance="db102-souqly-shard1", shard="1"}'
+        values: '1x8 0x8 1x8'
+      - series: 'mysql_up{job="mysqld-shard1", instance="db102-souqly-shard1", shard="1"}'
+        values: '1x8 _x8 1x8'
+    alert_rule_test:
+      - { eval_time: 1m, alertname: ShardDown, exp_alerts: [] }
+      - { eval_time: 2m45s, alertname: ShardDown, exp_alerts: [] }
+      - eval_time: 3m30s
+        alertname: ShardDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: mysqld-shard1, instance: db102-souqly-shard1, shard: "1" }
+            exp_annotations:
+              summary: "Shard 1 is unreachable (MySQL on 3308, its exporter, or the tunnel -L 13308): its stores answer 503 SHARD_UNAVAILABLE"
+              runbook: docs/runbooks/shard.md
+      - { eval_time: 5m, alertname: ShardDown, exp_alerts: [] }

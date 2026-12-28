@@ -197,6 +197,40 @@ ts("Admin report reads by target", 16, 8, 7,
    bars=True)
 y += 7
 
+# ---- shards (X1) ---------------------------------------------------------------------------------------------------
+SH = 'job=~"mysqld|mysqld-shard1"'
+row("Shards (X1: store-level sharding, shard 0 on 3306, shard 1 on 3308)")
+stat("Shard 0 MySQL", 0, 3, 7, 'mysql_up{job="mysqld"}', "none", steps((None, "red"), (1, "green")),
+     "mysqld_exporter reaches shard 0 (the primary, :13306). Holds the directory (shard_map).", ok_map)
+stat("Shard 1 MySQL", 3, 3, 7, 'mysql_up{job="mysqld-shard1"}', "none", steps((None, "red"), (1, "green")),
+     "mysqld_exporter reaches shard 1 (:13308). ShardDown fires after 1 min down.", ok_map)
+stat("Stores on shard 0", 6, 3, 7, 'sum(souqly_shard_stores{job="souqly-api", shard="0"})', "none",
+     steps((None, "blue")), "From the directory (shard_map) through the API's /metrics.")
+stat("Stores on shard 1", 9, 3, 7, 'sum(souqly_shard_stores{job="souqly-api", shard="1"}) or vector(0)', "none",
+     steps((None, "blue")), "From the directory (shard_map) through the API's /metrics.")
+ts("Connections by shard", 12, 6, 7,
+   [target(f'mysql_global_status_threads_connected{{{SH}}}', "shard {{shard}}")], "short")
+ts("Queries/s by shard", 18, 6, 7,
+   [target(f'rate(mysql_global_status_queries{{{SH}}}[1m])', "shard {{shard}}")], "qps")
+y += 7
+panels.append({"type": "table", "title": "Which store is on which shard", "id": nid(), "datasource": DS,
+               "description": "souqly_store_shard: value = the shard that serves the store; state from shard_map "
+                              "(migrating during a move's freeze).",
+               "gridPos": {"h": 8, "w": 12, "x": 0, "y": y},
+               "targets": targets(target('souqly_store_shard{job="souqly-api"}', instant=True, fmt="table")),
+               "transformations": [{"id": "organize", "options": {
+                   "excludeByName": {"Time": True, "__name__": True, "job": True, "project": True,
+                                     "instance": True, "service": True},
+                   "indexByName": {"store_id": 0, "store": 1, "Value": 2, "state": 3},
+                   "renameByName": {"Value": "shard"}}},
+                   {"id": "sortBy", "options": {"sort": [{"field": "shard", "desc": True}]}}],
+               "fieldConfig": {"defaults": {"noValue": "API not scraped"}, "overrides": []},
+               "options": {"showHeader": True}})
+ts("Stores by shard and state", 12, 12, 8,
+   [target('sum by (shard, state) (souqly_shard_stores{job="souqly-api"})', "shard {{shard}} {{state}}")], "short",
+   "A move shows as one store going migrating, then from shard 0 to shard 1.", stack=True)
+y += 8
+
 # ---- security and alerts -------------------------------------------------------------------------------------------
 row("Security and alerts")
 ts("Tenant violation attempts", 0, 8, 7,

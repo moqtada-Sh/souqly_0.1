@@ -4,6 +4,7 @@
 #   alert-log     (internal)      webhook receiver: one JSON line per notification in data/alert-log/alerts.jsonl
 #   mysqld_exporter 127.0.0.1:9104  reads MySQL through the SSH tunnel (127.0.0.1:13306) as souqly_monitor
 #   mysqld_exporter 127.0.0.1:9105  the X2 replica (tunnel -L 13307:127.0.0.1:3307), same user (cloned from the source)
+#   mysqld_exporter 127.0.0.1:9106  X1 shard 1 (tunnel -L 13308:127.0.0.1:3308), cnf ops/shard1/*.local.cnf
 #   Grafana       127.0.0.1:3000  "Souqly Health" dashboard, provisioned from grafana/ (anonymous viewer)
 # node_exporter runs on the server (apt prometheus-node-exporter on 127.0.0.1:9100), reached through the same tunnel
 # with -L 19100:127.0.0.1:9100. See README.md.
@@ -68,6 +69,20 @@ services:
     ports: ["127.0.0.1:9105:9104"]
     volumes:
       - ./mysqld-exporter-replica.local.cnf:/etc/mysqld-exporter/my.cnf:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+
+  mysqld-exporter-shard1:
+    # X1: shard 1 through the tunnel (127.0.0.1:13308), souqly_monitor (TLS); cnf from ops/shard1/make-sql.py
+    image: prom/mysqld-exporter:v0.17.2
+    command:
+      - --config.my-cnf=/etc/mysqld-exporter/my.cnf
+      - --collect.global_status
+      - --collect.global_variables
+      - --collect.info_schema.innodb_metrics
+    ports: ["127.0.0.1:9106:9104"]
+    volumes:
+      - ../shard1/mysqld-exporter-shard1.local.cnf:/etc/mysqld-exporter/my.cnf:ro
     extra_hosts: ["host.docker.internal:host-gateway"]
     restart: unless-stopped
 
