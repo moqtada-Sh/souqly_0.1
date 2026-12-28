@@ -352,7 +352,7 @@ What raised the mobile score:
 - a static first-paint bar.
 
 What still limits it is the size of the main bundle on that simulated network. Measured unthrottled, the same
-pages paint in 0.2–0.3 s. <!-- evidence/frontend/lighthouse/{before,after}/summary.md -->
+pages show their first paint in about 0.2 s. <!-- evidence/frontend/lighthouse/{before,after}/summary.md -->
 
 ## 14. Security
 
